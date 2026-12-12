@@ -66,18 +66,25 @@ const HERO = {
   profileLead: "Build your profile once. Use it across applications.",
 } as const;
 
+const GALLERY_LAST = new Set(["mrblack"]);
+
 export default async function Home() {
   const photo = PHOTO;
   const hero = HERO;
 
   const today = new Date().toISOString().split("T")[0];
-  const [{ user, supabase }, data, verifiedHandles, gallery, pinboardOn] = await Promise.all([
+  const [{ user, supabase }, data, verifiedHandles, galleryRaw, pinboardOn] = await Promise.all([
     getServerUser(),
     getCachedHomeData(today),
     getCachedVerifiedHandles(),
     getCachedHomeGallery(),
     getCachedHomePinboardOn(),
   ]);
+  // These artists stay in For sale but never lead it.
+  const gallery = [
+    ...galleryRaw.filter((a) => !GALLERY_LAST.has(a.username)),
+    ...galleryRaw.filter((a) => GALLERY_LAST.has(a.username)),
+  ];
   const role = user
     ? ((await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()).data?.role as string | undefined)
     : undefined;

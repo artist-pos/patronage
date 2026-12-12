@@ -56,7 +56,7 @@ export function ArtistFilters() {
   const tabCls = (active: boolean) =>
     `-mb-px flex h-11 items-center whitespace-nowrap border-b-2 text-[14px] transition-colors sm:text-[15px] ${
       active
-        ? "border-foreground text-foreground"
+        ? "border-brand font-medium text-brand"
         : "border-transparent text-[#57534E] hover:text-foreground"
     }`;
 

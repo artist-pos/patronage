@@ -24,6 +24,11 @@ interface Props {
 export interface WorkPreview {
   src: string;
   title: string | null;
+  /** For linking straight to the work: /{username}/works/{slug ?? id}. */
+  id?: string;
+  slug?: string | null;
+  /** width / height, when stored; otherwise measured on load. */
+  ratio?: number | null;
 }
 
 /* Achievement badges — square, tinted */

@@ -18,7 +18,7 @@ export const getCachedDirectoryData = unstable_cache(
         // still holds (same rule as their public Work tab) for row previews.
         supabase
           .from("artworks")
-          .select("profile_id, creator_id, current_owner_id, url, thumb_url, title, position, hide_from_archive")
+          .select("id, slug, profile_id, creator_id, current_owner_id, url, thumb_url, title, position, hide_from_archive, natural_width, natural_height")
           .order("position", { ascending: true }),
         // Fallback spotlight from blog posts (legacy mechanism)
         supabase
@@ -51,6 +51,8 @@ export const getCachedDirectoryData = unstable_cache(
     const worksPreviews: Record<string, WorkPreview[]> = {};
     for (const row of worksCountResult.data ?? []) {
       const r = row as {
+        id: string;
+        slug: string | null;
         profile_id: string;
         creator_id: string | null;
         current_owner_id: string | null;
@@ -58,6 +60,8 @@ export const getCachedDirectoryData = unstable_cache(
         thumb_url: string | null;
         title: string | null;
         hide_from_archive: boolean | null;
+        natural_width: number | null;
+        natural_height: number | null;
       };
       worksCounts[r.profile_id] = (worksCounts[r.profile_id] ?? 0) + 1;
       const shownOnProfile =
@@ -65,7 +69,8 @@ export const getCachedDirectoryData = unstable_cache(
       const list = (worksPreviews[r.profile_id] ??= []);
       const src = gridImageSrc(r.url, r.thumb_url);
       if (shownOnProfile && src && list.length < 3) {
-        list.push({ src, title: r.title });
+        const ratio = r.natural_width && r.natural_height ? r.natural_width / r.natural_height : null;
+        list.push({ src, title: r.title, id: r.id, slug: r.slug, ratio });
       }
     }
 
@@ -79,6 +84,6 @@ export const getCachedDirectoryData = unstable_cache(
         null,
     };
   },
-  ["artists-directory-v2"],
+  ["artists-directory-v4"],
   { revalidate: 300, tags: ["artists-directory"] }
 );
