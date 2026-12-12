@@ -1,9 +1,10 @@
 import { cache } from "react";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { getProfile } from "@/lib/profiles";
+import { formatPrice } from "@/lib/format-price";
 import { WorkDetailViewer } from "@/components/profile/WorkDetailViewer";
 import { AvailableWorkPill } from "@/components/profile/AvailableWorkPill";
 import { WorkEngagementTracker } from "@/components/profile/WorkEngagementTracker";
@@ -156,6 +157,11 @@ export default async function WorkDetailPage({ params }: Props) {
 
   if (work.hide_from_archive && !isOwner) notFound();
 
+  // Old links and share cards still use the id form. Send them to the slug URL
+  // so Google keeps one URL per work instead of reporting the id form as a
+  // duplicate.
+  if (work.slug && UUID_RE.test(slug)) permanentRedirect(`/${username}/works/${work.slug}`);
+
   const artistName = profile.full_name ?? profile.username;
   const displayTitle = work.title ?? work.caption ?? "Untitled";
 
@@ -164,19 +170,27 @@ export default async function WorkDetailPage({ params }: Props) {
     !work.is_available &&
     !!work.current_owner_id && work.current_owner_id !== work.creator_id;
 
+  const artistPlace = [profile.city, profile.country === "NZ" ? "New Zealand" : profile.country === "AUS" ? "Australia" : profile.country === "Global" ? null : profile.country].filter(Boolean).join(", ") || null;
+  const priceLabel = work.hide_price ? null : formatPrice(work.price_cents, work.price_currency ?? "NZD", !!work.is_poa);
+
   const metaLine = [
     work.year ? String(work.year) : null,
     work.medium,
     work.dimensions,
   ].filter(Boolean).join(" · ");
 
-  // ── Product structured data — lets Google show price/availability/image as a
-  // rich result for image-based works. Only emitted when there's something real
-  // to describe (an image), and priced offers only when the work is for sale.
+  // ── Structured data for image-based works.
+  // Google's Product rich results require a priced offer (or reviews/ratings);
+  // a Product without one is reported as a critical issue in Search Console.
+  // So only a work on sale with a visible price is a Product. Every other work
+  // (archive, sold, price on application) is described as a VisualArtwork,
+  // which has no such requirement.
+  const workUrl = `${SITE_URL}/${username}/works/${work.slug ?? work.id}`;
+  const priced = isAvailable && !work.is_poa && !work.hide_price && work.price_cents != null;
   const productSchema =
     work.content_type === "image" || !work.content_type
-      ? (() => {
-          const schema: Record<string, unknown> = {
+      ? priced
+        ? {
             "@context": "https://schema.org",
             "@type": "Product",
             name: displayTitle,
@@ -185,33 +199,32 @@ export default async function WorkDetailPage({ params }: Props) {
               : {}),
             ...(work.url ? { image: work.url } : {}),
             brand: { "@type": "Person", name: artistName },
-            url: `${SITE_URL}/${username}/works/${work.slug ?? work.id}`,
-          };
-          if (isAvailable) {
-            const priced = !work.is_poa && !work.hide_price && work.price_cents != null;
-            schema.offers = {
+            url: workUrl,
+            offers: {
               "@type": "Offer",
               availability: "https://schema.org/InStock",
-              url: `${SITE_URL}/${username}/works/${work.slug ?? work.id}`,
-              ...(priced
-                ? {
-                    price: String((work.price_cents as number) / 100),
-                    priceCurrency: work.price_currency ?? "NZD",
-                  }
-                : {}),
-            };
-          } else if (isSold) {
-            schema.offers = {
-              "@type": "Offer",
-              availability: "https://schema.org/SoldOut",
-            };
+              url: workUrl,
+              price: String((work.price_cents as number) / 100),
+              priceCurrency: work.price_currency ?? "NZD",
+            },
           }
-          return schema;
-        })()
+        : {
+            "@context": "https://schema.org",
+            "@type": "VisualArtwork",
+            name: displayTitle,
+            ...(work.description || metaLine
+              ? { description: work.description ?? metaLine }
+              : {}),
+            ...(work.url ? { image: work.url } : {}),
+            creator: { "@type": "Person", name: artistName, url: `${SITE_URL}/${username}` },
+            ...(work.medium ? { artMedium: work.medium } : {}),
+            ...(work.year ? { dateCreated: String(work.year) } : {}),
+            url: workUrl,
+          }
       : null;
 
   return (
-    <div className="max-w-6xl mx-auto px-6 py-10">
+    <div className="mx-auto max-w-[1600px] px-4 pb-16 pt-5 sm:px-6 lg:px-12">
       {productSchema && (
         <script
           type="application/ld+json"
@@ -219,7 +232,7 @@ export default async function WorkDetailPage({ params }: Props) {
         />
       )}
       {!isOwner && <WorkEngagementTracker workId={work.id} />}
-      <div className="mb-8 flex items-center gap-3 text-sm text-muted-foreground">
+      <div className="flex items-center gap-3 text-[13px] text-[color:var(--ink3)]">
         <Link href={`/${username}?tab=work`} className="hover:text-foreground transition-colors">
           ← {artistName}
         </Link>
@@ -231,7 +244,7 @@ export default async function WorkDetailPage({ params }: Props) {
         )}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-[3fr_2fr] gap-12 items-start">
+      <div className="mt-3.5 grid grid-cols-1 items-start gap-10 md:grid-cols-[minmax(0,1fr)_380px] lg:gap-14">
         {/* Left — media viewer */}
         {work.content_type === "audio" && work.audio_url && (
           <div className="bg-stone-900 text-white flex flex-col items-center justify-center gap-6 p-10 min-h-[320px]">
@@ -262,7 +275,7 @@ export default async function WorkDetailPage({ params }: Props) {
         )}
         {work.content_type === "text" && work.text_content && (
           <div className="bg-stone-50 p-8 min-h-[320px] overflow-y-auto max-h-[700px]">
-            <pre className="font-mono text-sm text-stone-800 leading-relaxed whitespace-pre-wrap">
+            <pre className="text-sm text-stone-800 leading-relaxed whitespace-pre-wrap">
               {work.text_content}
             </pre>
           </div>
@@ -271,113 +284,114 @@ export default async function WorkDetailPage({ params }: Props) {
           <WorkDetailViewer primaryUrl={work.url ?? ""} galleryImages={galleryImages} caption={displayTitle} />
         )}
 
-        {/* Right — sticky sidebar */}
-        <div className="md:sticky md:top-6 space-y-6">
-          {/* Title + meta header */}
-          <div className="pb-5 border-b border-border">
-            <div className="flex items-start justify-between gap-3 mb-2">
-              <h1 className="text-2xl font-bold leading-snug">{displayTitle}</h1>
-              <div className="flex items-center gap-2 shrink-0 pt-0.5">
-                <ShareTrigger
-                  variant="icon"
-                  payload={{
-                    type: "work",
-                    title: displayTitle,
-                    sub: work.caption ?? work.medium ?? "",
-                    price: null,
-                    tag: work.medium ?? "",
-                    handle: username,
-                    imageUrl: work.url,
-                    shareUrl: `${SITE_URL}/${username}/works/${work.slug ?? work.id}`,
-                  }}
-                />
-                {!isOwner && !profile.is_minor && (
-                  <SaveToBoard itemType="artwork" itemId={work.id} isAuthenticated={!!viewer} />
-                )}
-                {isAvailable && (
-                  <AvailableWorkPill
-                    artistId={profile.id}
-                    artistName={artistName}
-                    artworkId={work.id}
-                    workTitle={work.title ?? work.caption}
-                    workDescription={work.description}
-                    priceCents={work.price_cents ?? null}
-                    isPoa={work.is_poa ?? false}
-                    priceCurrency={(work.price_currency as "NZD" | "AUD") ?? "NZD"}
-                    hidePrice={work.hide_price ?? false}
-                    listingMode={(work.listing_mode as "direct_sale" | "enquire_first") ?? "enquire_first"}
-                    acquisitionMode={(work.acquisition_mode as "buy_now" | "make_offer" | "enquire_first") ?? "enquire_first"}
-                    workImageUrl={work.url}
-                    year={work.year}
-                    medium={work.medium}
-                    dimensions={work.dimensions}
-                    metaLine={metaLine || null}
-                    editions={editions}
-                  />
-                )}
-              </div>
-            </div>
-            {metaLine && (
-              <p className="text-sm text-muted-foreground font-normal">{metaLine}</p>
-            )}
+        <aside className="md:sticky md:top-[84px]">
+          <div className="flex items-start justify-between gap-4">
+            <h1 className="text-[28px] font-normal leading-[34px] tracking-[-0.02em] sm:text-[32px] sm:leading-[38px]">{displayTitle}</h1>
+            <span className="flex shrink-0 items-center gap-2 pt-1">
+              <ShareTrigger
+                variant="icon"
+                className="ui-sq"
+                payload={{
+                  type: "work",
+                  title: displayTitle,
+                  sub: work.caption ?? work.medium ?? "",
+                  price: null,
+                  tag: work.medium ?? "",
+                  handle: username,
+                  imageUrl: work.url,
+                  shareUrl: `${SITE_URL}/${username}/works/${work.slug ?? work.id}`,
+                }}
+              />
+            </span>
           </div>
+          {metaLine && <p className="mt-2 text-[13px] text-[color:var(--ink3)]">{metaLine}</p>}
 
-          {/* Tag row */}
-          {(work.medium || selectedEntry) && (
-            <div className="flex flex-wrap gap-1.5">
-              {work.medium && (
-                <span className="bg-stone-100 text-stone-600 rounded-full px-3 py-1 text-xs">
-                  {work.medium}
-                </span>
+          <Link href={`/${username}`} className="mt-[18px] flex items-center gap-2.5">
+            {profile.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={profile.avatar_url} alt="" className="h-8 w-8 object-cover" />
+            ) : (
+              <span className="block h-8 w-8 bg-[color:var(--hover)]" />
+            )}
+            <span>
+              <span className="block text-[14px] leading-[18px] hover:underline">{artistName}</span>
+              {artistPlace && <span className="text-[13px] text-[color:var(--ink3)]">{artistPlace}</span>}
+            </span>
+          </Link>
+
+          {(isAvailable || isSold) && (
+            <div className="mt-[22px] border-t border-border pt-[18px]">
+              {isAvailable && (
+                <>
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="text-[28px] leading-8">{priceLabel ?? "Available"}</span>
+                    <span className="text-[13px] text-[color:var(--ink3)]">{editions.length > 0 ? "Editions available" : "Original"}</span>
+                  </div>
+                  <div className="mt-3.5 flex items-center gap-2">
+                    <AvailableWorkPill
+                      artistId={profile.id}
+                      artistName={artistName}
+                      artworkId={work.id}
+                      workTitle={work.title ?? work.caption}
+                      workDescription={work.description}
+                      priceCents={work.price_cents ?? null}
+                      isPoa={work.is_poa ?? false}
+                      priceCurrency={(work.price_currency as "NZD" | "AUD") ?? "NZD"}
+                      hidePrice={work.hide_price ?? false}
+                      listingMode={(work.listing_mode as "direct_sale" | "enquire_first") ?? "enquire_first"}
+                      acquisitionMode={(work.acquisition_mode as "buy_now" | "make_offer" | "enquire_first") ?? "enquire_first"}
+                      workImageUrl={work.url}
+                      year={work.year}
+                      medium={work.medium}
+                      dimensions={work.dimensions}
+                      metaLine={metaLine || null}
+                      editions={editions}
+                    />
+                    {!isOwner && !profile.is_minor && (
+                      <SaveToBoard itemType="artwork" itemId={work.id} isAuthenticated={!!viewer} className="ui-sq" />
+                    )}
+                  </div>
+                  {!viewer && (
+                    <p className="mt-2.5 text-[13px] text-[color:var(--ink3)]">
+                      <Link href="/auth/login" className="underline underline-offset-[3px]">Sign in</Link> to enquire about this work.
+                    </p>
+                  )}
+                </>
               )}
-              {selectedEntry && (() => {
-                const opps = (selectedEntry as unknown as { opportunities?: { type?: string }[] | { type?: string } | null }).opportunities;
-                const oppType = Array.isArray(opps) ? opps[0]?.type : opps?.type;
-                return oppType ? (
-                  <span className="bg-stone-100 text-stone-600 rounded-full px-3 py-1 text-xs">
-                    {oppType}
-                  </span>
-                ) : null;
-              })()}
+              {isSold && !isOwner && <p className="t-section-label">Sold</p>}
+            </div>
+          )}
+          {!isAvailable && !isOwner && !profile.is_minor && (
+            <div className="mt-4">
+              <SaveToBoard itemType="artwork" itemId={work.id} isAuthenticated={!!viewer} className="ui-sq" />
             </div>
           )}
 
-          {isSold && !isOwner && (
-            <div className="py-3 border-t border-border border-b">
-              <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Sold</p>
-            </div>
-          )}
+          {selectedEntry && (() => {
+            const opps = (selectedEntry as unknown as { opportunities?: { type?: string }[] | { type?: string } | null }).opportunities;
+            const oppType = Array.isArray(opps) ? opps[0]?.type : opps?.type;
+            return oppType ? <p className="mt-4"><span className="ui-pill">Selected · {oppType}</span></p> : null;
+          })()}
 
           {work.description && (
-            <p className="text-sm leading-relaxed text-muted-foreground whitespace-pre-wrap">
-              {work.description}
-            </p>
-          )}
-
-          {isAvailable && !viewer && (
-            <p className="text-xs text-muted-foreground">
-              <Link href="/auth/login" className="underline underline-offset-2">Sign in</Link>{" "}
-              to enquire about this work.
-            </p>
+            <p className="mt-[22px] whitespace-pre-wrap text-[15px] leading-6 text-[color:var(--ink2)]">{work.description}</p>
           )}
 
           {work.ledger_id && (
-            <div className="pt-4 border-t border-border flex items-center justify-between text-xs text-muted-foreground">
-              <span className="font-mono">{work.ledger_id}</span>
-              <Link
-                href={`/provenance/${work.ledger_id}`}
-                className="hover:text-foreground transition-colors"
-              >
+            <div className="mt-[22px] flex items-center justify-between border-t border-border pt-3 text-[13px] text-[color:var(--ink3)]">
+              <span>{work.ledger_id}</span>
+              <Link href={`/provenance/${work.ledger_id}`} className="border-b border-[color:var(--fg-subtle)] text-foreground hover:border-foreground">
                 Recorded on Patronage
               </Link>
             </div>
           )}
-        </div>
+        </aside>
       </div>
 
       {/* ── Project Thread — full-width below the main grid ── */}
       {project && updates.length >= 0 && (
-        <div className="mt-10">
+        <section className="mt-14 border-t border-foreground pt-5">
+          <p className="t-section-label mb-4 !text-foreground">The life of this work</p>
           <ProjectThread
             project={{
               title: (project as unknown as { title: string }).title,
@@ -403,7 +417,7 @@ export default async function WorkDetailPage({ params }: Props) {
               liveDate: (linkedCampaign as unknown as { updated_at: string }).updated_at,
             } : null}
           />
-        </div>
+        </section>
       )}
     </div>
   );

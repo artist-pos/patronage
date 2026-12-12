@@ -79,18 +79,13 @@ export default async function StudioLayout({
   const lockedSections = complete ? [] : ["provenance", "qr-codes"];
 
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12">
-      <div className="flex items-center justify-between mb-8">
-        <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">{labels.title}</h1>
-          <p className="text-sm text-muted-foreground">
-            {labels.subtitle}
-          </p>
+    <div className="mx-auto max-w-[1600px] px-4 pb-[72px] pt-8 sm:px-6 lg:px-12">
+      <div className="mb-6 flex items-end justify-between gap-6">
+        <div>
+          <p className="text-[13px] text-[color:var(--ink3)]">{labels.subtitle}</p>
+          <h1 className="mt-1 text-[32px] font-normal leading-[38px] tracking-[-0.01em]">{labels.title}</h1>
         </div>
-        <Link
-          href={`/${profileRow.username}`}
-          className="text-sm underline underline-offset-2 hover:text-muted-foreground transition-colors"
-        >
+        <Link href={`/${profileRow.username}`} className="btn btn-outline shrink-0">
           View profile
         </Link>
       </div>

@@ -37,71 +37,88 @@ export default async function BlogPage() {
     .eq("status", "published")
     .order("published_at", { ascending: false, nullsFirst: false });
 
+  const shaped = (posts ?? []).map((post) => {
+    const category: string =
+      post.category ??
+      (post.featured_profile_id || /^feature\b/i.test(post.title) ? "feature" : "essay");
+    const text = stripBodyHtml(post.body);
+    return {
+      post,
+      category,
+      text,
+      excerpt: text.length > 220 ? text.slice(0, 217) + "…" : text,
+      author: category === "feature" ? "Patronage Editorial" : "Blake Aitken",
+      when: formatDate(post.published_at ?? post.created_at),
+    };
+  });
+  const [lead, ...rest] = shaped;
+
+  const byline = (s: (typeof shaped)[number]) => (
+    <div className="mt-4 flex items-center gap-2 text-[13px] text-[color:var(--ink3)]">
+      <i className="block h-[18px] w-[18px] shrink-0 bg-[color:var(--ink2)]" aria-hidden />
+      <b className="font-normal text-foreground">{s.author}</b>
+      <span>· {readTime(s.text)} · {s.when}</span>
+    </div>
+  );
+  const cat = "text-[11px] uppercase leading-[14px] tracking-[0.14em] text-[color:var(--brand)]";
+
   return (
-    <div className="mx-auto max-w-[1280px] px-5 pb-16 pt-10 sm:px-12">
-      <h1 className="mb-2 text-[32px] font-semibold tracking-[-0.02em]">Blog</h1>
-      <p className="mb-9 text-[15px] text-[color:var(--fg-muted)]">
+    <div className="mx-auto max-w-[1280px] px-5 pb-[120px] pt-12 sm:px-12 sm:pt-16">
+      <h1 className="text-[40px] font-normal leading-[44px] tracking-[-0.025em] sm:text-[56px] sm:leading-[60px]">Blog</h1>
+      <p className="mt-2.5 text-[17px] leading-[26px] text-[color:var(--fg-muted)]">
         Insights, news, and stories from the Patronage team.
       </p>
 
-      {(!posts || posts.length === 0) ? (
-        <p className="text-muted-foreground">No posts yet. Check back soon.</p>
+      {!lead ? (
+        <p className="mt-10 text-[color:var(--ink3)]">No posts yet. Check back soon.</p>
       ) : (
-        /* Cards sit directly on the page background, separated by gap alone,
-           packed into masonry columns so short cards don't leave dead space. */
-        <BlogMasonry>
-          {posts.map((post) => {
-            const category: string =
-              post.category ??
-              (post.featured_profile_id || /^feature\b/i.test(post.title) ? "feature" : "essay");
-            const text = stripBodyHtml(post.body);
-            const excerpt = text.length > 220 ? text.slice(0, 217) + "…" : text;
-            const author = category === "feature" ? "Patronage Editorial" : "Blake Aitken";
-            return (
-              <Link
-                key={post.id}
-                href={`/blog/${post.slug}`}
-                className="group block bg-card transition-[transform,box-shadow] duration-150 ease-in-out hover:-translate-y-[2px] hover:shadow-[0_4px_16px_rgba(0,0,0,0.08)]"
-              >
-                {/* Covers render at the image's own aspect ratio — never cropped */}
-                {post.image_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img
-                    src={post.image_url}
-                    alt=""
-                    className="h-auto w-full transition-opacity duration-150 group-hover:opacity-[.88]"
-                    loading="lazy"
-                  />
-                ) : (
-                  <div className="aspect-video w-full bg-feed-bg" />
-                )}
-                <div className="px-5 pb-[22px] pt-[18px]">
-                  <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-brand">
-                    {category}
-                  </span>
-                  <h2 className="my-2 text-[17px] font-semibold leading-[1.35] tracking-[-0.01em]">
-                    {post.title}
-                  </h2>
-                  {excerpt && (
-                    <p className="mb-4 line-clamp-2 text-[13.5px] leading-[1.55] text-[color:var(--fg-muted)]">
-                      {excerpt}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2">
-                    <div
-                      className="h-5 w-5 shrink-0"
-                      style={{ background: "linear-gradient(145deg,#333,#555)" }}
-                    />
-                    <span className="text-xs font-medium">{author}</span>
-                    <span className="text-xs text-[color:var(--fg-subtle)]">
-                      · {readTime(text)} · {formatDate(post.published_at ?? post.created_at)}
-                    </span>
-                  </div>
-                </div>
-              </Link>
-            );
-          })}
-        </BlogMasonry>
+        <>
+          <Link
+            href={`/blog/${lead.post.slug}`}
+            className="group mt-9 grid grid-cols-1 items-center gap-8 border-b border-foreground pb-11 md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] md:gap-12"
+          >
+            <div className="flex max-h-[560px] items-center justify-center overflow-hidden bg-[color:var(--well)] md:h-[560px]">
+              {lead.post.image_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={lead.post.image_url} alt="" className="block max-h-full max-w-full" />
+              ) : (
+                <div className="aspect-video w-full" />
+              )}
+            </div>
+            <div>
+              <span className={cat}>{lead.category}</span>
+              <h2 className="mt-3.5 text-[32px] font-normal leading-[38px] tracking-[-0.02em] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4 sm:text-[44px] sm:leading-[50px]">
+                {lead.post.title}
+              </h2>
+              {lead.excerpt && <p className="mt-[18px] line-clamp-4 text-[18px] leading-[28px] text-[color:var(--ink2)]">{lead.excerpt}</p>}
+              {byline(lead)}
+            </div>
+          </Link>
+
+          {rest.length > 0 && (
+            <div className="mt-10">
+              <BlogMasonry>
+                {rest.map((s) => (
+                  <Link key={s.post.id} href={`/blog/${s.post.slug}`} className="group block">
+                    {/* Covers render at the image's own aspect ratio — never cropped */}
+                    {s.post.image_url ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={s.post.image_url} alt="" className="block h-auto w-full" loading="lazy" />
+                    ) : (
+                      <div className="aspect-video w-full bg-[color:var(--well)]" />
+                    )}
+                    <span className={`mt-4 block ${cat}`}>{s.category}</span>
+                    <h2 className="mt-2.5 text-[20px] font-normal leading-[26px] tracking-[-0.01em] group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+                      {s.post.title}
+                    </h2>
+                    {s.excerpt && <p className="mt-2 line-clamp-2 text-[14.5px] leading-[22px] text-[color:var(--fg-muted)]">{s.excerpt}</p>}
+                    {byline(s)}
+                  </Link>
+                ))}
+              </BlogMasonry>
+            </div>
+          )}
+        </>
       )}
     </div>
   );

@@ -1,6 +1,7 @@
 export const metadata = {
   title: "Privacy Policy",
   description: "Privacy Policy for Patronage.",
+  alternates: { canonical: "/privacy" },
 };
 
 export default function PrivacyPage() {

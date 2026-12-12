@@ -371,7 +371,7 @@ function SortableItem({
         <p className="text-sm font-medium truncate">{title}</p>
         <p className="text-xs text-muted-foreground truncate">{secondaryLine(item)}</p>
         {provenanceHref && (
-          <a href={provenanceHref} className="text-xs font-mono text-muted-foreground hover:text-foreground transition-colors">
+          <a href={provenanceHref} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
             {(item as WorkItem).ledger_id}
           </a>
         )}

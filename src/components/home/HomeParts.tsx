@@ -43,15 +43,15 @@ export const DISCIPLINES = [
 export function OppRow({ opp, variant = "default" }: { opp: Opportunity; variant?: "default" | "glass" }) {
   const glass = variant === "glass";
   const tagCls = glass
-    ? "bg-white/75 px-1.5 py-px font-mono text-xs text-foreground/70"
-    : "border border-border px-[5px] py-px font-mono text-xs text-[color:var(--fg-muted)]";
+    ? "bg-white/75 px-1.5 py-px text-xs text-foreground/70"
+    : "border border-border px-[5px] py-px text-xs text-[color:var(--fg-muted)]";
   const d = deadlineInfo(opp.deadline);
   const money = moneyLabel(opp);
   const img = opp.featured_image_url;
   const meta = (
     <>
-      <div className="mb-0.5 truncate text-[13px] font-semibold leading-tight">{opp.title}</div>
-      <div className="mb-1.5 truncate font-mono text-xs text-[color:var(--fg-muted)]">
+      <div className="mb-0.5 truncate text-[13px] leading-tight">{opp.title}</div>
+      <div className="mb-1.5 truncate text-xs text-[color:var(--fg-muted)]">
         {opp.organiser}
         {opp.city ? ` · ${opp.city}` : ""}
       </div>
@@ -79,7 +79,7 @@ export function OppRow({ opp, variant = "default" }: { opp: Opportunity; variant
               // eslint-disable-next-line @next/next/no-img-element
               <img src={img} alt="" className="absolute inset-0 h-full w-full object-contain" loading="lazy" />
             ) : (
-              <span className="px-1 text-center font-mono text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
+              <span className="px-1 text-center text-[8px] uppercase text-[color:var(--fg-subtle)]">
                 {opp.type?.slice(0, 9)}
               </span>
             )}
@@ -88,9 +88,9 @@ export function OppRow({ opp, variant = "default" }: { opp: Opportunity; variant
         </div>
         <div className="max-w-[104px] shrink-0 text-right sm:max-w-[140px]">
           {money && (
-            <div className="mb-0.5 line-clamp-2 font-mono text-[13px] font-semibold leading-tight">{money}</div>
+            <div className="mb-0.5 line-clamp-2 text-[13px] leading-tight">{money}</div>
           )}
-          <div className={`whitespace-nowrap font-mono text-xs ${d.cls}`}>{d.label}</div>
+          <div className={`whitespace-nowrap text-xs ${d.cls}`}>{d.label}</div>
         </div>
       </Link>
     );
@@ -106,16 +106,16 @@ export function OppRow({ opp, variant = "default" }: { opp: Opportunity; variant
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="" className="h-full w-full object-contain" loading="lazy" />
         ) : (
-          <span className="px-1 text-center font-mono text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
+          <span className="px-1 text-center text-[8px] uppercase text-[color:var(--fg-subtle)]">
             {opp.type?.slice(0, 9)}
           </span>
         )}
       </div>
       <div className="min-w-0">
-        <div className="mb-0.5 truncate text-[13px] font-semibold leading-tight">
+        <div className="mb-0.5 truncate text-[13px] leading-tight">
           {opp.title}
         </div>
-        <div className="mb-1.5 truncate font-mono text-xs text-[color:var(--fg-muted)]">
+        <div className="mb-1.5 truncate text-xs text-[color:var(--fg-muted)]">
           {opp.organiser}
           {opp.city ? ` · ${opp.city}` : ""}
         </div>
@@ -134,9 +134,9 @@ export function OppRow({ opp, variant = "default" }: { opp: Opportunity; variant
       </div>
       <div className="max-w-[104px] shrink-0 text-right sm:max-w-[140px]">
         {money && (
-          <div className="mb-0.5 line-clamp-2 font-mono text-[13px] font-semibold leading-tight">{money}</div>
+          <div className="mb-0.5 line-clamp-2 text-[13px] leading-tight">{money}</div>
         )}
-        <div className={`whitespace-nowrap font-mono text-xs ${d.cls}`}>{d.label}</div>
+        <div className={`whitespace-nowrap text-xs ${d.cls}`}>{d.label}</div>
       </div>
     </Link>
   );
@@ -176,7 +176,7 @@ export function ArtistFeature({
         />
       ) : (
         <div
-          className="absolute inset-0 flex items-center justify-center font-mono text-6xl font-semibold text-white/70"
+          className="absolute inset-0 flex items-center justify-center text-6xl text-white/70"
           style={{ background: getBannerGradient(a.username) }}
         >
           {artistInitial(a)}
@@ -193,16 +193,16 @@ export function ArtistFeature({
         }}
       >
         {spotlit && (
-          <p className="mb-1.5 font-mono text-xs uppercase tracking-[0.08em] text-white/75">
+          <p className="mb-1.5 text-xs uppercase tracking-[0.08em] text-white/75">
             Featured artist
           </p>
         )}
         <div className="mb-1.5 flex items-baseline justify-between gap-3">
-          <div className="text-xl font-semibold tracking-[-0.022em] text-white">
+          <div className="text-xl tracking-[-0.022em] text-white">
             {a.full_name ?? a.username}
           </div>
           {a.country && (
-            <div className="font-mono text-xs text-white/75">{a.country}</div>
+            <div className="text-xs text-white/75">{a.country}</div>
           )}
         </div>
         {a.bio && (
@@ -213,7 +213,7 @@ export function ArtistFeature({
         {a.medium && a.medium.length > 0 && (
           <div className="flex flex-wrap gap-1">
             {a.medium.slice(0, 3).map((m) => (
-              <span key={m} className="border border-white/30 px-1.5 py-0.5 font-mono text-xs lowercase text-white/85">
+              <span key={m} className="border border-white/30 px-1.5 py-0.5 text-xs lowercase text-white/85">
                 {m}
               </span>
             ))}
@@ -239,18 +239,18 @@ export function ArtistStripTile({ a }: { a: ProfileWithImage }) {
           />
         ) : (
           <div
-            className="absolute inset-0 flex items-center justify-center font-mono text-xl font-semibold text-white/70"
+            className="absolute inset-0 flex items-center justify-center text-xl text-white/70"
             style={{ background: getBannerGradient(a.username) }}
           >
             {artistInitial(a)}
           </div>
         )}
       </div>
-      <div className="truncate text-xs font-semibold leading-[1.3]">
+      <div className="truncate text-xs leading-[1.3]">
         {a.full_name ?? a.username}
       </div>
       {a.medium?.[0] && (
-        <div className="truncate font-mono text-[9px] lowercase text-[color:var(--fg-muted)]">
+        <div className="truncate text-[9px] lowercase text-[color:var(--fg-muted)]">
           {a.medium[0]}
         </div>
       )}
@@ -274,7 +274,7 @@ export function ArtistCompact({ a }: { a: ProfileWithImage }) {
           />
         ) : (
           <div
-            className="absolute inset-0 flex items-center justify-center font-mono text-2xl font-semibold text-white/70"
+            className="absolute inset-0 flex items-center justify-center text-2xl text-white/70"
             style={{ background: getBannerGradient(a.username) }}
           >
             {artistInitial(a)}
@@ -282,9 +282,9 @@ export function ArtistCompact({ a }: { a: ProfileWithImage }) {
         )}
       </div>
       <div className="min-w-0 flex-1">
-        <div className="mb-0.5 text-[14px] font-semibold">{a.full_name ?? a.username}</div>
+        <div className="mb-0.5 text-[14px]">{a.full_name ?? a.username}</div>
         {a.country && (
-          <div className="mb-1.5 font-mono text-xs text-[color:var(--fg-muted)]">
+          <div className="mb-1.5 text-xs text-[color:var(--fg-muted)]">
             {a.country}
           </div>
         )}

@@ -420,7 +420,7 @@ export async function PartnerDashboard() {
                     <span className="text-sm border border-black/20 px-2 py-0.5">{opp.type}</span>
                     {location && <span className="text-sm text-stone-500">{location}</span>}
                     {isCollaboratorOpp && (
-                      <span className="text-xs font-mono bg-stone-100 text-stone-600 px-2 py-0.5">Collaborator</span>
+                      <span className="text-xs bg-stone-100 text-stone-600 px-2 py-0.5">Collaborator</span>
                     )}
                     {opp.is_active === false ? (
                       <span className="text-sm text-stone-500 font-medium">Applications closed</span>

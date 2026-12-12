@@ -83,7 +83,7 @@ export function DocumentationPhotosEditor({ artworkId, initialPhotos }: Props) {
                     type="button"
                     onClick={() => inputsRef.current[t.id]?.click()}
                     disabled={uploadingType === t.id}
-                    className="text-xs px-3 py-1.5 border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors text-stone-600 disabled:opacity-50"
+                    className="text-xs px-3 py-1.5 border border-stone-200 hover:bg-stone-50 transition-colors text-stone-600 disabled:opacity-50"
                   >
                     {uploadingType === t.id ? "Uploading…" : "Add photo"}
                   </button>
@@ -103,7 +103,7 @@ export function DocumentationPhotosEditor({ artworkId, initialPhotos }: Props) {
                   <div className="grid grid-cols-3 sm:grid-cols-4 gap-2">
                     {typePhotos.map(p => (
                       <div key={p.id} className="relative group">
-                        <div className="aspect-square bg-stone-100 rounded border border-stone-200 overflow-hidden">
+                        <div className="aspect-square bg-stone-100 border border-stone-200 overflow-hidden">
                           {p.signedUrl ? (
                             // eslint-disable-next-line @next/next/no-img-element
                             <img src={p.signedUrl} alt={p.caption ?? t.label} className="w-full h-full object-cover" />

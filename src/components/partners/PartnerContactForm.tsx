@@ -8,7 +8,7 @@ import { useFormLoadedAt } from "@/lib/use-form-loaded-at";
 
 const INTERESTS = ["Activations", "Art strategy", "Open call", "Listing", "Here Together", "Other"] as const;
 
-const LABEL = "mb-[3px] block font-mono text-[9px] uppercase text-[color:var(--fg-subtle)]";
+const LABEL = "mb-[3px] block text-[9px] uppercase text-[color:var(--fg-subtle)]";
 const INPUT =
   "w-full border border-border bg-card px-2.5 py-2 text-[12.5px] text-foreground outline-none placeholder:text-[color:var(--fg-subtle)] focus:border-foreground";
 
@@ -107,7 +107,7 @@ export function PartnerContactForm({ defaultInterest, prefill }: Props = {}) {
           id="pc-interest"
           value={interest}
           onChange={(e) => setInterest(e.target.value)}
-          className={`${INPUT} font-mono`}
+          className={`${INPUT}`}
         >
           {INTERESTS.map((i) => (
             <option key={i} value={i}>{i}</option>

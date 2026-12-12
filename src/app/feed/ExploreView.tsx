@@ -293,7 +293,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
     <EventsBlock
       events={upcomingEvents}
       regionName={viewerRegionName}
-      addEvent={addEventModal("Add event","font-mono text-[11px] text-[color:var(--fg-muted)] transition-colors hover:text-foreground")}
+      addEvent={addEventModal("Add event","text-[11px] text-[color:var(--fg-muted)] transition-colors hover:text-foreground")}
       addFirstEvent={addEventModal("Add event","btn btn-outline btn-sm")}
     />
   );
@@ -321,11 +321,20 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
 
   return (
     <div>
+      {/* ── Gallery has its own header: it is a primary destination now ── */}
+      {activeTab === "works" && (
+        <div className="mx-auto max-w-[1600px] px-4 pb-[22px] pt-8 sm:px-6 sm:pt-9 lg:px-12">
+          <h1 className="text-[40px] font-normal leading-[44px] tracking-[-0.025em] sm:text-[56px] sm:leading-[60px]">Gallery</h1>
+          <p className="mt-2.5 max-w-[640px] text-[16px] leading-[25px] text-[color:var(--ink2)]">
+            Original work, bought from the artist who made it.
+          </p>
+        </div>
+      )}
       {/* ── Page header + filter tabs ── */}
-      <div className="border-b border-border">
-        <div className="mx-auto max-w-[1600px] px-4 pt-7 sm:px-6 sm:pt-9">
-          <h1 className="t-display text-[32px] sm:text-[40px]">Explore</h1>
-          <p className="mt-2 max-w-[560px] text-[14.5px] leading-[1.55] text-[color:var(--fg-muted)]">
+      <div className={activeTab === "works" ? "hidden" : "border-b border-border"}>
+        <div className="mx-auto max-w-[1600px] px-4 pt-7 sm:px-6 sm:pt-8 lg:px-12">
+          <h1 className="text-[36px] font-normal leading-[42px] tracking-[-0.025em] sm:text-[44px] sm:leading-[50px]">Explore</h1>
+          <p className="mt-2 max-w-[600px] text-[16px] leading-[25px] text-[color:var(--ink2)]">
             Studio updates and new work from artists in Aotearoa and beyond.
           </p>
           <div className="mt-4 flex items-stretch gap-6 overflow-x-auto scrollbar-hide">
@@ -344,13 +353,13 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
                 inside the masonry. Opens the join popup in place. */}
             {!user && (
               <div className="ml-auto flex shrink-0 items-center gap-4 self-center">
-                <p className="hidden text-[13px] text-[color:var(--fg-muted)] md:block">
+                <p className="hidden text-[14px] text-[color:var(--ink3)] md:block">
                   Follow artists and back the ones you believe in.
                 </p>
                 <JoinButton
                   cities={joinCities}
                   source="explore_tabs"
-                  className="shrink-0 bg-brand px-4 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
+                  className="btn btn-primary shrink-0"
                 >
                   Join free
                 </JoinButton>
@@ -366,7 +375,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
           {/* Sidebar + feed, like Funding: a 240px column of tools, then the
               masonry. Below lg the sidebar folds into a Filters button and
               its two blocks become tiles in the feed. */}
-          <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-8 lg:py-6">
+          <div className="mx-auto max-w-[1600px] px-4 py-4 sm:px-6 lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-7 lg:px-12 lg:py-5">
             <Suspense>
               <ExploreSidebar
                 isLoggedIn={!!user}
@@ -388,7 +397,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
                 {eventsBlock}
                 {closingBlock}
                 {isAdmin && (
-                  <Link href="/studio/feed" className="block font-mono text-xs text-[color:var(--fg-muted)] transition-colors hover:text-foreground">
+                  <Link href="/studio/feed" className="block text-xs text-[color:var(--fg-muted)] transition-colors hover:text-foreground">
                     Manage feed
                   </Link>
                 )}
@@ -415,10 +424,10 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
           </div>
         </div>
       ) : (
-        <div className="mx-auto max-w-[1600px] space-y-6 px-4 py-6 sm:px-6">
-          {/* Works controls row: count on left, controls + layout switcher on right */}
-          <div className="flex items-center justify-between gap-4 flex-wrap">
-            <p className="font-mono text-xs text-muted-foreground">
+        <div className="mx-auto max-w-[1600px] px-4 pb-20 sm:px-6 lg:px-12">
+          {/* Works controls band: count on left, controls + layout switcher on right */}
+          <div className="-mx-4 flex flex-wrap items-center justify-between gap-4 border-y border-border px-4 py-3 sm:-mx-6 sm:px-6 lg:-mx-12 lg:px-12">
+            <p className="text-[13px] text-[color:var(--ink3)]">
               {artworks.length} work{artworks.length !== 1 ? "s" : ""} available
             </p>
             <Suspense>
@@ -431,6 +440,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
               />
             </Suspense>
           </div>
+          <div className="pt-7">
           <Suspense>
             <WorksJustifiedGrid
               artworks={artworks}
@@ -442,6 +452,22 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
               layout={worksLayout}
             />
           </Suspense>
+          </div>
+          {/* Why buy here — three plain facts */}
+          <div className="mt-14 grid grid-cols-1 gap-6 border-t border-foreground pt-[18px] sm:grid-cols-3 sm:gap-10">
+            <div>
+              <div className="font-medium">Bought from the artist</div>
+              <p className="mt-1 text-[14px] leading-[21px] text-[color:var(--ink3)]">90% goes to the artist. Checkout by Stripe.</p>
+            </div>
+            <div>
+              <div className="font-medium">A record that travels</div>
+              <p className="mt-1 text-[14px] leading-[21px] text-[color:var(--ink3)]">Certificate and provenance included.</p>
+            </div>
+            <div>
+              <div className="font-medium">Ask first if you like</div>
+              <p className="mt-1 text-[14px] leading-[21px] text-[color:var(--ink3)]">Message the artist or make an offer.</p>
+            </div>
+          </div>
         </div>
       )}
     </div>

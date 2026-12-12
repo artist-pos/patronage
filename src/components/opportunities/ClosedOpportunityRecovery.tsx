@@ -89,14 +89,14 @@ export function ClosedOpportunityRecovery({ opportunityId, suggestions }: Props)
                   loading="lazy"
                 />
               ) : (
-                <span className="px-1 text-center font-mono text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
+                <span className="px-1 text-center text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
                   {s.type}
                 </span>
               )}
             </div>
 
             <div className="min-w-0 flex-1">
-              <p className="mb-1 truncate font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">
+              <p className="mb-1 truncate text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">
                 {s.organiser}
               </p>
               <p className="mb-1 text-[13.5px] font-semibold leading-[1.35]">{s.title}</p>

@@ -3,6 +3,7 @@
 import { useState, useTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { claimShadowAccount } from "./actions";
+import { CLAIM_PRIMARY } from "@/components/claim/ClaimLayout";
 
 interface Props {
   token: string;
@@ -45,12 +46,12 @@ export function ShadowClaimForm({ token, defaultEmail, label }: Props) {
   }
 
   const inputCls =
-    "w-full border border-black bg-background px-3 py-2 text-base focus-visible:outline-none sm:text-sm";
+    "h-11 w-full border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
 
   return (
-    <form onSubmit={submit} className="space-y-4">
-      <div className="space-y-1.5">
-        <label htmlFor="claim-email" className="text-sm font-medium">
+    <form onSubmit={submit} className="space-y-[18px]">
+      <div>
+        <label htmlFor="claim-email" className="mb-1.5 block text-[13px] text-[color:var(--ink2)]">
           Your email
         </label>
         <input
@@ -62,12 +63,12 @@ export function ShadowClaimForm({ token, defaultEmail, label }: Props) {
           onChange={(e) => setEmail(e.target.value)}
           className={inputCls}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">
           This becomes the login for {label}. Use the address you want to sign in with.
         </p>
       </div>
-      <div className="space-y-1.5">
-        <label htmlFor="claim-password" className="text-sm font-medium">
+      <div>
+        <label htmlFor="claim-password" className="mb-1.5 block text-[13px] text-[color:var(--ink2)]">
           Choose a password
         </label>
         <input
@@ -82,11 +83,11 @@ export function ShadowClaimForm({ token, defaultEmail, label }: Props) {
           className={inputCls}
         />
       </div>
-      {error && <p className="text-xs text-red-600">{error}</p>}
+      {error && <p className="text-[13px] text-[#B42318]">{error}</p>}
       <button
         type="submit"
         disabled={isPending}
-        className="bg-black px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-black/80 disabled:opacity-50"
+        className={`${CLAIM_PRIMARY} disabled:opacity-50`}
       >
         {isPending ? "Claiming…" : "Claim profile"}
       </button>

@@ -162,7 +162,7 @@ function SortableThumb({
 
       {/* Hide / Show toggle */}
       {hiddenFromArchive && (
-        <span className="text-xs font-mono uppercase tracking-widest border border-border px-1.5 py-0.5 self-start leading-none text-muted-foreground">
+        <span className="text-xs uppercase tracking-widest border border-border px-1.5 py-0.5 self-start leading-none text-muted-foreground">
           Hidden
         </span>
       )}

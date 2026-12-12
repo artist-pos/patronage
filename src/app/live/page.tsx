@@ -5,6 +5,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Live Campaigns",
   description: "Public art activations, art fairs, grant-funded projects and residencies happening across Aotearoa right now.",
+  alternates: { canonical: "/live" },
 };
 
 export default async function LivePage() {

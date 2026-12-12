@@ -135,7 +135,7 @@ export default function RosterPreviewPage() {
           <h1 className="mb-3 text-[40px] font-semibold leading-[0.94] tracking-[-0.045em] text-white">
             Ruby Ngata
           </h1>
-          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-xs text-white/55">
+          <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 text-xs text-white/55">
             <span>Auckland</span>
             <span aria-hidden className="text-white/25">·</span>
             <span className="lowercase">visual art</span>
@@ -215,7 +215,7 @@ function demoPreview(): InvitePreview {
 function Banner() {
   return (
     <div className="border border-border bg-[color:var(--brand-sub)] p-5">
-      <p className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+      <p className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
         Design preview
       </p>
       <p className="mt-1 text-sm">
@@ -249,7 +249,7 @@ function Block({
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="bg-card p-4">
-      <p className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+      <p className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
         {label}
       </p>
       <p className="mt-1 text-[22px] font-semibold leading-none">{value}</p>

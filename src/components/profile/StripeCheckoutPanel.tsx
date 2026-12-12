@@ -98,15 +98,15 @@ function CheckoutForm({
       <div className="border border-border px-4 py-3 space-y-1.5 text-sm">
         <div className="flex justify-between text-muted-foreground">
           <span>Sale price</span>
-          <span className="font-mono">{formatCents(fees.subjectPriceCents, currency)}</span>
+          <span className="">{formatCents(fees.subjectPriceCents, currency)}</span>
         </div>
         <div className="flex justify-between text-muted-foreground">
           <span>Processing fee</span>
-          <span className="font-mono">{formatCents(fees.stripeFeeCents, currency)}</span>
+          <span className="">{formatCents(fees.stripeFeeCents, currency)}</span>
         </div>
         <div className="flex justify-between border-t border-border pt-2 mt-1 font-semibold text-foreground">
           <span>Total</span>
-          <span className="font-mono">{formatCents(fees.buyerPaidTotalCents, currency)}</span>
+          <span className="">{formatCents(fees.buyerPaidTotalCents, currency)}</span>
         </div>
       </div>
 

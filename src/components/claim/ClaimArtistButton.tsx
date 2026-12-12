@@ -34,15 +34,15 @@ export function ClaimArtistButton({ token }: Props) {
 
   if (needsReview) {
     return (
-      <div className="border border-amber-200 rounded-lg p-6 bg-amber-50 space-y-3 text-sm">
-        <p className="font-medium">Email mismatch — manual review needed</p>
+      <div className="space-y-2 border-l-2 border-[#a45a06] bg-[#FBF4EA] px-3.5 py-3 text-sm leading-5">
+        <p className="font-medium">Email mismatch: manual review needed</p>
         <p>
           {error ??
             "Your email doesn't match the one on file. Contact Patronage and we'll verify it manually."}
         </p>
         <a
           href="mailto:hello@patronage.nz?subject=Artist%20claim%20review"
-          className="inline-block underline text-stone-700 hover:text-stone-900"
+          className="inline-block border-b border-foreground text-foreground"
         >
           Email Patronage
         </a>
@@ -56,11 +56,11 @@ export function ClaimArtistButton({ token }: Props) {
         type="button"
         onClick={handleClaim}
         disabled={isPending}
-        className="text-sm bg-foreground text-background rounded-lg px-4 py-2 hover:opacity-90 transition-opacity disabled:opacity-60"
+        className="btn btn-primary h-12 px-6 disabled:opacity-60"
       >
-        {isPending ? "Claiming…" : "Yes, this is me — claim these records"}
+        {isPending ? "Claiming…" : "Yes, this is me. Claim these records"}
       </button>
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[#B42318]">{error}</p>}
     </div>
   );
 }

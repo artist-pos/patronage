@@ -43,7 +43,7 @@ export function SupportTab({ supportEnabled: initialEnabled, isOwner, artistName
           </p>
           <button
             onClick={handleToggle}
-            className="border border-foreground px-4 py-2 font-mono text-xs transition-colors hover:bg-foreground hover:text-white"
+            className="border border-foreground px-4 py-2 text-xs transition-colors hover:bg-foreground hover:text-white"
           >
             Enable support
           </button>
@@ -111,7 +111,7 @@ export function SupportTab({ supportEnabled: initialEnabled, isOwner, artistName
               />
             )}
             <h3 className="text-[15px] font-semibold leading-snug">{tier.title}</h3>
-            <p className="mt-1.5 font-mono text-lg font-semibold">
+            <p className="mt-1.5 text-lg font-semibold">
               NZD {tier.price.toLocaleString("en-NZ")}
               {isRecurring && (
                 <span className="text-xs font-normal text-muted-foreground"> / month</span>
@@ -126,14 +126,14 @@ export function SupportTab({ supportEnabled: initialEnabled, isOwner, artistName
               {isOwner ? (
                 <a
                   href="/studio/support"
-                  className="inline-block border border-foreground px-4 py-2 font-mono text-xs transition-colors hover:bg-foreground hover:text-white"
+                  className="inline-block border border-foreground px-4 py-2 text-xs transition-colors hover:bg-foreground hover:text-white"
                 >
                   Configure
                 </a>
               ) : tier.tier_type === "service" || tier.tier_type === "project" ? (
                 <a
                   href="/messages"
-                  className="inline-block border border-foreground px-4 py-2 font-mono text-xs transition-colors hover:bg-foreground hover:text-white"
+                  className="inline-block border border-foreground px-4 py-2 text-xs transition-colors hover:bg-foreground hover:text-white"
                 >
                   Get in touch
                 </a>

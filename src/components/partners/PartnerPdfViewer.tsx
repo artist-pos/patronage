@@ -182,13 +182,13 @@ export function PartnerPdfViewer({ pdfUrl, fixedA4Portrait = false }: Props) {
 
   const footerBar = (
     <div className="flex items-center justify-between px-4 py-2.5 border-t border-border bg-white">
-      <span className="font-mono text-xs text-muted-foreground">
+      <span className="text-xs text-muted-foreground">
         {pageNumber} / {numPages || "–"}
       </span>
       <div className="flex items-center gap-2">
         <button
           onClick={toggleFullscreen}
-          className="flex items-center gap-1.5 font-mono text-xs px-3 py-1.5 border border-border rounded-md hover:bg-stone-50 transition-colors"
+          className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-md hover:bg-stone-50 transition-colors"
         >
           {isFullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />}
           {isFullscreen ? "Exit" : "Fullscreen"}
@@ -196,7 +196,7 @@ export function PartnerPdfViewer({ pdfUrl, fixedA4Portrait = false }: Props) {
         <a
           href={pdfUrl}
           download
-          className="flex items-center gap-1.5 font-mono text-xs px-3 py-1.5 border border-border rounded-md hover:bg-stone-50 transition-colors"
+          className="flex items-center gap-1.5 text-xs px-3 py-1.5 border border-border rounded-md hover:bg-stone-50 transition-colors"
         >
           <Download size={12} />
           Download PDF
@@ -210,7 +210,7 @@ export function PartnerPdfViewer({ pdfUrl, fixedA4Portrait = false }: Props) {
       <div className="border border-border rounded-xl overflow-hidden bg-stone-50">
         <div className="flex flex-col items-center justify-center h-72 gap-2">
           <p className="text-sm text-muted-foreground">Proposal PDF not yet uploaded.</p>
-          <p className="font-mono text-xs text-stone-400">
+          <p className="text-xs text-stone-400">
             Set pdfUrl in PARTNER_CONFIGS to display here.
           </p>
         </div>
@@ -294,10 +294,10 @@ export function PartnerPdfViewer({ pdfUrl, fixedA4Portrait = false }: Props) {
 
           {/* Footer */}
           <div className="flex items-center justify-between px-4 py-2 bg-black/60 border-t border-white/10">
-            <span className="font-mono text-xs text-white/60">
+            <span className="text-xs text-white/60">
               {pageNumber} / {numPages || "–"}
             </span>
-            <span className="font-mono text-xs text-white/40 uppercase tracking-widest">
+            <span className="text-xs text-white/40 uppercase tracking-widest">
               Rotate device for landscape
             </span>
           </div>

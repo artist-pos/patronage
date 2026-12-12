@@ -57,7 +57,7 @@ export function UndoDeleteBanner({
       <div className="flex items-center gap-2 text-sm text-stone-700 min-w-0">
         <span className="shrink-0">
           &ldquo;{itemLabel}&rdquo; will be permanently deleted in{" "}
-          <span className="font-mono tabular-nums">{remaining}s</span>.
+          <span className="tabular-nums">{remaining}s</span>.
         </span>
       </div>
       <button

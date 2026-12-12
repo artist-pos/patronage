@@ -36,7 +36,7 @@ export default async function StudioProvenancePage() {
     return (
       <div className="space-y-8">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Provenance</h2>
+          <h2 className="text-[20px] font-normal leading-[26px] tracking-tight">Provenance</h2>
           <p className="text-sm text-muted-foreground">
             Manage certificates of ownership for works you have transferred to collectors.
           </p>
@@ -135,15 +135,15 @@ export default async function StudioProvenancePage() {
   return (
     <div className="space-y-8">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Provenance</h2>
+          <h2 className="text-[20px] font-normal leading-[26px] tracking-tight">Provenance</h2>
           <p className="text-sm text-muted-foreground">
             Manage certificates of ownership for works you have transferred to collectors.
           </p>
         </div>
 
         {/* Configure banner */}
-        <div className={`flex items-center justify-between gap-4 px-5 py-4 rounded-xl border ${
-          hasSettings ? "border-stone-200 bg-stone-50" : "border-amber-200 bg-amber-50"
+        <div className={`flex items-center justify-between gap-4 px-5 py-4 border ${
+          hasSettings ? "border-stone-200 bg-stone-50" : "border-[#a45a06] bg-[#FBF4EA]"
         }`}>
           <div className="space-y-0.5">
             <p className={`text-sm font-medium ${hasSettings ? "text-stone-700" : "text-amber-800"}`}>
@@ -157,7 +157,7 @@ export default async function StudioProvenancePage() {
           </div>
           <Link
             href="/studio/provenance-settings"
-            className={`shrink-0 flex items-center gap-1.5 px-4 py-2 rounded-lg text-xs font-medium transition-colors ${
+            className={`shrink-0 flex items-center gap-1.5 px-4 py-2 text-xs font-medium transition-colors ${
               hasSettings
                 ? "border border-stone-200 text-stone-700 hover:bg-stone-100"
                 : "bg-amber-800 text-white hover:bg-amber-900"

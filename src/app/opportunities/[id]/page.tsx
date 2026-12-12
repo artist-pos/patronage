@@ -1,9 +1,9 @@
 import { Suspense, cache, type ReactNode } from "react";
-import { notFound, redirect } from "next/navigation";
+import { notFound, permanentRedirect, redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { getOpportunityById, getSimilarOpenOpportunities } from "@/lib/opportunities";
+import { getOpportunityById, getRedirectedOpportunitySlug, getSimilarOpenOpportunities } from "@/lib/opportunities";
 import { getOpportunitySource, sourceKeyForUrl } from "@/lib/opportunity-sources";
 import { formatFunding } from "@/components/opportunities/OpportunityCard";
 import { AdminEditOpportunityModal } from "@/components/opportunities/AdminEditOpportunityModalDynamic";
@@ -80,7 +80,7 @@ function relatedDeadline(deadline: string | null): { label: string; cls: string 
 function Fact({ label, value, urgent = false }: { label: string; value: ReactNode; urgent?: boolean }) {
   return (
     <div className="contents sm:mr-8 sm:block sm:border-r sm:border-border sm:pr-8 sm:last:mr-0 sm:last:border-r-0 sm:last:pr-0">
-      <div className="pt-[3px] font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)] sm:mb-[5px] sm:pt-0">
+      <div className="pt-[3px] text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)] sm:mb-[5px] sm:pt-0">
         {label}
       </div>
       <div className={`text-[14px] font-medium leading-snug sm:text-base sm:font-semibold ${urgent ? "text-[color:var(--urgent)]" : ""}`}>
@@ -106,7 +106,7 @@ function RelatedRow({ r }: { r: RelatedOpp }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="" className="h-full w-full object-contain" loading="lazy" />
         ) : (
-          <span className="px-1 text-center font-mono text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
+          <span className="px-1 text-center text-[8px] font-semibold uppercase text-[color:var(--fg-subtle)]">
             {r.type}
           </span>
         )}
@@ -116,7 +116,7 @@ function RelatedRow({ r }: { r: RelatedOpp }) {
           {r.title}
           {d && <span className={`font-medium ${d.cls}`}> · {d.label}</span>}
         </div>
-        <div className="truncate font-mono text-xs text-[color:var(--fg-subtle)]">
+        <div className="truncate text-xs text-[color:var(--fg-subtle)]">
           {r.organiser}
         </div>
       </div>
@@ -353,7 +353,7 @@ async function OutcomeSummary({ opp, isClosed }: { opp: Opportunity; isClosed: b
 
   return (
     <section className="mb-9 border-y border-border py-5">
-      <h2 className="mb-2 font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">How it went</h2>
+      <h2 className="mb-2 text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">How it went</h2>
       {hasFigures ? (
         <p className="text-sm">{figures.join(" · ")}</p>
       ) : (
@@ -369,7 +369,7 @@ async function OutcomeSummary({ opp, isClosed }: { opp: Opportunity; isClosed: b
         </ul>
       )}
       {isClosed && (
-        <Link href={reportHref} className="mt-3 inline-block font-mono text-xs underline underline-offset-2 hover:text-foreground">
+        <Link href={reportHref} className="mt-3 inline-block text-xs underline underline-offset-2 hover:text-foreground">
           Applied? Share how it went
         </Link>
       )}
@@ -377,7 +377,7 @@ async function OutcomeSummary({ opp, isClosed }: { opp: Opportunity; isClosed: b
   );
 }
 
-// ─── Island 2: Social proof (save count + view count + trending badge) ─────────
+// ─── Island 2: Interest (save count + view count) ──────────────────────────────
 // Separate from HeaderActions so the count query isn't duplicated.
 
 async function SocialProof({
@@ -394,18 +394,13 @@ async function SocialProof({
     .eq("opportunity_id", opportunityId);
 
   const saveCount = count ?? 0;
-  const isTrending = saveCount >= 5;
 
   if (saveCount === 0 && viewCount === 0) return null;
 
+  // Plain indicators of interest. No badge or ranking is derived from them.
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      {isTrending && (
-        <span className="bg-foreground px-1.5 py-0.5 font-mono text-xs leading-none text-background">
-          Trending
-        </span>
-      )}
-      <p className="font-mono text-[11.5px] text-[color:var(--fg-subtle)]">
+      <p className="text-[11.5px] text-[color:var(--fg-subtle)]">
         {saveCount > 0 && `Saved by ${saveCount} artist${saveCount !== 1 ? "s" : ""}`}
         {saveCount > 0 && viewCount > 0 && " · "}
         {viewCount > 0 && `Viewed ${viewCount} time${viewCount !== 1 ? "s" : ""}`}
@@ -478,10 +473,18 @@ export default async function OpportunityPage({ params }: Props) {
   let isAdminPreview = false;
 
   if (!opp) {
+    const isUuidFallback = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
+
+    // A listing whose slug changed (organiser edited, slug regenerated) keeps
+    // its old URL working: send it on to where the listing lives now.
+    if (!isUuidFallback) {
+      const movedTo = await getRedirectedOpportunitySlug(id);
+      if (movedTo) permanentRedirect(`/opportunities/${movedTo}`);
+    }
+
     // Fallback: check if this is an admin previewing a pending/draft opp.
     // Admin client is cookie-free; auth check happens inside the Suspense island.
     const adminDb2 = createAdminClient();
-    const isUuidFallback = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id);
     const { data: unpublished } = await adminDb2
       .from("opportunities")
       .select("*")
@@ -557,6 +560,12 @@ export default async function OpportunityPage({ params }: Props) {
       })
     : null;
   const deadlineUrgent = isDeadlineUrgent(opp.deadline);
+  const daysLeft = opp.deadline
+    ? Math.round((new Date(opp.deadline + "T00:00:00").getTime() - new Date(nzToday() + "T00:00:00").getTime()) / 86_400_000)
+    : null;
+  const daysLeftLabel =
+    daysLeft == null || daysLeft < 0 ? null : daysLeft === 0 ? "Closes today" : daysLeft === 1 ? "Tomorrow" : `${daysLeft} days left`;
+  const COUNTRY_NAMES: Record<string, string> = { NZ: "New Zealand", AUS: "Australia", UK: "United Kingdom", US: "United States", EU: "Europe", Global: "Global" };
 
   const rawLocation = opp.city ? `${opp.city}, ${opp.country}` : opp.country;
   const location = rawLocation === "Global" ? "Open to all countries" : rawLocation;
@@ -727,7 +736,7 @@ export default async function OpportunityPage({ params }: Props) {
     ) : null;
 
   return (
-    <div className="max-w-[1600px] mx-auto px-6 pb-16 pt-[18px]">
+    <div className="mx-auto max-w-[1600px] px-4 pb-20 pt-4 sm:px-6 lg:px-12">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
@@ -748,7 +757,7 @@ export default async function OpportunityPage({ params }: Props) {
       {/* ── Breadcrumb + actions row — full width, above the split ──────── */}
       <div className="mb-5 flex items-center justify-between gap-3">
         <nav aria-label="Breadcrumb" className="min-w-0 flex-1">
-          <ol className="flex min-w-0 items-center gap-1.5 font-mono text-xs text-[color:var(--fg-subtle)]">
+          <ol className="flex min-w-0 items-center gap-1.5 text-xs text-[color:var(--fg-subtle)]">
             <li className="hidden sm:block shrink-0">
               <Link href="/opportunities" className="hover:text-foreground transition-colors">
                 Opportunities
@@ -774,7 +783,7 @@ export default async function OpportunityPage({ params }: Props) {
         </div>
       </div>
 
-      <div className="grid grid-cols-1 gap-12 lg:grid-cols-[minmax(0,1fr)_380px] items-start">
+      <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
       <div className="min-w-0">
 
       {/* ── Featured image — STATIC, borderless per v2 ──────────────────── */}
@@ -799,169 +808,72 @@ export default async function OpportunityPage({ params }: Props) {
             </div>
           </div>
           <div className="absolute bottom-4 left-6">
-            <span className="font-mono text-xs uppercase text-white/60">{opp.organiser}</span>
+            <span className="text-xs uppercase text-white/60">{opp.organiser}</span>
           </div>
         </div>
       )}
 
-      {/* ── Tags — solid brand pill for the type, outlined for the rest ─── */}
-      <div className="mb-4 flex flex-wrap gap-1.5">
-        <span className="bg-brand px-2.5 py-1 font-mono text-xs text-white">{opp.type}</span>
-        <span className="border border-border px-2.5 py-1 font-mono text-xs text-[color:var(--fg-muted)]">{opp.country}</span>
-        {opp.grant_type && (
-          <span className="border border-border px-2.5 py-1 font-mono text-xs text-[color:var(--fg-muted)]">{opp.grant_type}</span>
+      {/* ── Eyebrow, title, organiser and disciplines ─────────────────────── */}
+      <p className="t-section-label mb-2.5 mt-7">
+        {[
+          opp.type,
+          COUNTRY_NAMES[opp.country] ?? opp.country,
+          opp.grant_type,
+          opp.recipients_count != null ? `${opp.recipients_count} recipient${opp.recipients_count !== 1 ? "s" : ""}` : null,
+          opp.is_recurring ? (opp.recurrence_pattern ? RECURRENCE_LABELS[opp.recurrence_pattern] : "Recurring") : null,
+        ].filter(Boolean).join(" · ")}
+      </p>
+      <h1 className="max-w-[820px] text-[34px] font-normal leading-[40px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">{opp.title}</h1>
+      <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[15px]">
+        {partnerProfile ? (
+          <>
+            <Link href={`/${partnerProfile.username}`} className="underline decoration-[color:var(--border-mid)] underline-offset-[3px] hover:decoration-foreground">
+              {opp.organiser}
+            </Link>
+            <Suspense fallback={null}>
+              <OrganiserFollow organiserId={partnerProfile.id} />
+            </Suspense>
+          </>
+        ) : (
+          <span>{opp.organiser}</span>
         )}
-        {opp.recipients_count != null && (
-          <span className="border border-border px-2.5 py-1 font-mono text-xs text-[color:var(--fg-muted)]">
-            {opp.recipients_count} recipient{opp.recipients_count !== 1 ? "s" : ""}
+        {location && <span className="text-[13px] text-[color:var(--ink3)]">· {location}</span>}
+        {(opp.sub_categories ?? []).length > 0 && (
+          <span className="flex flex-wrap gap-1.5 sm:ml-2.5">
+            {(opp.sub_categories ?? []).map((cat) => (
+              <span key={cat} className="ui-pill">{cat}</span>
+            ))}
           </span>
         )}
-        {opp.is_recurring && (
-          <span className="border border-border px-2.5 py-1 font-mono text-xs text-[color:var(--fg-muted)]">
-            {opp.recurrence_pattern ? RECURRENCE_LABELS[opp.recurrence_pattern] : "Recurring"}
-          </span>
-        )}
-        {(opp.sub_categories ?? []).map((cat) => (
-          <span
-            key={cat}
-            className="border border-border px-2.5 py-1 font-mono text-xs text-[color:var(--fg-muted)]"
-          >
-            {cat}
-          </span>
-        ))}
       </div>
 
-      {/* ── Title + organiser — STATIC ──────────────────────────────────── */}
-      <h1 className="mb-1.5 text-[30px] font-semibold leading-[1.15] tracking-[-0.02em]">{opp.title}</h1>
-      {partnerProfile ? (
-        <div className="mb-6 flex flex-wrap items-center gap-3">
-          <Link
-            href={`/${partnerProfile.username}`}
-            className="inline-flex items-center gap-2 text-[14.5px] text-[color:var(--fg-muted)] hover:text-foreground transition-colors"
-          >
-            {partnerProfile.avatar_url && (
-              <div className="relative w-5 h-5 shrink-0 overflow-hidden">
-                <Image
-                  src={partnerProfile.avatar_url}
-                  alt={opp.organiser}
-                  fill
-                  className="object-cover"
-                  sizes="20px"
-                />
-              </div>
-            )}
-            {opp.organiser}
-          </Link>
-          <Suspense fallback={null}>
-            <OrganiserFollow organiserId={partnerProfile.id} />
-          </Suspense>
-        </div>
-      ) : (
-        <p className="mb-6 text-[14.5px] text-[color:var(--fg-muted)]">{opp.organiser}</p>
+      {(opp.caption ?? opp.description) && (
+        <p className="mt-[22px] max-w-[740px] whitespace-pre-wrap text-[17px] leading-[27px] text-[#262626] sm:text-[18px] sm:leading-[28px]">
+          {opp.caption ?? opp.description}
+        </p>
       )}
 
-      {/* ── Key facts — no box, vertical hairlines only (per handoff) ───── */}
-      <div className="mb-5 grid grid-cols-[104px_minmax(0,1fr)] gap-x-3 gap-y-2.5 border-y border-border py-3.5 sm:flex sm:flex-wrap sm:gap-y-4 sm:border-0 sm:py-0">
-        {fundingLabel && <Fact label="Funding" value={fundingLabel} />}
-        {opp.opens_at && (
-          <Fact
-            label="Opens"
-            value={new Date(opp.opens_at + "T00:00:00").toLocaleDateString("en-NZ", {
-              day: "numeric", month: "long", year: "numeric",
-            })}
-          />
-        )}
-        {deadline && <Fact label="Deadline" value={deadline} urgent={deadlineUrgent} />}
-        {opp.event_date && opp.event_date >= nzToday() && (
-          <Fact
-            label={opp.event_label || "Event"}
-            value={[eventLine(opp.event_date, opp.event_time), opp.event_venue].filter(Boolean).join(" · ")}
-          />
-        )}
-        {location && <Fact label="Location" value={location} />}
-        {opp.entry_fee !== null && opp.entry_fee !== undefined && (
-          <Fact
-            label="Entry Fee"
-            value={
-              opp.entry_fee === 0
-                ? "Free"
-                : opp.entry_fee_currency && opp.entry_fee_local != null
-                  ? `NZD ~${Math.round(opp.entry_fee)} (${opp.entry_fee_currency} ${opp.entry_fee_local})`
-                  : `NZD ${opp.entry_fee}`
-            }
-          />
-        )}
-        {opp.artist_payment_type && <Fact label="Artist Payment" value={opp.artist_payment_type} />}
-        {opp.travel_support !== null && opp.travel_support !== undefined && (
-          <Fact
-            label="Travel Support"
-            value={`${opp.travel_support ? "Yes" : "No"}${
-              opp.travel_support && opp.travel_support_details ? `: ${opp.travel_support_details}` : ""
-            }`}
-          />
-        )}
-        {opp.is_recurring && opp.recurrence_pattern && (
-          <Fact
-            label="Schedule"
-            value={`${RECURRENCE_LABELS[opp.recurrence_pattern]}${
-              opp.recurrence_open_day && opp.recurrence_close_day
-                ? ` · opens ${opp.recurrence_open_day}, closes ${opp.recurrence_close_day}`
-                : ""
-            }`}
-          />
-        )}
-      </div>
-
-      {/* ── Social proof — DYNAMIC (save count + trending badge) ────────── */}
-      {/* fallback=null: this line is decorative; no layout shift risk */}
-      <div className="mb-5">
-        <Suspense fallback={null}>
-          <SocialProof opportunityId={opp.id} viewCount={opp.view_count} />
-        </Suspense>
-      </div>
-
-      {/* ── Action bar — apply, save, share, above the fold ────────────── */}
-      <div className="mb-9">
-        <div className="flex flex-wrap items-start gap-2">
-          {renderApply()}
-          <Suspense fallback={<SaveButtonSkeleton />}>
-            <SaveAction opp={opp} />
-          </Suspense>
-          <OpportunityShareMenu
-            opportunityId={opp.id}
-            title={opp.title}
-            url={canonicalUrl}
-            location={location}
-            type={opp.type}
-            value={fundingLabel}
-            deadline={deadline}
-            payload={sharePayload}
-            className={ACTION_BTN}
-          />
+      {isClosed && (
+        <div className="mt-7 border border-border bg-white p-5 text-[17px] font-medium">
+          {opp.archived_at
+            ? "This opportunity has concluded and is shown here as a record."
+            : "Applications for this opportunity have closed."}
         </div>
-        {!viewerUser && !isClosed && opp.deadline && deadline && (
-          <RemindMeCapture opportunityId={opp.id} deadlineLabel={deadline} />
-        )}
-        {isClosed && (
-          <p className="mt-3 text-[13px] text-[color:var(--fg-muted)]">
-            {opp.archived_at
-              ? "This opportunity has concluded and is shown here as a record."
-              : "Applications for this opportunity have closed."}
+      )}
+
+      {/* What applying involves, stated plainly: the profile is reused, the
+          opportunity-specific material is still the artist’s to write. */}
+      {isPipeline && !isClosed && (
+        <div className="mt-7 max-w-[560px] border-l-2 border-[color:var(--brand)] pl-4">
+          <p className="text-[14px] font-medium">Build your application record</p>
+          <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--fg-muted)]">
+            Add your bio, CV and work to your profile once, and use it across opportunities on
+            Patronage. For each application, choose the material relevant to that opportunity and
+            add anything specific it asks for.
           </p>
-        )}
-        {/* What applying involves, stated plainly: the profile is reused, the
-            opportunity-specific material is still the artist’s to write. */}
-        {isPipeline && !isClosed && (
-          <div className="mt-5 max-w-[560px] border-l-2 border-border pl-4">
-            <p className="text-[13.5px] font-medium">Build your application record</p>
-            <p className="mt-1 text-[13px] leading-relaxed text-[color:var(--fg-muted)]">
-              Add your bio, CV and work to your profile once, and use it across opportunities on
-              Patronage. For each application, choose the material relevant to that opportunity and
-              add anything specific it asks for.
-            </p>
-          </div>
-        )}
-      </div>
+        </div>
+      )}
+      <div className="h-9" />
 
       {/* ── How it went — DYNAMIC (outcome reports, 226) ─────────────────── */}
       <Suspense fallback={null}>
@@ -970,28 +882,20 @@ export default async function OpportunityPage({ params }: Props) {
 
       {/* ── At a glance — the facts as plain sentences, quotable on their own ── */}
       <div className="mb-8 max-w-[62ch] space-y-1">
-        <h2 className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+        <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
           At a glance
         </h2>
         <p className="text-[14.5px] leading-[1.7]">{summariseOpportunity(opp, todayStr).join(" ")}</p>
       </div>
 
       {/* ── Description — STATIC ────────────────────────────────────────── */}
-      {(opp.caption || opp.full_description || opp.description) && (
+      {opp.full_description && opp.full_description !== (opp.caption ?? opp.description) && (
         <div className="mb-8 space-y-3">
-          <h2 className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+          <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
             About
           </h2>
-          {/* Lead paragraph: short summary only. When there's no caption/description,
-              full_description is rendered structured below (bold/italic/bullets). */}
-          {(opp.caption ?? opp.description) && (
-            <p className="text-[14.5px] leading-[1.7] whitespace-pre-wrap">
-              {opp.caption ?? opp.description}
-            </p>
-          )}
-          {opp.full_description && opp.full_description !== (opp.caption ?? opp.description) && (
-            <StructuredDescription text={opp.full_description} />
-          )}
+          {/* The lead paragraph already sits under the title; this is the full text. */}
+          <StructuredDescription text={opp.full_description} />
         </div>
       )}
 
@@ -1035,7 +939,7 @@ export default async function OpportunityPage({ params }: Props) {
           ← Back to opportunities
         </Link>
         {sourceInfo && (
-          <p className="font-mono text-xs text-[color:var(--fg-subtle)]">
+          <p className="text-xs text-[color:var(--fg-subtle)]">
             Source:{" "}
             <a
               href={sourceLinkUrl}
@@ -1050,26 +954,85 @@ export default async function OpportunityPage({ params }: Props) {
       </div>
       </div>{/* end main column */}
 
-      {/* ── Related opportunities sidebar — pin rows on a feed-bg gap
-             backdrop, hairline left divider on desktop ─────────────────── */}
-      {related.length > 0 && (
-        <aside className="border-t border-border pt-6 lg:sticky lg:top-[72px] lg:self-start lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
-          <p className="mb-3.5 font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
-            Related opportunities
-          </p>
-          <div className="flex flex-col gap-[2px] bg-feed-bg">
-            {related.map((r) => (
-              <RelatedRow key={r.id} r={r} />
-            ))}
+      {/* ── Aside: the closing date, the facts, and the actions; then related ── */}
+      <aside className="flex flex-col gap-7 lg:sticky lg:top-[76px] lg:self-start">
+        <div className="border border-border bg-white p-5 sm:p-6">
+          {deadline ? (
+            <>
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[13px] text-[color:var(--ink3)]">{isClosed ? "Closed" : "Applications close"}</span>
+                {!isClosed && daysLeftLabel && (
+                  <span className={`text-[14px] ${deadlineUrgent ? "text-[color:var(--red)]" : daysLeft != null && daysLeft <= 14 ? "text-[color:var(--amber)]" : "text-[color:var(--ink3)]"}`}>
+                    {daysLeftLabel}
+                  </span>
+                )}
+              </div>
+              <div className="mb-[18px] mt-1 text-[32px] font-normal leading-[38px] tracking-[-0.025em] sm:text-[40px] sm:leading-[44px]">{deadline}</div>
+            </>
+          ) : (
+            <div className="mb-[18px] text-[22px] leading-7">Open, no fixed deadline</div>
+          )}
+          <dl className="mb-[18px] border-b border-[#EFEEEC]">
+            {[
+              ["Funding", fundingLabel],
+              ["Opens", opp.opens_at ? new Date(opp.opens_at + "T00:00:00").toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" }) : null],
+              ["Entry fee", opp.entry_fee === null || opp.entry_fee === undefined ? null : opp.entry_fee === 0 ? "Free" : opp.entry_fee_currency && opp.entry_fee_local != null ? `NZD ~${Math.round(opp.entry_fee)} (${opp.entry_fee_currency} ${opp.entry_fee_local})` : `NZD ${opp.entry_fee}`],
+              ["Artist payment", opp.artist_payment_type],
+              ["Travel support", opp.travel_support === null || opp.travel_support === undefined ? null : `${opp.travel_support ? "Yes" : "No"}${opp.travel_support && opp.travel_support_details ? ` · ${opp.travel_support_details}` : ""}`],
+              ["Location", location],
+              [opp.event_label || "Event", opp.event_date && opp.event_date >= nzToday() ? [eventLine(opp.event_date, opp.event_time), opp.event_venue].filter(Boolean).join(" · ") : null],
+              ["Schedule", opp.is_recurring && opp.recurrence_pattern ? `${RECURRENCE_LABELS[opp.recurrence_pattern]}${opp.recurrence_open_day && opp.recurrence_close_day ? ` · opens ${opp.recurrence_open_day}, closes ${opp.recurrence_close_day}` : ""}` : null],
+            ]
+              .filter(([, v]) => v)
+              .map(([k, v]) => (
+                <div key={k as string} className="grid grid-cols-[120px_minmax(0,1fr)] gap-3 border-t border-[#EFEEEC] py-2.5 text-[14px]">
+                  <dt className="text-[13px] text-[color:var(--ink3)]">{k}</dt>
+                  <dd>{v}</dd>
+                </div>
+              ))}
+          </dl>
+
+          <div className="flex flex-wrap items-start gap-2">
+            {renderApply()}
+            <Suspense fallback={<SaveButtonSkeleton />}>
+              <SaveAction opp={opp} />
+            </Suspense>
+            <OpportunityShareMenu
+              opportunityId={opp.id}
+              title={opp.title}
+              url={canonicalUrl}
+              location={location}
+              type={opp.type}
+              value={fundingLabel}
+              deadline={deadline}
+              payload={sharePayload}
+              className={ACTION_BTN}
+            />
           </div>
-          <Link
-            href="/opportunities"
-            className="mt-3.5 block bg-foreground px-4 py-2.5 text-center text-[13px] font-medium text-white transition-opacity hover:opacity-85"
-          >
-            View all {totalOpen} open opportunities
-          </Link>
-        </aside>
-      )}
+          {!viewerUser && !isClosed && opp.deadline && deadline && (
+            <RemindMeCapture opportunityId={opp.id} deadlineLabel={deadline} />
+          )}
+          <div className="mt-3.5 border-t border-[#EFEEEC] pt-3">
+            <Suspense fallback={null}>
+              <SocialProof opportunityId={opp.id} viewCount={opp.view_count} />
+            </Suspense>
+          </div>
+        </div>
+
+        {related.length > 0 && (
+          <div>
+            <p className="t-section-label mb-3">Related opportunities</p>
+            <div className="flex flex-col gap-[2px] bg-feed-bg">
+              {related.map((r) => (
+                <RelatedRow key={r.id} r={r} />
+              ))}
+            </div>
+            <Link href="/opportunities" className="btn btn-outline mt-3 w-full">
+              All {totalOpen} open opportunities
+            </Link>
+          </div>
+        )}
+      </aside>
       </div>{/* end grid */}
     </div>
   );

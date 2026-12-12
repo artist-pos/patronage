@@ -76,7 +76,7 @@ export function AdminSpotlightMenu({ profileId, artistName, isSpotlit }: Props) 
                   type="date"
                   value={until}
                   onChange={(e) => setUntil(e.target.value)}
-                  className="w-full border border-border bg-background px-2 py-1.5 font-mono text-xs outline-none focus:border-foreground"
+                  className="w-full border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-foreground"
                 />
                 <button
                   type="button"
@@ -90,7 +90,7 @@ export function AdminSpotlightMenu({ profileId, artistName, isSpotlit }: Props) 
                   type="button"
                   disabled={pending}
                   onClick={() => apply(null)}
-                  className="w-full border border-border px-3 py-2 font-mono text-xs text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-40"
+                  className="w-full border border-border px-3 py-2 text-xs text-muted-foreground transition-colors hover:border-foreground hover:text-foreground disabled:opacity-40"
                 >
                   Remove featured
                 </button>
@@ -105,7 +105,7 @@ export function AdminSpotlightMenu({ profileId, artistName, isSpotlit }: Props) 
                 type="date"
                 value={until}
                 onChange={(e) => setUntil(e.target.value)}
-                className="w-full border border-border bg-background px-2 py-1.5 font-mono text-xs outline-none focus:border-foreground"
+                className="w-full border border-border bg-background px-2 py-1.5 text-xs outline-none focus:border-foreground"
               />
               <button
                 type="button"

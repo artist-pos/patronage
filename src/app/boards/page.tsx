@@ -86,7 +86,7 @@ export default async function BoardsPage() {
                   ))}
                 </div>
                 <p className="truncate text-sm font-medium">{b.title}</p>
-                <p className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                <p className="text-xs text-[color:var(--fg-subtle)]">
                   {n} saved{b.visibility === "link" ? " · shared by link" : ""}
                 </p>
               </Link>

@@ -169,7 +169,18 @@ export default async function RootLayout({
           <MobileTabBarServer />
           {modal}
           <OnboardingGate />
-          <Toaster position="bottom-center" />
+          <Toaster
+            position="bottom-center"
+            toastOptions={{
+              // Redesign toast: ink bar, white text, square; Undo as an underlined action.
+              classNames: {
+                toast: "!rounded-none !border-0 !bg-foreground !text-white !shadow-none !text-sm",
+                description: "!text-white/70",
+                actionButton: "!rounded-none !bg-transparent !text-white !underline !underline-offset-[3px]",
+                cancelButton: "!rounded-none !bg-transparent !text-white/70",
+              },
+            }}
+          />
         </PostHogProvider>
         <Analytics />
         <SpeedInsights />

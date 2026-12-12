@@ -66,11 +66,11 @@ export function PriorHistoryEditor({ artworkId, initialEntries }: Props) {
           {entries.length > 0 && (
             <ul className="space-y-2">
               {entries.map(e => (
-                <li key={e.id} className="flex items-start justify-between gap-3 px-3 py-2.5 rounded-lg bg-stone-50">
+                <li key={e.id} className="flex items-start justify-between gap-3 px-3 py-2.5 bg-stone-50">
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <span className="text-xs font-medium text-stone-700">{priorHistoryLabel(e.type)}</span>
-                      <span className="text-xs uppercase tracking-wider px-1.5 py-0.5 rounded bg-stone-200 text-stone-600">
+                      <span className="text-xs uppercase tracking-wider px-1.5 py-0.5 bg-stone-200 text-stone-600">
                         Self-attested
                       </span>
                       {e.date_text && (
@@ -100,7 +100,7 @@ export function PriorHistoryEditor({ artworkId, initialEntries }: Props) {
                 <select
                   value={type}
                   onChange={e => setType(e.target.value as PriorHistoryType)}
-                  className="w-full h-10 px-2 border border-stone-200 rounded-lg text-sm bg-white"
+                  className="w-full h-10 px-2 border border-stone-200 text-sm bg-white"
                 >
                   {PRIOR_HISTORY_TYPES.map(t => (
                     <option key={t.id} value={t.id}>{t.label}</option>
@@ -114,7 +114,7 @@ export function PriorHistoryEditor({ artworkId, initialEntries }: Props) {
                   value={dateText}
                   onChange={e => setDateText(e.target.value)}
                   placeholder="e.g. 2003 or Spring 2010"
-                  className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                  className="w-full h-10 px-3 border border-stone-200 text-sm"
                 />
               </div>
             </div>
@@ -126,14 +126,14 @@ export function PriorHistoryEditor({ artworkId, initialEntries }: Props) {
                 value={description}
                 onChange={e => setDescription(e.target.value)}
                 placeholder="e.g. Group exhibition at Objectspace, Auckland"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
             {submitError && <p className="text-sm text-red-600">{submitError}</p>}
             <button
               type="submit"
               disabled={submitting || !description.trim()}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {submitting ? "Adding…" : "Add entry"}
             </button>

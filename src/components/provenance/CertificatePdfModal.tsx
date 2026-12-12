@@ -122,7 +122,7 @@ export function CertificatePdfModal({ pdfUrl, filename = "provenance-certificate
       >
         {/* Toolbar */}
         <div className="flex items-center justify-between gap-2 px-3 sm:px-4 h-12 border-b border-stone-200 bg-stone-50">
-          <span className="text-xs text-stone-500 font-mono tabular-nums whitespace-nowrap">
+          <span className="text-xs text-stone-500 tabular-nums whitespace-nowrap">
             {numPages > 0 ? `${numPages} ${numPages === 1 ? "page" : "pages"}` : "—"}
           </span>
 
@@ -138,7 +138,7 @@ export function CertificatePdfModal({ pdfUrl, filename = "provenance-certificate
                 <path fillRule="evenodd" d="M3 10a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1z" clipRule="evenodd" />
               </svg>
             </button>
-            <span className="font-mono tabular-nums whitespace-nowrap min-w-[40px] text-center">
+            <span className="tabular-nums whitespace-nowrap min-w-[40px] text-center">
               {Math.round(zoom * 100)}%
             </span>
             <button

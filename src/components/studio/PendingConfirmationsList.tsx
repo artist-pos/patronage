@@ -101,7 +101,7 @@ export function PendingConfirmationsList({ confirmations }: Props) {
   return (
     <div className="space-y-10">
       {error && (
-        <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{error}</p>
+        <p className="text-sm text-red-600 bg-red-50 px-3 py-2">{error}</p>
       )}
 
       {grouped.map((group) => {
@@ -141,7 +141,7 @@ export function PendingConfirmationsList({ confirmations }: Props) {
                   type="button"
                   onClick={() => handleBulkFromHolder(group, "confirmed")}
                   disabled={isPending}
-                  className="text-xs px-3 py-1.5 rounded-md bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-60"
+                  className="text-xs px-3 py-1.5 bg-emerald-600 text-white hover:bg-emerald-700 transition-colors disabled:opacity-60"
                 >
                   Confirm all
                 </button>
@@ -149,7 +149,7 @@ export function PendingConfirmationsList({ confirmations }: Props) {
                   type="button"
                   onClick={() => handleBulkFromHolder(group, "declined")}
                   disabled={isPending}
-                  className="text-xs px-3 py-1.5 rounded-md border border-red-200 text-red-700 hover:bg-red-50 transition-colors disabled:opacity-60"
+                  className="text-xs px-3 py-1.5 border border-red-200 text-red-700 hover:bg-red-50 transition-colors disabled:opacity-60"
                 >
                   Decline all
                 </button>
@@ -184,7 +184,7 @@ function ConfirmationTile({
 }) {
   const thumb = row.artwork.url;
   return (
-    <li className="border border-stone-100 rounded-lg overflow-hidden flex flex-col">
+    <li className="border border-stone-100 overflow-hidden flex flex-col">
       <div className="aspect-square bg-stone-100">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={thumb} alt={row.artwork.title ?? "Artwork"} className="w-full h-full object-cover" />

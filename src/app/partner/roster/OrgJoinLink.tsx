@@ -32,7 +32,7 @@ export function OrgJoinLink({ url }: Props) {
         value={url}
         aria-label="Your onboarding link"
         onFocus={(e) => e.currentTarget.select()}
-        className="min-w-0 flex-1 bg-transparent px-4 py-2.5 font-mono text-[13px] outline-none"
+        className="min-w-0 flex-1 bg-transparent px-4 py-2.5 text-[13px] outline-none"
       />
       <button
         type="button"

@@ -1,5 +1,7 @@
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
+import { getSellableSellerIds } from "@/lib/commerce/eligibility";
+import { formatPrice } from "@/lib/format-price";
 import type { ProfileWithImage, Opportunity } from "@/types/database";
 import type { ProjectUpdateWithArtist } from "@/types/database";
 
@@ -16,13 +18,13 @@ const UPDATE_SELECT = `
 export const getCachedHomeData = unstable_cache(
   async (today: string) => {
     const supabase = createPublicClient();
-    const [artistsRes, oppsRes, updatesRes, oppCountRes, artistCountRes, spotlightRes, partnerCountRes] =
+    const [artistsRes, oppsRes, updatesRes, oppCountRes, artistCountRes, spotlightRes, partnerCountRes, carouselRes] =
       await Promise.all([
         // Fetch a wider pool, then curate: profiles with an image and a bio
         // front the section — sparse profiles make the feature card look broken.
         supabase
           .from("profiles")
-          .select("id, username, full_name, bio, avatar_url, featured_image_url, medium, career_stage, country, role, created_at, is_active")
+          .select("id, username, full_name, bio, avatar_url, featured_image_url, medium, career_stage, country, city, open_for_commissions, role, created_at, is_active")
           .eq("is_active", true)
           .in("role", ["artist", "owner"])
           .eq("is_minor", false)
@@ -60,7 +62,7 @@ export const getCachedHomeData = unstable_cache(
         // Admin-set spotlight — the same artist fronting /artists
         supabase
           .from("profiles")
-          .select("id, username, full_name, bio, avatar_url, featured_image_url, medium, career_stage, country, role, created_at, is_active")
+          .select("id, username, full_name, bio, avatar_url, featured_image_url, medium, career_stage, country, city, open_for_commissions, role, created_at, is_active")
           .gte("spotlight_until", today)
           .eq("is_minor", false)
           .order("spotlight_until", { ascending: false })
@@ -72,6 +74,17 @@ export const getCachedHomeData = unstable_cache(
           .select("id", { count: "exact", head: true })
           .eq("is_active", true)
           .eq("role", "partner"),
+        // Carousel: recent artists with a banner image and a bio
+        supabase
+          .from("profiles")
+          .select("id, username, full_name, bio, avatar_url, featured_image_url, medium, career_stage, country, city, open_for_commissions, role, created_at, is_active")
+          .eq("is_active", true)
+          .in("role", ["artist", "owner"])
+          .eq("is_minor", false)
+          .not("featured_image_url", "is", null)
+          .not("bio", "is", null)
+          .order("created_at", { ascending: false })
+          .limit(12),
       ]);
 
     // Curate: image + bio first, then image-only, then the rest; cap at 4
@@ -81,7 +94,8 @@ export const getCachedHomeData = unstable_cache(
     }));
     const score = (p: ProfileWithImage) =>
       (p.featured_image_url || p.avatar_url ? 2 : 0) + (p.bio ? 1 : 0) + (p.full_name ? 1 : 0);
-    const artists = [...pool].sort((a, b) => score(b) - score(a)).slice(0, 4);
+    const ranked = [...pool].sort((a, b) => score(b) - score(a));
+    const artists = ranked.slice(0, 4);
 
     const opportunities = (oppsRes.data ?? []) as Opportunity[];
 
@@ -119,6 +133,11 @@ export const getCachedHomeData = unstable_cache(
 
     return {
       artists,
+      // Up to six for the home carousel: named, with an image
+      carousel: ((carouselRes.data ?? []) as any[])
+        .map((p) => ({ ...p, primary_image_url: p.featured_image_url ?? null }) as ProfileWithImage)
+        .filter((p) => p.full_name?.trim())
+        .slice(0, 6),
       // Newest joins in signup order — the mobile "Recently joined" strip
       recentArtists: pool.slice(0, 10),
       spotlightArtist,
@@ -129,7 +148,107 @@ export const getCachedHomeData = unstable_cache(
       partnerCount: partnerCountRes.count ?? 0,
     };
   },
-  ["home-data-v5"],
+  ["home-data-v7"],
+  { revalidate: 300, tags: ["home-data"] }
+);
+
+// ── Gallery strip: available work grouped by artist ─────────────────────────
+// Only sellers who can actually be paid (same rule as /works), newest first.
+
+export interface HomeGalleryWork {
+  id: string;
+  href: string;
+  img: string;
+  title: string;
+  meta: string | null;
+  price: string | null;
+  cta: string;
+}
+
+export interface HomeGalleryArtist {
+  id: string;
+  username: string;
+  name: string;
+  place: string | null;
+  disc: string | null;
+  avatar: string | null;
+  banner: string | null;
+  open: boolean;
+  works: HomeGalleryWork[];
+}
+
+const COUNTRY_NAME: Record<string, string> = { NZ: "NZ", AUS: "Australia", UK: "UK", US: "US", EU: "Europe" };
+
+export function placeLabel(city: string | null | undefined, country: string | null | undefined): string | null {
+  const c = country && country !== "Global" ? COUNTRY_NAME[country] ?? country : null;
+  return [city?.trim() || null, c].filter(Boolean).join(", ") || null;
+}
+
+export const getCachedHomeGallery = unstable_cache(
+  async (): Promise<HomeGalleryArtist[]> => {
+    const supabase = createPublicClient();
+    const { data } = await supabase
+      .from("artworks")
+      .select(
+        "id, slug, url, thumb_url, title, year, medium, dimensions, price_cents, price_currency, is_poa, hide_price, acquisition_mode, listing_mode, created_at, profile:profiles!profile_id(id, username, full_name, avatar_url, featured_image_url, city, country, medium, open_for_commissions, is_minor)"
+      )
+      .eq("is_available", true)
+      .eq("hide_available", false)
+      .order("created_at", { ascending: false })
+      .limit(120);
+    type Row = {
+      id: string; slug: string | null; url: string; thumb_url: string | null; title: string | null; year: number | null;
+      medium: string | null; dimensions: string | null; price_cents: number | null; price_currency: string | null;
+      is_poa: boolean; hide_price: boolean; acquisition_mode: string | null; listing_mode: string | null;
+      profile: { id: string; username: string; full_name: string | null; avatar_url: string | null; featured_image_url: string | null;
+        city: string | null; country: string | null; medium: string[] | null; open_for_commissions: boolean | null; is_minor: boolean | null } | null;
+    };
+    const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.profile && !r.profile.is_minor && r.profile.full_name?.trim());
+    const sellable = await getSellableSellerIds(rows.map((r) => r.profile!.id));
+
+    const byArtist = new Map<string, HomeGalleryArtist>();
+    for (const r of rows) {
+      const p = r.profile!;
+      if (!sellable.has(p.id)) continue;
+      if (!byArtist.has(p.id)) {
+        byArtist.set(p.id, {
+          id: p.id,
+          username: p.username,
+          name: p.full_name!.trim(),
+          place: placeLabel(p.city, p.country),
+          disc: p.medium?.slice(0, 2).join(", ") || null,
+          avatar: p.avatar_url,
+          banner: p.featured_image_url,
+          open: !!p.open_for_commissions,
+          works: [],
+        });
+      }
+      const a = byArtist.get(p.id)!;
+      if (a.works.length >= 5) continue;
+      const title = r.title?.trim() ? `${r.title.trim()}${r.year ? `, ${r.year}` : ""}` : "Untitled";
+      a.works.push({
+        id: r.id,
+        href: `/${p.username}/works/${r.slug ?? r.id}`,
+        img: r.thumb_url || r.url,
+        title,
+        meta: [r.medium, r.dimensions].filter(Boolean).join(" · ") || null,
+        price: r.hide_price ? null : formatPrice(r.price_cents, r.price_currency ?? "NZD", r.is_poa),
+        cta: r.acquisition_mode === "make_offer" ? "Make an offer" : r.acquisition_mode === "enquire_first" || r.listing_mode === "enquire_first" ? "Enquire" : "Buy now",
+      });
+    }
+    return [...byArtist.values()].sort((a, b) => b.works.length - a.works.length).slice(0, 5);
+  },
+  ["home-gallery-v1"],
+  { revalidate: 300, tags: ["home-data"] }
+);
+
+/** Whether the Here Together pinboard shows on the home page (admin toggle; on by default). */
+export const getCachedHomePinboardOn = unstable_cache(
+  async (): Promise<boolean> => {
+    const { data } = await createPublicClient().from("app_settings").select("value").eq("key", "home_pinboard").maybeSingle();
+    return data?.value === false ? false : true;
+  },
+  ["home-pinboard-flag-v1"],
   { revalidate: 300, tags: ["home-data"] }
 );
 

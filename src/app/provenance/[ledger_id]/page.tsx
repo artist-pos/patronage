@@ -1,6 +1,5 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { ShieldCheck } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { getLedgerByLedgerId, type OwnerInfo } from "@/lib/provenance";
@@ -23,6 +22,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${title} by ${artist} | Provenance`,
     description: `Provenance record for ${title} by ${artist}, recorded on Patronage. Ledger ID: ${ledger_id}`,
+    alternates: { canonical: `/provenance/${ledger_id}` },
   };
 }
 
@@ -96,12 +96,6 @@ export default async function ProvenancePage({ params }: PageProps) {
 
   const workHref = `/${artist.username}/works/${artwork.id}`;
 
-  const metaLine = [
-    artwork.year,
-    artwork.medium,
-    artwork.dimensions,
-    artwork.edition ? `Ed. ${artwork.edition}` : null,
-  ].filter(Boolean).join(" · ");
 
   // Trust banner copy — never say "Self-attested" or "Verified by Patronage"
   const TRUST_COPY: Record<string, { title: string; body: string }> = {
@@ -129,276 +123,235 @@ export default async function ProvenancePage({ params }: PageProps) {
 
   const trustCopy = trustTier ? TRUST_COPY[trustTier] : null;
 
-  return (
-    <main className="min-h-screen bg-[#FAFAF9]">
-      <div className="max-w-[640px] mx-auto px-4 py-12 md:py-20 space-y-10">
+  // Privacy: hide a collector's real name unless the viewer is the artist or current owner.
+  function renderOwner(info: OwnerInfo | null | undefined, fallbackName: string, ownerId?: string | null) {
+    // The artist is never a private collector of their own work.
+    if (ownerId && ownerId === artwork.creator_id) {
+      return (
+        <Link href={`/${artist.username}`} className="border-b border-[color:var(--fg-subtle)] hover:border-foreground">
+          {artist.full_name ?? artist.username}
+        </Link>
+      );
+    }
+    if (!info) return <span>{fallbackName}</span>;
+    const isPrivate = info.isShadow || !info.collectionPublic;
+    if (!canPrivateView && isPrivate) return <span>Private collector</span>;
+    if (info.username && !info.isShadow) {
+      return (
+        <Link href={`/${info.username}`} className="border-b border-[color:var(--fg-subtle)] hover:border-foreground">
+          {info.name}
+        </Link>
+      );
+    }
+    return <span>{info.name}</span>;
+  }
 
-        {/* 1. Header — green pill badge + ledger ID */}
-        <div className="flex flex-col items-center gap-2 text-center">
-          <span className="flex items-center gap-1.5 bg-emerald-50 border border-emerald-200 text-emerald-700 rounded-full px-3 py-1 text-xs font-medium">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 inline-block" />
-            Recorded on Patronage
+  // 'selected' must read "Selected for [title] ([type])", never "Exhibited".
+  function entryLabel(entry: (typeof entries)[number]) {
+    if (entry.entry_type === "created") return "Created & registered";
+    if (entry.entry_type === "selected") {
+      const o = entry.source_opportunity_id ? oppTitles[entry.source_opportunity_id] : null;
+      return o ? `Selected for ${o.title} (${o.type})` : "Selected for an opportunity";
+    }
+    if (entry.entry_type === "transferred") {
+      if (entry.transfer_method === "claim") return "Transferred via ownership claim";
+      if (entry.transfer_method === "direct") return "Transferred directly";
+      return "Transferred";
+    }
+    if (entry.entry_type === "resold") return "Resold";
+    return entry.entry_type;
+  }
+
+  const PRIOR_LABEL: Record<string, string> = {
+    exhibited: "Exhibited", sold: "Sold", gifted: "Gifted", commissioned: "Commissioned", published: "Published",
+  };
+
+  const displayTitle = artwork.title ?? artwork.caption ?? "Untitled";
+  const artistName = artist.full_name ?? artist.username;
+  const recordedAt = entries[0]?.transferred_at ?? null;
+  const holder = owners[artwork.current_owner_id];
+  const chainCount = priorHistory.length + entries.length;
+
+  const facts: { k: string; v: React.ReactNode }[] = [
+    { k: "Title", v: displayTitle },
+    { k: "Artist", v: <Link href={`/${artist.username}`} className="border-b border-[color:var(--fg-subtle)] hover:border-foreground">{artistName}</Link> },
+    ...(artwork.year ? [{ k: "Year", v: String(artwork.year) }] : []),
+    ...(artwork.medium ? [{ k: "Medium", v: artwork.medium }] : []),
+    ...(artwork.dimensions ? [{ k: "Dimensions", v: artwork.dimensions }] : []),
+    ...(artwork.edition ? [{ k: "Edition", v: artwork.edition }] : []),
+    { k: "Record", v: ledger_id },
+    ...(recordedAt ? [{ k: "Recorded", v: formatDate(recordedAt) }] : []),
+    ...(holder ? [{ k: "Held by", v: renderOwner(holder, holder.name, artwork.current_owner_id) }] : []),
+  ];
+
+  const sectionHead = (title: string, aside?: string) => (
+    <h2 className="mb-4 flex items-baseline justify-between gap-4 border-b border-foreground pb-2.5 text-[20px] font-normal leading-[26px]">
+      {title}
+      {aside && <span className="text-[13px] text-[color:var(--ink3)]">{aside}</span>}
+    </h2>
+  );
+
+  return (
+    <main className="mx-auto max-w-[1600px] px-4 pb-16 pt-7 sm:px-6 lg:px-12">
+      <div className="mx-auto max-w-[1180px]">
+        <div className="flex items-baseline justify-between gap-4 border-b border-border pb-3.5">
+          <span className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
+            <span className="text-[11px] uppercase tracking-[0.14em]">Patronage record</span>
+            <span className="text-[13px] tabular-nums text-[color:var(--ink3)]">{ledger_id}</span>
           </span>
-          <p className="font-mono text-xs text-stone-400">{ledger_id}</p>
+          <Link href={workHref} className="text-[13px] text-[color:var(--ink3)] hover:text-foreground">View artwork →</Link>
         </div>
 
-        {/* 2. Artwork row — thumbnail + title + meta + link */}
-        <div className="flex items-start gap-4">
-          <div className="w-[100px] h-[100px] rounded-lg overflow-hidden bg-stone-100 shrink-0">
+        <div className="mt-8 grid grid-cols-1 items-start gap-8 md:grid-cols-[minmax(0,420px)_minmax(0,1fr)] lg:grid-cols-[520px_minmax(0,1fr)] lg:gap-14">
+          <div className="flex aspect-square items-center justify-center bg-[color:var(--well)] p-6 sm:p-8">
             {thumbUrl && (
               // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={thumbUrl}
-                alt={artwork.title ?? "Artwork"}
-                className="w-full h-full object-cover"
-              />
+              <img src={thumbUrl} alt={`${displayTitle} by ${artistName}`} className="block max-h-full max-w-full object-contain" />
             )}
           </div>
-          <div className="min-w-0">
-            <h1 className="text-xl font-semibold text-stone-900 leading-snug">
-              {artwork.title ?? artwork.caption ?? "Untitled"}
-            </h1>
-            {metaLine && (
-              <p className="text-sm text-stone-500 mt-1">{metaLine}</p>
+
+          <div>
+            <h1 className="text-[30px] font-normal leading-[36px] tracking-[-0.02em] sm:text-[36px] sm:leading-[40px]">{displayTitle}</h1>
+            <p className="mt-1.5 text-[16px] text-[color:var(--ink2)]">
+              {artistName}{artwork.year ? `, ${artwork.year}` : ""}
+            </p>
+
+            <dl className="mt-6 grid grid-cols-[120px_minmax(0,1fr)] border-t border-border text-[14px]">
+              {facts.map((f) => (
+                <div key={f.k} className="contents">
+                  <dt className="border-b border-border py-2.5 text-[color:var(--ink3)]">{f.k}</dt>
+                  <dd className={`border-b border-border py-2.5 ${f.k === "Record" ? "tabular-nums" : ""}`}>{f.v}</dd>
+                </div>
+              ))}
+            </dl>
+
+            {parentArtworkInfo && editionNumber && (
+              <p className="mt-4 text-[14px] text-[color:var(--ink2)]">
+                Edition {editionNumber} ·{" "}
+                <Link href={`/provenance/${parentArtworkInfo.ledger_id}`} className="border-b border-[color:var(--fg-subtle)] hover:border-foreground">
+                  View series provenance ({parentArtworkInfo.title ?? parentArtworkInfo.caption ?? "Parent work"})
+                </Link>
+              </p>
             )}
-            <Link
-              href={workHref}
-              className="inline-flex items-center gap-1 mt-2 text-xs text-stone-500 hover:text-stone-800 transition-colors"
-            >
-              View artwork →
-            </Link>
+
+            {trustCopy && (
+              <div className="mt-5 flex items-start gap-3 border border-border bg-white px-4 py-3.5">
+                <ShieldCheck className="mt-0.5 h-[18px] w-[18px] shrink-0 text-[color:var(--brand)]" aria-hidden />
+                <div>
+                  <p className="text-[14px] leading-5">{trustCopy.title}</p>
+                  <p className="mt-0.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">{trustCopy.body}</p>
+                </div>
+              </div>
+            )}
+
+            <div className="mt-5">
+              <ProvenanceClient
+                ledgerId={ledger_id}
+                artworkId={artwork.id}
+                artworkTitle={displayTitle}
+                isLoggedIn={isLoggedIn}
+                isArtist={isArtist}
+                isCurrentOwner={isCurrentOwner}
+                artworkIsAvailable={artwork.current_owner_id === artwork.creator_id}
+                artistUsername={artist.username}
+              />
+            </div>
           </div>
         </div>
 
-        {/* Edition provenance pill */}
-        {parentArtworkInfo && editionNumber && (
-          <div className="flex items-center gap-2 text-sm text-stone-600 border border-stone-200 rounded-lg px-4 py-3 bg-white">
-            <span className="font-medium">Edition {editionNumber}</span>
-            <span className="text-stone-300">·</span>
-            <Link
-              href={`/provenance/${parentArtworkInfo.ledger_id}`}
-              className="text-stone-500 hover:text-stone-800 transition-colors underline underline-offset-2"
-            >
-              View series provenance ({parentArtworkInfo.title ?? parentArtworkInfo.caption ?? "Parent work"})
-            </Link>
+        <section className="mt-14">
+          {sectionHead("Chain of ownership", `${chainCount} entr${chainCount === 1 ? "y" : "ies"}`)}
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[560px] border-collapse text-left text-[14px]">
+              <thead>
+                <tr className="text-[11px] uppercase tracking-[0.08em] text-[color:var(--ink3)]">
+                  <th className="w-10 py-2 font-normal" />
+                  <th className="py-2 pr-4 font-normal">Date</th>
+                  <th className="py-2 pr-4 font-normal">Entry</th>
+                  <th className="py-2 pr-4 font-normal">Owner</th>
+                  <th className="py-2 text-right font-normal">Price</th>
+                </tr>
+              </thead>
+              <tbody>
+                {priorHistory.map((entry, i) => (
+                  <tr key={entry.id} className="border-t border-border align-top">
+                    <td className="py-3 tabular-nums text-[color:var(--fg-subtle)]">{String(i + 1).padStart(2, "0")}</td>
+                    <td className="whitespace-nowrap py-3 pr-4">{entry.date_text ?? (entry.year_int ? String(entry.year_int) : "")}</td>
+                    <td className="py-3 pr-4">
+                      {PRIOR_LABEL[entry.type] ?? "Other"}
+                      {entry.description && <span className="block text-[13px] text-[color:var(--ink3)]">{entry.description}</span>}
+                    </td>
+                    <td className="py-3 pr-4 text-[color:var(--ink3)]">Before Patronage</td>
+                    <td className="py-3 text-right" />
+                  </tr>
+                ))}
+                {entries.map((entry, i) => {
+                  const toOwner = owners[entry.to_owner_id];
+                  const fromOwner = entry.from_owner_id ? owners[entry.from_owner_id] : null;
+                  return (
+                    <tr key={entry.id} className="border-t border-border align-top">
+                      <td className="py-3 tabular-nums text-[color:var(--fg-subtle)]">{String(priorHistory.length + i + 1).padStart(2, "0")}</td>
+                      <td className="whitespace-nowrap py-3 pr-4">{formatDate(entry.transferred_at)}</td>
+                      <td className="py-3 pr-4">{entryLabel(entry)}</td>
+                      <td className="py-3 pr-4">
+                        {entry.entry_type === "created" ? (
+                          <>Registered by {renderOwner(fromOwner ?? toOwner, toOwner?.name ?? "Unknown", entry.from_owner_id ?? entry.to_owner_id)}</>
+                        ) : entry.entry_type === "transferred" || entry.entry_type === "resold" ? (
+                          <>
+                            {renderOwner(toOwner, toOwner?.name ?? "Unknown", entry.to_owner_id)}
+                            {fromOwner && (
+                              <span className="block text-[13px] text-[color:var(--ink3)]">from {renderOwner(fromOwner, fromOwner.name, entry.from_owner_id)}</span>
+                            )}
+                          </>
+                        ) : (
+                          renderOwner(toOwner, toOwner?.name ?? "Unknown", entry.to_owner_id)
+                        )}
+                      </td>
+                      <td className="whitespace-nowrap py-3 text-right tabular-nums">
+                        {entry.price != null ? `NZD ${entry.price.toLocaleString()}` : ""}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
           </div>
-        )}
+        </section>
 
-        {/* 3. Trust banner — never say "Verified by Patronage" or "Self-attested" */}
-        {trustCopy && (
-          <div className="border border-stone-200 rounded-xl px-5 py-4 flex items-start gap-3 bg-white">
-            <ShieldCheck className="w-5 h-5 text-stone-400 shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-stone-900">{trustCopy.title}</p>
-              <p className="text-xs text-stone-500 mt-1 leading-relaxed">{trustCopy.body}</p>
-            </div>
-          </div>
-        )}
-
-        {/* 4. Work details grid */}
-        {(artwork.medium || artwork.year || artwork.dimensions || artwork.edition) && (
-          <div className="border border-stone-200 rounded-xl overflow-hidden">
-            <dl className="grid grid-cols-2 divide-y divide-stone-100">
-              {artwork.medium && (
-                <>
-                  <dt className="px-4 py-3 text-xs font-medium text-stone-400 uppercase tracking-wider bg-stone-50">Medium</dt>
-                  <dd className="px-4 py-3 text-sm text-stone-700">{artwork.medium}</dd>
-                </>
-              )}
-              {artwork.year && (
-                <>
-                  <dt className="px-4 py-3 text-xs font-medium text-stone-400 uppercase tracking-wider bg-stone-50 border-t border-stone-100">Year</dt>
-                  <dd className="px-4 py-3 text-sm text-stone-700 border-t border-stone-100">{artwork.year}</dd>
-                </>
-              )}
-              {artwork.dimensions && (
-                <>
-                  <dt className="px-4 py-3 text-xs font-medium text-stone-400 uppercase tracking-wider bg-stone-50 border-t border-stone-100">Dimensions</dt>
-                  <dd className="px-4 py-3 text-sm text-stone-700 border-t border-stone-100">{artwork.dimensions}</dd>
-                </>
-              )}
-              {artwork.edition && (
-                <>
-                  <dt className="px-4 py-3 text-xs font-medium text-stone-400 uppercase tracking-wider bg-stone-50 border-t border-stone-100">Edition</dt>
-                  <dd className="px-4 py-3 text-sm text-stone-700 border-t border-stone-100">{artwork.edition}</dd>
-                </>
-              )}
-            </dl>
-          </div>
-        )}
-
-        {/* Certificate note */}
         {artwork.certificate_note && (
-          <blockquote className="border-l-2 border-stone-200 pl-4 italic text-stone-600 text-sm leading-relaxed">
-            {artwork.certificate_note}
-          </blockquote>
-        )}
-
-        {/* Documentation photos — gated to artist + current owner */}
-        {canPrivateView && docPhotos.length > 0 && (
-          <DocumentationGallery
-            photos={docPhotos.map(p => ({
-              id: p.id,
-              type: p.type,
-              signedUrl: p.signedUrl,
-              caption: p.caption,
-            }))}
-          />
-        )}
-        {!canPrivateView && docPhotosExist && (
-          <section>
-            <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400 mb-3">
-              Documentation
-            </h2>
-            <div className="border border-stone-200 rounded-xl px-4 py-5 text-sm text-stone-600 bg-stone-50">
-              Documentation photos are available for this work.{" "}
-              {isLoggedIn ? (
-                <>Only the artist and the current owner can view them.</>
-              ) : (
-                <>
-                  <Link href="/auth/login" className="underline underline-offset-2">Sign in</Link>{" "}
-                  to view if you&apos;re the current owner.
-                </>
-              )}
-            </div>
+          <section className="mt-12">
+            {sectionHead("Certificate note", "From the artist")}
+            <p className="max-w-[760px] whitespace-pre-line text-[16px] leading-[26px] text-[color:var(--ink2)]">{artwork.certificate_note}</p>
           </section>
         )}
 
-        {/* 5. Chain of custody */}
-        <section>
-          <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400 mb-5">
-            Chain of Custody
-          </h2>
-          <ol className="relative border-l border-stone-200 space-y-0">
-            {/* Pre-platform history — no "Self-attested" label */}
-            {priorHistory.map((entry) => (
-              <li key={entry.id} className="ml-5 pb-6">
-                <div className="absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 border-stone-300 bg-white" />
-                <p className="text-xs text-stone-400 mb-0.5">
-                  {entry.date_text ?? (entry.year_int ? String(entry.year_int) : "")}
-                </p>
-                <p className="text-sm font-medium text-stone-800">
-                  {/* priorHistoryLabel mapped inline to avoid import */}
-                  {entry.type === "exhibited" ? "Exhibited"
-                    : entry.type === "sold" ? "Sold"
-                    : entry.type === "gifted" ? "Gifted"
-                    : entry.type === "commissioned" ? "Commissioned"
-                    : entry.type === "published" ? "Published"
-                    : "Other"}
-                </p>
-                <p className="text-xs text-stone-500 mt-0.5">{entry.description}</p>
-              </li>
-            ))}
+        {(docPhotosExist || canPrivateView) && docPhotosExist && (
+          <section className="mt-12">
+            {sectionHead("Documentation")}
+            {canPrivateView ? (
+              <DocumentationGallery
+                photos={docPhotos.map((p) => ({ id: p.id, type: p.type, signedUrl: p.signedUrl, caption: p.caption }))}
+              />
+            ) : (
+              <p className="text-[14px] text-[color:var(--ink2)]">
+                Documentation photos are available for this work.{" "}
+                {isLoggedIn ? (
+                  <>Only the artist and the current owner can view them.</>
+                ) : (
+                  <>
+                    <Link href="/auth/login" className="underline underline-offset-[3px]">Sign in</Link> to view if you&apos;re the current owner.
+                  </>
+                )}
+              </p>
+            )}
+          </section>
+        )}
 
-            {/* On-platform ledger entries */}
-            {entries.map((entry, idx) => {
-              const toOwner = owners[entry.to_owner_id];
-              const fromOwner = entry.from_owner_id ? owners[entry.from_owner_id] : null;
-              const isFirst = idx === 0;
-              const isLast = idx === entries.length - 1;
-              const filled = isFirst || isLast;
-
-              // Privacy: hide real collector name unless viewer is creator or current owner
-              function renderOwner(info: OwnerInfo | null | undefined, fallbackName: string) {
-                if (!info) return <span>{fallbackName}</span>;
-                const isPrivate = info.isShadow || !info.collectionPublic;
-                if (!canPrivateView && isPrivate) {
-                  return <span>Private collector</span>;
-                }
-                if (info.username && !info.isShadow) {
-                  return (
-                    <Link
-                      href={`/${info.username}`}
-                      className="text-stone-700 hover:text-stone-900 underline underline-offset-2 decoration-stone-300 transition-colors"
-                    >
-                      {info.name}
-                    </Link>
-                  );
-                }
-                return <span>{info.name}</span>;
-              }
-
-              // Entry label — 'selected' must read "Selected for [title] ([type])"
-              // never "Exhibited"
-              function entryLabel() {
-                if (entry.entry_type === "created") return "Created & registered";
-                if (entry.entry_type === "selected") return "Selected";
-                if (entry.entry_type === "transferred") {
-                  if (entry.transfer_method === "claim") return "Transferred via ownership claim";
-                  if (entry.transfer_method === "direct") return "Transferred directly";
-                  return "Transferred";
-                }
-                if (entry.entry_type === "resold") return "Resold";
-                return entry.entry_type;
-              }
-
-              return (
-                <li key={entry.id} className="ml-5 pb-6 last:pb-0">
-                  <div
-                    className={`absolute -left-[5px] mt-1.5 h-2.5 w-2.5 rounded-full border-2 ${
-                      filled
-                        ? "border-stone-900 bg-stone-900"
-                        : "border-stone-300 bg-white"
-                    }`}
-                  />
-                  <p className="text-xs text-stone-400 mb-0.5">{formatDate(entry.transferred_at)}</p>
-
-                  {entry.entry_type === "selected" ? (
-                    // "Selected for [title] ([type])" — never "Exhibited"
-                    <p className="text-sm font-medium text-stone-800">
-                      {entry.source_opportunity_id && oppTitles[entry.source_opportunity_id]
-                        ? `Selected for ${oppTitles[entry.source_opportunity_id].title} (${oppTitles[entry.source_opportunity_id].type})`
-                        : "Selected for an opportunity"}
-                    </p>
-                  ) : (
-                    <p className="text-sm font-medium text-stone-800">{entryLabel()}</p>
-                  )}
-
-                  {entry.entry_type === "created" && (
-                    <p className="text-xs text-stone-500">
-                      Registered by {renderOwner(fromOwner ?? toOwner, toOwner?.name ?? "Unknown")}
-                    </p>
-                  )}
-                  {(entry.entry_type === "transferred" || entry.entry_type === "resold") && (
-                    <p className="text-xs text-stone-500">
-                      {fromOwner ? <>{renderOwner(fromOwner, fromOwner.name)} → </> : null}
-                      {renderOwner(toOwner, toOwner?.name ?? "Unknown")}
-                    </p>
-                  )}
-                  {entry.price != null && (
-                    <p className="text-xs text-stone-400 mt-0.5">NZD {entry.price.toLocaleString()}</p>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </section>
-
-        {/* 6. Actions — context-aware CTAs via ProvenanceClient */}
-        <ProvenanceClient
-          ledgerId={ledger_id}
-          artworkId={artwork.id}
-          artworkTitle={artwork.title ?? artwork.caption ?? "Untitled"}
-          isLoggedIn={isLoggedIn}
-          isArtist={isArtist}
-          isCurrentOwner={isCurrentOwner}
-          artworkIsAvailable={artwork.current_owner_id === artwork.creator_id}
-          artistUsername={artist.username}
-        />
-
-        {/* 7. Footer disclaimer */}
-        <footer className="text-center space-y-1">
-          <p className="text-xs text-stone-400">
-            Recorded on{" "}
-            <Link href="/" className="hover:text-stone-600 transition-colors">Patronage</Link>
-            {" · "}
-            <span className="font-mono">{ledger_id}</span>
-          </p>
-          <p className="text-xs text-stone-400">
-            This record reflects what has been lodged on Patronage. Patronage does not independently authenticate artworks or artists.
-          </p>
+        <footer className="mt-14 border-t border-border pt-4 text-[12px] leading-[18px] text-[color:var(--fg-subtle)]">
+          Recorded on <Link href="/" className="hover:text-foreground">Patronage</Link> · <span className="tabular-nums">{ledger_id}</span>
+          <br />
+          This record reflects what has been lodged on Patronage. Patronage does not independently authenticate artworks or artists.
         </footer>
-
       </div>
     </main>
   );

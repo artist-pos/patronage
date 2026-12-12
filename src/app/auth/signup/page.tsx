@@ -57,24 +57,23 @@ export default async function SignupPage({ searchParams }: Props) {
   // No role selected — show role picker
   if (!role) {
     return (
-      <div className="min-h-[calc(100vh-8rem)] flex items-center justify-center px-6 py-16">
-        <div className="w-full max-w-2xl space-y-10">
+      <div className="flex min-h-[calc(100vh-60px)] items-center justify-center px-6 py-16">
+        <div className="w-full max-w-[460px] space-y-8">
           <div className="space-y-2">
-            <h1 className="text-3xl font-bold tracking-tight">Join Patronage</h1>
-            <p className="text-sm text-muted-foreground">
-              How will you use Patronage? Choose your role to get started.
-            </p>
+            <p className="text-[13px] text-[color:var(--ink3)]">Join Patronage · free</p>
+            <h1 className="text-[36px] font-normal leading-[42px] tracking-[-0.02em]">Who are you joining as?</h1>
+            
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="flex flex-col gap-2">
             {ROLES.map(({ value, label, description }) => (
               <Link
                 key={value}
                 href={`/auth/signup?role=${value}${next ? `&next=${encodeURIComponent(next)}` : ""}`}
-                className="block text-left border border-black p-6 space-y-2 hover:bg-muted/40 transition-colors"
+                className="block border border-border bg-white px-[18px] py-4 text-left transition-colors hover:border-foreground"
               >
-                <p className="font-semibold text-base">{label}</p>
-                <p className="text-sm text-muted-foreground leading-snug">{description}</p>
+                <p className="text-[17px]">{label}</p>
+                <p className="mt-0.5 text-[13px] leading-snug text-[color:var(--ink3)]">{description}</p>
               </Link>
             ))}
           </div>
@@ -95,21 +94,19 @@ export default async function SignupPage({ searchParams }: Props) {
 
   // Role selected — show signup form
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-8rem)] px-6">
-      <div className="w-full max-w-sm space-y-8 py-12">
-        <div className="space-y-1.5 text-center">
+    <div className="flex min-h-[calc(100vh-60px)] items-center justify-center px-6">
+      <div className="w-full max-w-[400px] space-y-8 py-12">
+        <div className="space-y-1.5">
           {/* The invitation's whole value is that a trusted organisation made
               the ask. Saying so again here keeps the warmth of the email
               instead of dropping the reader into a generic signup form. */}
           {invitedBy && (
-            <p className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+            <p className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
               Invited by {invitedBy}
             </p>
           )}
-          <h1 className="text-3xl font-semibold tracking-tight">Create your account</h1>
-          <p className="text-sm text-muted-foreground">
-            Enter your details below to create your account
-          </p>
+          <h1 className="text-[36px] font-normal leading-[42px] tracking-[-0.02em]">Nearly there</h1>
+          
           <p className="text-xs text-muted-foreground">
             Joining as {ROLE_LABELS[role]} ·{" "}
             <Link href="/auth/signup" className="underline underline-offset-2 hover:text-foreground transition-colors">

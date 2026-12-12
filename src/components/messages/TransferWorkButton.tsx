@@ -105,7 +105,7 @@ export function TransferWorkButton({ conversationId, artistAvailableWorks }: Pro
         >
           <div className="bg-background border border-black w-full max-w-md mx-4 p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold uppercase tracking-widest">
+              <h2 className="text-sm font-medium uppercase tracking-widest">
                 {step === "select" ? "Select Work" : "Set Sale Price"}
               </h2>
               <button onClick={handleClose} className="text-xs text-muted-foreground hover:text-foreground">
@@ -197,15 +197,15 @@ export function TransferWorkButton({ conversationId, artistAvailableWorks }: Pro
                     <div className="border border-border px-3 py-2 space-y-1 text-sm">
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Sale price</span>
-                        <span className="font-mono">{currency} {priceMajor.toFixed(2)}</span>
+                        <span className="">{currency} {priceMajor.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between">
                         <span className="text-muted-foreground">Patronage commission (10%)</span>
-                        <span className="font-mono">−{currency} {commission.toFixed(2)}</span>
+                        <span className="">−{currency} {commission.toFixed(2)}</span>
                       </div>
                       <div className="flex justify-between border-t border-border pt-1 mt-1">
                         <span className="font-medium">Your take-home</span>
-                        <span className="font-mono font-medium">{currency} {takeHome.toFixed(2)}</span>
+                        <span className="font-medium">{currency} {takeHome.toFixed(2)}</span>
                       </div>
                       <p className="text-sm text-muted-foreground pt-0.5">
                         Card processing fee (2.9% + 30c) added to patron&rsquo;s total at checkout.

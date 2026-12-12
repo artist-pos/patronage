@@ -54,7 +54,7 @@ export default async function NoticeboardPage({ searchParams }: Props) {
     <div>
       <div className="border-b border-border">
         <div className="mx-auto max-w-[1600px] px-4 pb-6 pt-7 sm:px-6 sm:pt-9">
-          <Link href="/feed" className="font-mono text-xs text-[color:var(--fg-muted)] hover:text-foreground">← Explore</Link>
+          <Link href="/feed" className="text-xs text-[color:var(--fg-muted)] hover:text-foreground">← Explore</Link>
           <h1 className="t-display mt-3 text-[32px] sm:text-[40px]">Noticeboard</h1>
           <p className="mt-2 max-w-[560px] text-[14.5px] leading-[1.55] text-[color:var(--fg-muted)]">
             Asks and offers between artists. Each notice runs for 30 days, and replies are public so others can pitch in.
@@ -74,7 +74,7 @@ export default async function NoticeboardPage({ searchParams }: Props) {
               ))}
             </div>
             <div className="flex w-full items-center gap-2 pt-2 sm:ml-auto sm:w-auto sm:pt-0">
-              <span className="hidden font-mono text-[11px] text-[color:var(--fg-muted)] lg:inline">
+              <span className="hidden text-[11px] text-[color:var(--fg-muted)] lg:inline">
                 Newest first{viewerRegionName && !regionId ? ` · ${viewerRegionName} first` : ""}
               </span>
               <Suspense>

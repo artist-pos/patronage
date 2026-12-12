@@ -41,13 +41,13 @@ export function ConnectForm({ currentStatus }: Props) {
   return (
     <div className="space-y-4">
       {error && (
-        <div className="border border-red-200 bg-red-50 rounded-lg p-4 text-sm text-red-800" role="alert">
+        <div className="border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
           {error}
         </div>
       )}
 
       {currentStatus === "pending" && (
-        <div className="border border-amber-200 bg-amber-50 rounded-lg p-4 text-sm text-amber-800">
+        <div className="border border-[#a45a06] bg-[#FBF4EA] p-4 text-sm text-amber-800">
           Your Stripe account is set up but not fully verified yet. Complete onboarding to enable automatic payouts.
         </div>
       )}
@@ -56,7 +56,7 @@ export function ConnectForm({ currentStatus }: Props) {
         type="button"
         onClick={handleConnect}
         disabled={isPending || isDisconnecting}
-        className="w-full sm:w-auto px-5 py-2.5 bg-black text-white text-sm rounded-lg hover:opacity-80 transition-opacity disabled:opacity-50"
+        className="w-full sm:w-auto px-5 py-2.5 bg-black text-white text-sm hover:opacity-80 transition-opacity disabled:opacity-50"
       >
         {isPending
           ? "Redirecting to Stripe…"

@@ -155,7 +155,7 @@ export function SearchCommand() {
       {!query && (
         <div className="px-4 py-3 flex items-center justify-between text-xs text-muted-foreground">
           <span>Try: &ldquo;Auckland&rdquo;, &ldquo;Photography&rdquo;, &ldquo;residency&rdquo;</span>
-          <span className="font-mono">ESC to close</span>
+          <span className="">ESC to close</span>
         </div>
       )}
       {query.length >= 2 && (
@@ -186,7 +186,7 @@ export function SearchCommand() {
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <span className="text-[8px] font-mono text-muted-foreground uppercase">
+                      <span className="text-[8px] text-muted-foreground uppercase">
                         {opp.type.slice(0, 3)}
                       </span>
                     )}
@@ -198,7 +198,7 @@ export function SearchCommand() {
                     </p>
                   </div>
                   {opp.deadline && (
-                    <span className="text-xs font-mono text-muted-foreground shrink-0">{opp.deadline}</span>
+                    <span className="text-xs text-muted-foreground shrink-0">{opp.deadline}</span>
                   )}
                 </Link>
               ))}

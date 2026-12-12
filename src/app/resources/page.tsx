@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { isAdmin } from "@/lib/admin";
+import { ResourcesToc } from "./ResourcesToc";
 
 export const metadata: Metadata = {
   title: "Resources for Artists",
@@ -84,101 +85,74 @@ const SECTIONS: Section[] = [
   },
 ];
 
+const slug = (t: string) => t.toLowerCase().replace(/[^a-z0-9]+/g, "-");
+
+const HUBS = [
+  { href: "/opportunities/grants/new-zealand", label: "NZ Grants" },
+  { href: "/opportunities/grants/australia", label: "AU Grants" },
+  { href: "/opportunities/residencies/new-zealand", label: "NZ Residencies" },
+  { href: "/opportunities/residencies/australia", label: "AU Residencies" },
+  { href: "/opportunities", label: "All opportunities" },
+];
+
 export default async function ResourcesPage() {
   const adminUser = await isAdmin();
+  const toc = SECTIONS.map((s) => ({ id: slug(s.title), title: s.title }));
 
   return (
-    <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 py-12 space-y-12">
+    <div className="relative">
       {!adminUser && (
-        <div className="absolute inset-0 z-10 backdrop-blur-sm bg-background/70 flex flex-col items-center justify-start pt-24 gap-3 rounded-sm">
-          <p className="text-sm font-semibold tracking-tight">Coming soon</p>
-          <p className="text-xs text-muted-foreground text-center max-w-xs leading-relaxed">
+        <div className="absolute inset-0 z-10 flex flex-col items-center gap-2 bg-[rgba(250,250,249,0.72)] pt-[120px] text-center backdrop-blur-[5px]">
+          <p className="text-2xl tracking-[-0.02em]">Coming soon</p>
+          <p className="max-w-[300px] text-sm leading-[21px] text-[color:var(--ink3)]">
             We&rsquo;re putting the finishing touches on our resources for artists.
           </p>
         </div>
       )}
 
-      {/* Header */}
-      <div className="space-y-2 max-w-2xl">
-        <h1 className="text-3xl font-semibold tracking-tight">Resources for Artists</h1>
-        <p className="text-base text-muted-foreground leading-relaxed">
-          Practical guides for applying for grants, residencies, and arts funding in New Zealand and Australia.
-        </p>
-      </div>
+      <div className="mx-auto grid max-w-[1344px] grid-cols-1 gap-8 px-4 pt-10 sm:px-6 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-16 lg:px-12 lg:pt-11">
+        <aside className="hidden pt-1.5 lg:block">
+          <div className="sticky top-24">
+            <ResourcesToc items={toc} />
+          </div>
+        </aside>
 
-      {/* Quick links */}
-      <nav aria-label="Resource sections">
-        <ul className="flex flex-wrap gap-2">
-          {SECTIONS.map((s) => (
-            <li key={s.title}>
-              <a
-                href={`#${s.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}`}
-                className="text-xs border border-black px-2.5 py-1 hover:bg-black hover:text-white transition-colors"
-              >
-                {s.title}
-              </a>
-            </li>
-          ))}
-        </ul>
-      </nav>
+        <div>
+          <h1 className="text-[36px] font-normal leading-[1.08] tracking-[-0.03em] sm:text-[48px]">Resources for Artists</h1>
+          <p className="mt-3 max-w-[620px] text-[17px] leading-[26px] text-[#57534E]">
+            Practical guides for applying for grants, residencies, and arts funding in New Zealand and Australia.
+          </p>
 
-      {/* Sections */}
-      <div className="space-y-16 max-w-3xl">
-        {SECTIONS.map((section) => (
-          <section
-            key={section.title}
-            id={section.title.toLowerCase().replace(/[^a-z0-9]+/g, "-")}
-            className="space-y-4 scroll-mt-20"
-          >
-            <h2 className="text-xl font-semibold tracking-tight">{section.title}</h2>
-            <ul className="space-y-3">
-              {section.content.map((para, i) => (
-                <li key={i} className="text-sm text-muted-foreground leading-relaxed flex gap-3">
-                  <span className="text-foreground font-medium shrink-0 mt-0.5">{i + 1}.</span>
-                  <span>{para}</span>
-                </li>
+          <div className="mt-[34px]">
+            {SECTIONS.map((section) => (
+              <section key={section.title} id={slug(section.title)} className="scroll-mt-24 border-t border-foreground pb-[34px] pt-[22px]">
+                <h2 className="mb-4 text-[22px] font-normal leading-7 tracking-[-0.02em] sm:text-[26px] sm:leading-8">{section.title}</h2>
+                <ol>
+                  {section.content.map((para, i) => (
+                    <li key={i} className="mb-3 grid max-w-[700px] grid-cols-[28px_minmax(0,1fr)] gap-2 text-[15px] leading-6 text-[color:var(--ink2)]">
+                      <b className="font-normal tabular-nums text-foreground">{i + 1}.</b>
+                      <span>{para}</span>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            ))}
+          </div>
+
+          <div className="border-t border-[#E7E5E4] pb-16 pt-[26px]">
+            <p className="mb-3.5 text-[15px] text-[#57534E]">Browse active opportunities for NZ and Australian artists.</p>
+            <div className="flex flex-wrap gap-2">
+              {HUBS.map((h) => (
+                <Link
+                  key={h.href}
+                  href={h.href}
+                  className="inline-flex h-9 items-center border border-foreground px-3.5 text-sm transition-colors hover:bg-foreground hover:text-background"
+                >
+                  {h.label}
+                </Link>
               ))}
-            </ul>
-          </section>
-        ))}
-      </div>
-
-      {/* CTA */}
-      <div className="border-t border-border pt-10 space-y-3 max-w-xl">
-        <p className="text-sm text-muted-foreground">
-          Browse active opportunities for NZ and Australian artists.
-        </p>
-        <div className="flex flex-wrap gap-3">
-          <Link
-            href="/opportunities/grants/new-zealand"
-            className="text-xs border border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors"
-          >
-            NZ Grants
-          </Link>
-          <Link
-            href="/opportunities/grants/australia"
-            className="text-xs border border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors"
-          >
-            AU Grants
-          </Link>
-          <Link
-            href="/opportunities/residencies/new-zealand"
-            className="text-xs border border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors"
-          >
-            NZ Residencies
-          </Link>
-          <Link
-            href="/opportunities/residencies/australia"
-            className="text-xs border border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors"
-          >
-            AU Residencies
-          </Link>
-          <Link
-            href="/opportunities"
-            className="text-xs border border-black px-3 py-1.5 hover:bg-black hover:text-white transition-colors"
-          >
-            All opportunities
-          </Link>
+            </div>
+          </div>
         </div>
       </div>
     </div>

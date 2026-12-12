@@ -2,6 +2,8 @@ import { notFound } from "next/navigation";
 import Link from "next/link";
 import { getProfile } from "@/lib/profiles";
 import { getPublicCollection } from "@/lib/collection";
+import { getServerUser } from "@/lib/supabase/get-server-user";
+import { isCollectionHiddenFromVisitors, isMaskedSupporter } from "@/lib/patron-privacy";
 import { JustifiedGrid } from "@/components/collection/JustifiedGrid";
 import { CopyEmbedButton } from "@/components/collection/CopyEmbedButton";
 import { DEFAULT_EMBED_CONFIG } from "@/types/database";
@@ -15,10 +17,27 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { username } = await params;
   const profile = await getProfile(username);
   if (!profile) return { title: "Collection" };
+  // Metadata is shared by every viewer (and link previews), so it follows the
+  // visitor rules: never the real name or a description of a hidden collection.
+  if (isMaskedSupporter(profile)) {
+    return {
+      title: "Private supporter | Collection",
+      description: "This patron supports artists on Patronage privately.",
+      robots: { index: false },
+    };
+  }
   const displayName = profile.full_name ?? profile.username;
+  if (isCollectionHiddenFromVisitors(profile)) {
+    return {
+      title: `${displayName} | Collection`,
+      description: `${displayName}'s collection on Patronage is private.`,
+      robots: { index: false },
+    };
+  }
   return {
     title: `${displayName} | Collection`,
     description: `Works in ${displayName}'s collection on Patronage.`,
+    alternates: { canonical: `/${username}/collection` },
   };
 }
 
@@ -27,18 +46,32 @@ export default async function PublicCollectionPage({ params }: Props) {
   const profile = await getProfile(username);
   if (!profile) notFound();
 
-  const entries = await getPublicCollection(profile.id);
+  const { user } = await getServerUser();
+  const isOwner = !!user && user.id === profile.id;
+
+  // Visitors get the same masking as the profile page: a private supporter
+  // shows no name, and a private (or private-supporter) collection shows no
+  // works. The owner always sees everything.
+  const masked = !isOwner && isMaskedSupporter(profile);
+  const hidden = !isOwner && isCollectionHiddenFromVisitors(profile);
+
+  const entries = hidden ? [] : await getPublicCollection(profile.id);
 
   // Header copy: organisations get "[Name] Collection" (Te Papa Collection,
   // KRBA Collection); individuals get "Collection of [Name]" (Collection of
   // Andrew Barnes). Same rule as the embed; org_type drives both.
   const displayName = profile.full_name ?? profile.username;
-  const headerLabel = profile.organisation_type
-    ? `${displayName} Collection`
-    : `Collection of ${displayName}`;
-  const cityLine = profile.show_location && profile.city ? profile.city : null;
+  const headerLabel = masked
+    ? "Private supporter"
+    : profile.organisation_type
+      ? `${displayName} Collection`
+      : `Collection of ${displayName}`;
+  const cityLine = !masked && (isOwner || profile.show_location) && profile.city
+    ? profile.city
+    : null;
   const showDonationCta =
-    profile.organisation_type === "charity"
+    !masked
+    && profile.organisation_type === "charity"
     && profile.donation_enabled
     && profile.donation_url;
 
@@ -56,7 +89,7 @@ export default async function PublicCollectionPage({ params }: Props) {
               View profile
             </Link>
           </p>
-          <CopyEmbedButton username={profile.username} />
+          {!hidden && <CopyEmbedButton username={profile.username} />}
         </div>
         {showDonationCta && (
           <a
@@ -73,7 +106,7 @@ export default async function PublicCollectionPage({ params }: Props) {
       {entries.length === 0 ? (
         <div className="border border-dashed border-stone-200 rounded-xl px-8 py-16 text-center">
           <p className="text-sm text-muted-foreground">
-            Nothing public here yet.
+            {hidden ? "This collection is private." : "Nothing public here yet."}
           </p>
         </div>
       ) : (

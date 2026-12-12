@@ -24,28 +24,37 @@ export default async function TransferPage({ params }: Props) {
 
   const artistName = entry.attributedArtist?.full_name ?? "Unknown artist";
 
-  return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12">
-      <div className="mb-8 space-y-2">
-        <Link
-          href={`/dashboard/collection/${id}`}
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          ← Back to {entry.artwork.title ?? "this work"}
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Transfer this work</h1>
-        <p className="text-sm text-muted-foreground max-w-2xl">
-          Sell {entry.artwork.title ?? "this work"} by {artistName} on
-          Patronage. Buyers pay sticker price + 15% (10% Patronage commission +
-          5% artist royalty). You receive the sticker amount.
-        </p>
-      </div>
+  const a = entry.artwork;
+  const ledgerId = (a as { ledger_id?: string | null }).ledger_id ?? null;
+  const meta = [a.year ? `${artistName}, ${a.year}` : artistName, a.medium, a.dimensions].filter(Boolean).join(" · ");
 
-      <TransferForm
-        membershipId={entry.membership.id}
-        workTitle={entry.artwork.title ?? "Untitled"}
-        artistName={artistName}
-      />
+  return (
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
+      <div className="text-xs text-[color:var(--ink3)]">
+        <Link href={`/dashboard/collection/${id}`} className="hover:text-foreground">
+          ← {a.title ?? "This work"}
+        </Link>
+      </div>
+      <h1 className="mt-2.5 text-[28px] font-normal leading-[34px] tracking-[-0.01em]">Transfer this work</h1>
+
+      <div className="mt-5 grid grid-cols-1 items-start gap-8 lg:grid-cols-[420px_minmax(0,640px)] lg:gap-12">
+        <div>
+          <div className="flex h-[260px] items-center justify-center bg-[#F0EEEA] p-6">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={a.url} alt={`${a.title ?? "Untitled"} by ${artistName}`} className="block max-h-full max-w-full" />
+          </div>
+          <div className="mt-3 text-base">{a.title ?? "Untitled"}</div>
+          <div className="text-xs text-[color:var(--ink3)]">{meta}</div>
+          {ledgerId && <div className="text-xs text-[color:var(--ink3)]">{ledgerId}</div>}
+        </div>
+
+        <TransferForm
+          membershipId={entry.membership.id}
+          workTitle={a.title ?? "Untitled"}
+          artistName={artistName}
+          cancelHref={`/dashboard/collection/${id}`}
+        />
+      </div>
     </div>
   );
 }

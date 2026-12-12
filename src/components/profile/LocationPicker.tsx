@@ -185,7 +185,7 @@ export function LocationPicker({
                   }`}
                 >
                   <span className="text-sm">{cityFullName(city)}</span>
-                  <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                  <span className="text-xs text-[color:var(--fg-subtle)]">
                     {city.region?.name}
                   </span>
                 </button>
@@ -202,7 +202,7 @@ export function LocationPicker({
                 }`}
               >
                 <span className="text-sm">Somewhere else</span>
-                <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                <span className="text-xs text-[color:var(--fg-subtle)]">
                   keep what I typed
                 </span>
               </button>

@@ -6,6 +6,12 @@ import { DISCIPLINE_HUBS, getDisciplineHubCounts } from "@/lib/discipline-hubs";
 
 const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz";
 
+// Without this the sitemap is rendered once at build and served unchanged until
+// the next deploy, so the regional/discipline hub list drifts from the pages:
+// a hub that has since dropped below the threshold is still submitted while
+// the page itself now says noindex.
+export const revalidate = 3600;
+
 const CATEGORY_SLUGS = [
   "new-zealand", "australia", "global",
   "visual-art", "music", "poetry", "writing", "dance", "film", "photography", "craft", "performance",
@@ -68,8 +74,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/patrons`,                 changeFrequency: "daily",   priority: 0.8 },
     { url: `${BASE_URL}/live`,                    changeFrequency: "daily",   priority: 0.7 },
     { url: `${BASE_URL}/feed`,                    changeFrequency: "daily",   priority: 0.7 },
-    { url: `${BASE_URL}/search`,                  changeFrequency: "daily",   priority: 0.7 },
-    { url: `${BASE_URL}/blog`,                    changeFrequency: "weekly",  priority: 0.7 },
+    // Not /search: it is noindex. Not /get-started: it redirects to /auth/signup,
+    // which robots.txt blocks. Not /join: an invitation link that needs a token.
+    { url: `${BASE_URL}/blog`,                   changeFrequency: "weekly",  priority: 0.7 },
     { url: `${BASE_URL}/resources`,               changeFrequency: "monthly", priority: 0.8 },
     { url: `${BASE_URL}/about`,                   changeFrequency: "monthly", priority: 0.6 },
 
@@ -91,8 +98,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/list-an-opportunity`,                changeFrequency: "monthly", priority: 0.6 },
 
     // ── Utility / legal ───────────────────────────────────────────────────────
-    { url: `${BASE_URL}/get-started`,             changeFrequency: "monthly", priority: 0.6 },
-    { url: `${BASE_URL}/join`,                    changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/provenance`,              changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/terms`,                   changeFrequency: "monthly", priority: 0.3 },
     { url: `${BASE_URL}/privacy`,                 changeFrequency: "monthly", priority: 0.3 },

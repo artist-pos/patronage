@@ -527,7 +527,7 @@ export function ApplicantPanel({ application, opportunity, onClose, allApps, onN
                           The viewer pages itself, so the panel's scroll is unaffected. */}
                       {pdfs.map((url, i) => (
                         <div key={url} className="space-y-1.5 pt-1">
-                          <p className="font-mono text-sm text-stone-500 truncate">
+                          <p className="text-sm text-stone-500 truncate">
                             {fileNameFromUrl(url, `Document ${i + 1}`)}
                           </p>
                           <PartnerPdfViewerClient pdfUrl={url} />

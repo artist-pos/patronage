@@ -17,7 +17,7 @@ function QrPlaceholder({ size = 36 }: { size?: number }) {
   const cell = size / 9;
   return (
     <div
-      className="flex-shrink-0 bg-stone-100 rounded overflow-hidden flex items-center justify-center"
+      className="flex-shrink-0 bg-stone-100 overflow-hidden flex items-center justify-center"
       style={{ width: px, height: px }}
     >
       <svg width={size} height={size} viewBox="0 0 36 36" fill="none" aria-hidden>
@@ -41,7 +41,7 @@ function QrPlaceholder({ size = 36 }: { size?: number }) {
 
 function Auto({ children }: { children: React.ReactNode }) {
   return (
-    <span className="border border-dashed border-stone-300 rounded px-1">
+    <span className="border border-dashed border-stone-300 px-1">
       {children}
     </span>
   );
@@ -51,14 +51,14 @@ function LogoSlot({ logoUrl, fallbackBg }: { logoUrl: string | null; fallbackBg:
   if (logoUrl) {
     return <img src={logoUrl} alt="Studio logo" className="h-5 max-w-[80px] object-contain" />;
   }
-  return <div className="h-4 w-16 rounded" style={{ background: fallbackBg }} />;
+  return <div className="h-4 w-16 " style={{ background: fallbackBg }} />;
 }
 
 function SignatureSlot({ signatureUrl, fallbackBg }: { signatureUrl: string | null; fallbackBg: string }) {
   if (signatureUrl) {
     return <img src={signatureUrl} alt="Artist signature" className="h-7 max-w-[110px] object-contain" />;
   }
-  return <div className="h-6 w-20 rounded" style={{ background: fallbackBg }} />;
+  return <div className="h-6 w-20 " style={{ background: fallbackBg }} />;
 }
 
 // Page 1 thumbnail: header, image, details, statement, signature, QR.
@@ -94,15 +94,15 @@ export function CertificatePreview({
     <div className="flex flex-col gap-3">
       {/* Page 1 */}
       <div
-        className={`relative ${aspectClass} ${tone.bg} border ${tone.border} rounded-xl overflow-hidden shadow-sm text-xs leading-snug flex flex-col`}
+        className={`relative ${aspectClass} ${tone.bg} border ${tone.border} overflow-hidden shadow-sm text-xs leading-snug flex flex-col`}
         style={bodyStyle}
       >
         {/* Header */}
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <LogoSlot logoUrl={logoUrl} fallbackBg={tone.chipBg.includes("amber") ? "#FEF3C7" : "#F1F1F0"} />
           <div className="text-right">
-            <p className="font-mono text-[8px]" style={{ color: accentColor }}>LEDGER ID</p>
-            <p className="font-mono text-[9px]" style={{ color: primaryColor }}>PTRN-2026-XXXX-XXXX</p>
+            <p className="text-[8px]" style={{ color: accentColor }}>LEDGER ID</p>
+            <p className="text-[9px]" style={{ color: primaryColor }}>PTRN-2026-XXXX-XXXX</p>
           </div>
         </div>
 
@@ -112,7 +112,7 @@ export function CertificatePreview({
         <div className="mx-4 mb-3 border-b" style={{ borderColor: primaryColor }} />
 
         {/* Image */}
-        <div className={`mx-4 mb-3 ${imageAspect} bg-stone-100 rounded border-2 border-dashed border-stone-200 flex items-center justify-center text-[9px] text-stone-400`}>
+        <div className={`mx-4 mb-3 ${imageAspect} bg-stone-100 border-2 border-dashed border-stone-200 flex items-center justify-center text-[9px] text-stone-400`}>
           Artwork image
         </div>
 
@@ -152,14 +152,14 @@ export function CertificatePreview({
 
       {/* Page 2 */}
       <div
-        className={`relative ${aspectClass} ${tone.bg} border ${tone.border} rounded-xl overflow-hidden shadow-sm text-xs leading-snug flex flex-col`}
+        className={`relative ${aspectClass} ${tone.bg} border ${tone.border} overflow-hidden shadow-sm text-xs leading-snug flex flex-col`}
         style={bodyStyle}
       >
         <div className="flex items-center justify-between px-4 pt-3 pb-2">
           <LogoSlot logoUrl={logoUrl} fallbackBg={tone.chipBg.includes("amber") ? "#FEF3C7" : "#F1F1F0"} />
           <div className="text-right">
-            <p className="font-mono text-[8px]" style={{ color: accentColor }}>LEDGER ID</p>
-            <p className="font-mono text-[9px]" style={{ color: primaryColor }}>PTRN-2026-XXXX-XXXX</p>
+            <p className="text-[8px]" style={{ color: accentColor }}>LEDGER ID</p>
+            <p className="text-[9px]" style={{ color: primaryColor }}>PTRN-2026-XXXX-XXXX</p>
           </div>
         </div>
         <div className="mx-4 mb-3 border-b" style={{ borderColor: primaryColor }} />

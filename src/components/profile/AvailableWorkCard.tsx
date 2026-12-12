@@ -88,7 +88,7 @@ export function AvailableWorkCard({ img, artistId, artistUsername, isOwner, onRe
           {/* Title + price */}
           <div className="pt-2 pb-1">
             {isOwner && hidden && (
-              <span className="text-[9px] font-mono uppercase tracking-widest text-muted-foreground">
+              <span className="text-[9px] uppercase tracking-widest text-muted-foreground">
                 Hidden
               </span>
             )}

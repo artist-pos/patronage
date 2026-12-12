@@ -74,6 +74,41 @@ export function getSections(role: string): { primary: SidebarItem[]; secondary: 
   }
 }
 
+// ── Board groups: the same sections, grouped and named as on the Studio board.
+
+const GROUPS: { h: string; ids: string[] }[] = [
+  { h: "Studio",       ids: ["home", "works", "feed", "exhibitions"] },
+  { h: "Find",         ids: ["opportunities"] },
+  { h: "People",       ids: ["messages", "support", "my-support", "collection"] },
+  { h: "Organisation", ids: ["calls", "roster", "list-opp"] },
+  { h: "Selling",      ids: ["earnings", "provenance", "qr-codes"] },
+  { h: "You",          ids: ["profile", "account"] },
+];
+
+const BOARD_LABELS: Record<string, string> = {
+  works: "Portfolio",
+  feed: "Updates and projects",
+  exhibitions: "Online exhibitions",
+  calls: "Open calls",
+  roster: "Your artists",
+  "list-opp": "List an opportunity",
+  "my-support": "My support",
+  earnings: "Earnings and payouts",
+  "qr-codes": "QR codes",
+  profile: "Profile and CV",
+};
+
+export function getGroups(role: string): { h: string; items: SidebarItem[] }[] {
+  const { primary, secondary } = getSections(role);
+  const allowed = new Map([...primary, ...secondary].map((s) => [s.id, s]));
+  return GROUPS.map((g) => ({
+    h: g.h,
+    items: g.ids
+      .filter((id) => allowed.has(id))
+      .map((id) => ({ ...allowed.get(id)!, label: BOARD_LABELS[id] ?? allowed.get(id)!.label })),
+  })).filter((g) => g.items.length > 0);
+}
+
 // ── Legacy exports (used by StudioNav and redirect handler) ──────────────────
 
 export const PRIMARY_SECTIONS = ALL_PRIMARY;

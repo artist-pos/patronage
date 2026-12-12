@@ -53,7 +53,7 @@ function SectionDivider({ title, defaultOpen = true, children }: {
         onClick={() => setOpen(v => !v)}
         className="flex w-full items-center justify-between mb-4"
       >
-        <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+        <h2 className="t-section-label">
           {title}
         </h2>
         <svg
@@ -153,7 +153,7 @@ function AdvancedFieldsSection({
         {/* Transfer link */}
         {work.is_available && (
           <section className="border-t border-border pt-6">
-            <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground mb-3">
+            <h2 className="t-section-label mb-3">
               Transfer
             </h2>
             <p className="text-xs text-muted-foreground mb-3">
@@ -248,7 +248,7 @@ export function WorkPageClient({
 
       {/* ── Display — always open, no toggle ─────────────────────────── */}
       <section className="border-t border-border pt-6">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground mb-4">
+        <h2 className="t-section-label mb-4">
           Display
         </h2>
         <div className="flex flex-wrap gap-3">

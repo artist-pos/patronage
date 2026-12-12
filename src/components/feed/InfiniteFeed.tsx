@@ -268,7 +268,7 @@ export function InfiniteFeed({
                         ? "border-foreground text-foreground"
                         : "border-transparent text-[color:var(--fg-muted)] hover:text-foreground"
                     }`
-                  : `h-9 border-b-2 px-3.5 font-mono text-xs lowercase transition-colors ${
+                  : `h-9 border-b-2 px-3.5 text-xs lowercase transition-colors ${
                       audience === value
                         ? "border-brand text-brand"
                         : "border-transparent text-muted-foreground hover:text-foreground"

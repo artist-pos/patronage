@@ -163,7 +163,7 @@ function SortableArtworkCard({
         </p>
         <div className="flex items-center gap-2 mt-1">
           {artwork.is_available ? (
-            <span className="text-xs font-medium bg-stone-100 text-stone-600 px-1.5 py-0.5 rounded-sm">
+            <span className="text-xs font-medium bg-stone-100 text-stone-600 px-1.5 py-0.5 ">
               {priceDisplay ?? "For sale"}
             </span>
           ) : (
@@ -418,7 +418,7 @@ export function SeriesEditorClient({ profileId, artistUsername, series, initialA
         <Link href="/studio/works?wt=series" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
           ← Works / Series
         </Link>
-        <h1 className="text-xl font-semibold">Edit Series</h1>
+        <h1 className="text-[20px] font-normal leading-[26px]">Edit Series</h1>
       </div>
 
       {error && <p className="text-sm text-destructive border border-destructive/30 px-3 py-2">{error}</p>}
@@ -583,7 +583,7 @@ export function SeriesEditorClient({ profileId, artistUsername, series, initialA
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setPickerOpen(false)}>
           <div className="bg-background w-full max-w-lg max-h-[80vh] overflow-y-auto m-4 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Add from catalogue</h2>
+              <h2 className="text-sm font-medium">Add from catalogue</h2>
               <button onClick={() => setPickerOpen(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             {pickerLoading ? (

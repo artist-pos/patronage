@@ -3,6 +3,7 @@ import Link from "next/link";
 import type { Opportunity, RecurrencePattern, OpportunityWithMatch } from "@/types/database";
 import { SaveButton } from "./SaveButton";
 import { OpportunityImageArea } from "./OpportunityImageArea";
+import { TYPE_LABELS } from "@/lib/opportunity-constants";
 
 const RECURRENCE_LABELS: Record<RecurrencePattern, string> = {
   monthly:   "Monthly",
@@ -89,9 +90,9 @@ function matchBadgeCls(score: number): string {
   return "pill pill-match-weak";
 }
 
-// v2 square bordered mono tag
+// Square bordered tag
 const TAG_CLS =
-  "border border-border px-1.5 py-0.5 font-mono text-xs leading-relaxed text-[color:var(--fg-muted)] whitespace-nowrap";
+  "border border-border px-1.5 py-0.5 text-xs leading-relaxed text-[color:var(--fg-muted)] whitespace-nowrap";
 
 export function OpportunityCard({ opp, isPreview = false, view = "gallery", priority = false, isAuthenticated = false, savedByUser = false }: Props) {
   const rawScore = "match_score" in opp ? opp.match_score : undefined;
@@ -126,7 +127,7 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
   /* ── List row ── */
   if (view === "list") {
     const row = (
-      <div className={`group flex items-center gap-3 border-b bg-card px-3 py-3 transition-colors sm:gap-4 hover:bg-[color:var(--tint)] ${opp.is_featured ? "border-b-2 border-foreground" : "border-border"}`}>
+      <div className={`group flex items-center gap-3 border-b bg-white px-3 py-3 transition-colors sm:gap-4 hover:bg-[#F7F6F4] ${opp.is_featured ? "border-b-2 border-foreground" : "border-border"}`}>
         {/* Thumbnail */}
         <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-border bg-white">
           {opp.featured_image_url ? (
@@ -141,7 +142,7 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
               sizes="56px"
             />
           ) : (
-            <span className="px-1 text-center font-mono text-[9px] uppercase tracking-widest text-muted-foreground">
+            <span className="px-1 text-center text-[9px] uppercase tracking-widest text-muted-foreground">
               {opp.type}
             </span>
           )}
@@ -151,11 +152,11 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
         {/* On mobile the title gets two lines and the deadline moves under it,
             so "Strategic P…" doesn't lose the part that says what the role is. */}
         <div className="min-w-0 flex-1">
-          <p className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline underline-offset-2 sm:line-clamp-1">
+          <p className="line-clamp-2 text-[15px] leading-snug group-hover:underline underline-offset-2 sm:line-clamp-1">
             {opp.title}
           </p>
-          <p className="truncate font-mono text-xs text-muted-foreground">{opp.organiser}</p>
-          <p className="mt-0.5 flex items-center gap-1.5 font-mono text-xs sm:hidden">
+          <p className="truncate text-xs text-ink3">{opp.organiser}</p>
+          <p className="mt-0.5 flex items-center gap-1.5 text-xs sm:hidden">
             <span>{opp.type}</span>
             <span aria-hidden className="text-muted-foreground">·</span>
             <span className={`whitespace-nowrap ${daysCls}`}>{days}</span>
@@ -167,20 +168,20 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
 
         {/* Recurring badge */}
         {recurringLabel && (
-          <span className="hidden shrink-0 whitespace-nowrap bg-foreground px-1.5 py-0.5 font-mono text-xs leading-relaxed text-white md:block">
+          <span className="hidden shrink-0 whitespace-nowrap bg-foreground px-1.5 py-0.5 text-xs leading-relaxed text-white md:block">
             {recurringLabel}
           </span>
         )}
 
         {/* Funding */}
         {fundingLabel && (
-          <span className="hidden shrink-0 whitespace-nowrap font-mono text-xs font-semibold md:block">
+          <span className="hidden shrink-0 whitespace-nowrap text-[13px] md:block">
             {fundingLabel}
           </span>
         )}
 
         {/* Days left */}
-        <span className={`hidden shrink-0 whitespace-nowrap font-mono text-xs sm:block ${daysCls}`}>
+        <span className={`hidden shrink-0 whitespace-nowrap text-[13px] sm:block ${daysCls}`}>
           {days}
         </span>
 
@@ -201,104 +202,76 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
     );
   }
 
-  /* ── Gallery card — v2 opportunity pin: white surface, teal tint reveal
-     on hover. Featured adds a border-strong outline. No radius, no shadow,
-     no lift. ── */
-  const inner = (
-    <article className={`flex h-full flex-row overflow-hidden bg-card transition-colors duration-150 hover:bg-[color:var(--tint)] md:flex-col ${opp.is_featured ? "border border-foreground" : ""}`}>
+  /* ── Gallery card (R11 Opportunities board) ──
+     Logo well on top (contain, never cropped), then type · place, title,
+     organiser and summary; a ruled footer carries funding, the closing date
+     (red today/tomorrow, amber within a fortnight) and the save pin. */
+  const place = opp.city?.trim() || COUNTRY_LABELS[opp.country] || opp.country;
+  const eyebrow = [TYPE_LABELS[opp.type] ?? opp.type, place, opp.entry_fee === 0 ? "Free to enter" : null, recurringLabel]
+    .filter(Boolean)
+    .join(" · ");
+  const closesLabel = preOpen
+    ? "Opens"
+    : opp.deadline
+      ? `Closes ${shortDate(opp.deadline)}`
+      : "Closes";
+  const closesValue = preOpen ? days : closesPhrase(opp.deadline, days);
+  const closesCls = urgent
+    ? "text-[color:var(--urgent)]"
+    : withinFortnight(opp.opens_at ?? null, opp.deadline)
+      ? "text-[color:var(--warning)]"
+      : "text-foreground";
+  const fits = matchReason ?? (matchScore !== undefined && matchScore >= 70 ? "Fits your practice" : null);
 
-      {/* ── Image / Logo ── */}
-      {/* Mobile: narrow left column; Desktop: full-width top section */}
+  const inner = (
+    <article
+      className={`group flex h-full flex-col border bg-white transition-colors duration-150 hover:border-border-mid ${
+        opp.is_featured ? "border-foreground" : "border-border"
+      }`}
+    >
       <OpportunityImageArea
         imageUrl={opp.featured_image_url ?? null}
         alt={opp.title}
         type={opp.type}
         priority={priority}
-        fundingLabel={fundingLabel}
-        preOpen={preOpen}
-        closing={closing}
-        urgent={urgent}
-        isPreview={isPreview}
-        opportunityId={opp.id}
-        initialSaved={savedByUser}
-        isAuthenticated={isAuthenticated}
       />
 
-      {/* ── Content ── */}
-      <div className="p-3 md:p-5 flex flex-col gap-1.5 md:gap-2 flex-1 min-w-0">
-
-        {/* Tags — square bordered mono chips */}
-        <div className="flex flex-wrap gap-1">
-          {matchScore !== undefined && matchScore >= 30 && (
-            <span className={matchBadgeCls(matchScore)}>{matchScore}%</span>
-          )}
-          <span className={TAG_CLS}>{opp.type}</span>
-          <span className={TAG_CLS}>{opp.country}</span>
-          {recurringLabel && (
-            <span className="whitespace-nowrap bg-foreground px-1.5 py-0.5 font-mono text-xs leading-relaxed text-white">
-              {recurringLabel}
-            </span>
-          )}
-          {opp.entry_fee === 0 && <span className={TAG_CLS}>Free to enter</span>}
-          {opp.grant_type && (
-            <span className={`hidden md:inline-flex ${TAG_CLS}`}>{opp.grant_type}</span>
-          )}
-          {opp.recipients_count != null && (
-            <span className={`hidden md:inline-flex ${TAG_CLS}`}>
-              {opp.recipients_count} recipient{opp.recipients_count !== 1 ? "s" : ""}
-            </span>
-          )}
-        </div>
-
-        {/* Funding label — mobile only (desktop uses image overlay) */}
-        {fundingLabel && (
-          <span className="font-mono text-xs font-semibold md:hidden">{fundingLabel}</span>
-        )}
-
-        {/* Title */}
-        <h2 className="line-clamp-2 text-[15px] font-semibold leading-[1.3] tracking-[-0.015em]">
+      <div className="flex min-w-0 flex-1 flex-col px-4 pb-3 pt-4 sm:px-5">
+        <p className="truncate text-[11px] font-medium uppercase tracking-[0.08em] text-ink3">{eyebrow}</p>
+        <h2 className="mt-1.5 line-clamp-2 text-[17px] leading-[1.3] tracking-[-0.01em] text-foreground group-hover:underline group-hover:decoration-[color:var(--border-mid)] group-hover:underline-offset-4">
           {opp.title}
         </h2>
+        <p className="mt-0.5 truncate text-[13px] text-ink3">{opp.organiser}</p>
 
-        {/* Organiser + days */}
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="truncate font-mono text-xs text-muted-foreground">{opp.organiser}</span>
-          <span className={`whitespace-nowrap font-mono text-xs ${daysCls}`}>
-            {days}
-          </span>
-        </div>
+        {(opp.caption || opp.description) && (
+          <p className="mt-2.5 line-clamp-2 text-[14px] leading-[1.5] text-ink2">{opp.caption ?? opp.description}</p>
+        )}
 
-        {/* Sub-category tags — desktop only */}
-        {(() => {
-          const visible = (opp.sub_categories ?? []).filter(t => !HIDDEN_CARD_TAGS.has(t));
-          const shown = visible.slice(0, 2);
-          const overflow = visible.length - shown.length;
-          if (shown.length === 0) return null;
-          return (
-            <div className="hidden flex-wrap gap-1 md:flex">
-              {shown.map((cat) => (
-                <span key={cat} className={TAG_CLS}>
-                  {cat}
-                </span>
-              ))}
-              {overflow > 0 && <span className={TAG_CLS}>+{overflow} more</span>}
+        {fits && (
+          <p className="mt-3 self-start border border-brand px-2 py-[3px] text-[12px] leading-[1.35] text-brand">
+            {fits}
+          </p>
+        )}
+
+        <div className="mt-auto pt-4">
+          <div className="flex items-end gap-6 border-t border-border pt-3">
+            {fundingLabel && (
+              <div className="min-w-0">
+                <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">Funding</p>
+                <p className="mt-0.5 max-w-[180px] truncate text-[14px] text-foreground">{fundingLabel.split(" (")[0]}</p>
+              </div>
+            )}
+            <div className="min-w-0">
+              <p className="text-[10px] font-medium uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{closesLabel}</p>
+              <p className={`mt-0.5 whitespace-nowrap text-[14px] ${closesCls}`}>{closesValue}</p>
             </div>
-          );
-        })()}
-
-        {/* Match reason — desktop only, shown in For You tab */}
-        {matchReason && matchScore !== undefined && (
-          <p className={`hidden text-xs leading-relaxed md:block ${matchScore >= 70 ? "text-[color:var(--success)]" : matchScore >= 50 ? "text-[color:var(--warning)]" : "text-muted-foreground"}`}>
-            {matchReason}
-          </p>
-        )}
-
-        {/* Caption — desktop only */}
-        {!matchReason && (opp.caption || opp.description) && (
-          <p className="hidden flex-1 text-[13px] leading-[1.55] text-muted-foreground md:line-clamp-2 md:block">
-            {opp.caption ?? opp.description}
-          </p>
-        )}
+            {!isPreview && (
+              <div className="-mb-2 -mr-2 ml-auto" onClick={(e) => e.preventDefault()}>
+                <SaveButton opportunityId={opp.id} initialSaved={savedByUser} isAuthenticated={isAuthenticated} />
+              </div>
+            )}
+          </div>
+        </div>
       </div>
     </article>
   );
@@ -309,4 +282,30 @@ export function OpportunityCard({ opp, isPreview = false, view = "gallery", prio
       {inner}
     </Link>
   );
+}
+
+const COUNTRY_LABELS: Record<string, string> = {
+  NZ: "Aotearoa NZ",
+  AUS: "Australia",
+  Global: "Global",
+  Online: "Online",
+};
+
+function shortDate(iso: string): string {
+  return new Date(iso + "T00:00:00").toLocaleDateString("en-NZ", { day: "numeric", month: "short" });
+}
+
+function closesPhrase(deadline: string | null, fallback: string): string {
+  if (!deadline) return fallback;
+  const d = Math.ceil((new Date(deadline + "T00:00:00").getTime() - Date.now()) / 86_400_000);
+  if (d <= 0) return "Closes today";
+  if (d === 1) return "Tomorrow";
+  return `In ${d} days`;
+}
+
+function withinFortnight(opensAt: string | null, deadline: string | null): boolean {
+  if (!deadline) return false;
+  if (opensAt && new Date(opensAt + "T00:00:00").getTime() > Date.now()) return false;
+  const d = Math.ceil((new Date(deadline + "T00:00:00").getTime() - Date.now()) / 86_400_000);
+  return d <= 14;
 }

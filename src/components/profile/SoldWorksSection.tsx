@@ -191,7 +191,7 @@ function SoldLightbox({
             <div>
               <h2 className="text-sm font-semibold leading-snug">{title}</h2>
               {isOwner && work.hide_from_archive && (
-                <span className="inline-block mt-1 text-[9px] font-mono uppercase tracking-widest text-muted-foreground bg-stone-100 px-2 py-0.5 rounded">
+                <span className="inline-block mt-1 text-[9px] uppercase tracking-widest text-muted-foreground bg-stone-100 px-2 py-0.5 rounded">
                   Hidden
                 </span>
               )}
@@ -255,7 +255,7 @@ function SoldLightbox({
                 {work.ledger_id && (
                   <Link
                     href={`/provenance/${work.ledger_id}`}
-                    className="text-xs font-mono text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors block"
+                    className="text-xs text-muted-foreground underline underline-offset-2 hover:text-foreground transition-colors block"
                   >
                     {work.ledger_id}
                   </Link>
@@ -414,7 +414,7 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
           flex container, shown purely via the :has() selector on the right,
           so opening/closing it can never reflow this row. */}
       <details name="work-panel" className="js-sold group/sold">
-        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 border border-border bg-card px-3 py-[7px] font-mono text-xs font-normal tracking-normal text-muted-foreground transition-colors hover:border-foreground [&::-webkit-details-marker]:hidden group-open/sold:border-foreground group-open/sold:bg-foreground group-open/sold:text-white">
+        <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 border border-border bg-card px-3 py-[7px] text-xs font-normal tracking-normal text-muted-foreground transition-colors hover:border-foreground [&::-webkit-details-marker]:hidden group-open/sold:border-foreground group-open/sold:bg-foreground group-open/sold:text-white">
           <span>Sold</span>
           <span className="text-muted-foreground group-open/sold:text-white/70">
             · {visibleWorks.length}

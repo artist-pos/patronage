@@ -35,7 +35,7 @@ export function FolioManage({ seriesId, title, slug, username, coverUrl, panelCo
         <Link href="/studio/works?tab=series" className="text-sm text-muted-foreground hover:text-foreground">
           ← Series
         </Link>
-        <h2 className="text-xl font-semibold">{title}</h2>
+        <h2 className="text-[20px] font-normal leading-[26px]">{title}</h2>
         <p className="text-sm text-muted-foreground">
           A school folio with {panelCount} panel{panelCount === 1 ? "" : "s"}.
         </p>

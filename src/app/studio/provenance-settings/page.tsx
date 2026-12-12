@@ -41,7 +41,7 @@ export default async function ProvenanceSettingsPage() {
   return (
     <div className="space-y-6">
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold">Certificate settings</h2>
+          <h2 className="text-[20px] font-normal leading-[26px]">Certificate settings</h2>
           <p className="text-sm text-muted-foreground">
             Customise how your certificates look. These settings apply to all future certificates.
           </p>

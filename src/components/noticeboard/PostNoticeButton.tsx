@@ -104,7 +104,7 @@ export function PostNoticeButton({ regions, defaultRegionId, isLoggedIn, label =
               rows={3}
               className="w-full resize-none border border-border bg-card px-3 py-2.5 text-[15px] leading-[1.55] outline-none transition-colors focus:border-foreground"
             />
-            <div className="mt-1.5 flex justify-between font-mono text-[11px] text-[color:var(--fg-subtle)]">
+            <div className="mt-1.5 flex justify-between text-[11px] text-[color:var(--fg-subtle)]">
               <span>One or two lines</span>
               <span>{body.length}/{NOTICE_MAX}</span>
             </div>

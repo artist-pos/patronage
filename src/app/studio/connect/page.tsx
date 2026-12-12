@@ -36,20 +36,20 @@ export default async function ConnectPage({
   return (
     <div className="max-w-lg space-y-8">
         {justCompleted && (
-          <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-4 text-sm text-emerald-800" role="status">
+          <div className="border border-emerald-200 bg-emerald-50 p-4 text-sm text-emerald-800" role="status">
             Stripe setup complete — your bank connection has been updated.
           </div>
         )}
 
         <div className="space-y-1">
-          <h2 className="text-xl font-semibold tracking-tight">Connect your bank</h2>
+          <h2 className="text-[20px] font-normal leading-[26px] tracking-tight">Connect your bank</h2>
           <p className="text-sm text-muted-foreground">
             Link your bank account via Stripe to receive payouts automatically — sales, support, and royalties all deposit directly.
           </p>
         </div>
 
         {status === "enabled" ? (
-          <div className="border border-emerald-200 bg-emerald-50 rounded-lg p-5 space-y-2">
+          <div className="border border-emerald-200 bg-emerald-50 p-5 space-y-2">
             <p className="text-sm font-medium text-emerald-800">Bank account connected</p>
             <p className="text-sm text-emerald-700">
               Your Stripe account is active. Payouts deposit automatically after each transaction.
@@ -60,9 +60,9 @@ export default async function ConnectPage({
         )}
 
         {/* Fee structure */}
-        <div className="border border-border rounded-lg overflow-hidden">
+        <div className="border border-border overflow-hidden">
           <div className="px-4 py-3 bg-stone-50 border-b border-border">
-            <p className="text-xs font-semibold uppercase tracking-widest text-stone-500">How splits work</p>
+            <p className="text-xs font-medium uppercase tracking-widest text-stone-500">How splits work</p>
           </div>
           <div className="divide-y divide-border">
             <div className="px-4 py-3 grid grid-cols-[1fr_auto_auto] gap-4 text-sm">

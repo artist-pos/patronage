@@ -1,10 +1,12 @@
-import Link from "next/link";
+import { SuccessLayout } from "@/components/commerce/SuccessLayout";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/commerce-fee";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
   title: "Support confirmed",
+  // Post-checkout receipt, one per ?session_id=.
+  robots: { index: false, follow: false },
 };
 
 interface Props {
@@ -21,6 +23,8 @@ export default async function SupportSuccessPage({ searchParams }: Props) {
     isRecurring: boolean;
     pricePaidLabel: string;
     paid: boolean;
+    avatarUrl: string | null;
+    bannerUrl: string | null;
   } | null = null;
 
   if (sessionId) {
@@ -34,7 +38,7 @@ export default async function SupportSuccessPage({ searchParams }: Props) {
     if (sub) {
       const { data: artist } = await admin
         .from("profiles")
-        .select("full_name, username")
+        .select("full_name, username, avatar_url, featured_image_url")
         .eq("id", sub.recipient_id)
         .maybeSingle();
       summary = {
@@ -43,54 +47,46 @@ export default async function SupportSuccessPage({ searchParams }: Props) {
         isRecurring: sub.tier_type === "recurring",
         pricePaidLabel: formatCents(sub.buyer_paid_total_cents, sub.currency),
         paid: sub.status === "active" || sub.status === "one_off_paid",
+        avatarUrl: artist?.avatar_url ?? null,
+        bannerUrl: artist?.featured_image_url ?? null,
       };
     }
   }
 
+  const S = summary;
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-16">
-      <div className="max-w-xl space-y-6">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-widest text-emerald-700">Thank you</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {summary
-              ? summary.isRecurring
-                ? `You're now supporting ${summary.artistName}`
-                : `Thanks for supporting ${summary.artistName}`
-              : "Thanks for your support"}
-          </h1>
-          {summary && (
-            <p className="text-sm text-muted-foreground">
-              {summary.pricePaidLabel}
-              {summary.isRecurring && " / month"}
-            </p>
+    <SuccessLayout
+      status={S?.paid === false ? "Payment received" : "Thank you"}
+      confirming={S?.paid === false}
+      title={
+        S
+          ? S.isRecurring
+            ? `You’re now supporting ${S.artistName}`
+            : `Thanks for supporting ${S.artistName}`
+          : "Thanks for your support"
+      }
+      byline={S ? `${S.pricePaidLabel}${S.isRecurring ? " / month" : ""}` : null}
+      waitText="We’re still confirming your payment with Stripe. Refresh in a moment to see the live status."
+      imageUrl={S?.bannerUrl}
+      actions={[
+        ...(S?.artistUsername ? [{ href: `/${S.artistUsername}`, label: `Back to ${S.artistName}’s profile` }] : []),
+        { href: "/dashboard?tab=subscriptions", label: S?.isRecurring ? "Manage your subscriptions" : "View your support history" },
+      ]}
+    >
+      {S && (
+        <div className="mt-6 flex items-center gap-3.5 border border-[#E7E5E4] bg-white px-4 py-3.5">
+          {S.avatarUrl ? (
+            // eslint-disable-next-line @next/next/no-img-element
+            <img src={S.avatarUrl} alt="" className="block h-14 w-14 object-cover" />
+          ) : (
+            <span className="flex h-14 w-14 items-center justify-center bg-[#F0EEEA] text-xl">{S.artistName.charAt(0).toUpperCase()}</span>
           )}
-        </div>
-
-        {summary?.paid === false && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            We&rsquo;re still confirming your payment with Stripe. Refresh in a
-            moment to see the live status.
+          <div>
+            <div>{S.artistName}</div>
+            <div className="text-[13px] text-[#57534E]">{S.isRecurring ? `${S.pricePaidLabel} a month` : `${S.pricePaidLabel} · once`}</div>
           </div>
-        )}
-
-        <div className="flex flex-wrap gap-3">
-          {summary?.artistUsername && (
-            <Link
-              href={`/${summary.artistUsername}`}
-              className="text-sm bg-foreground text-background rounded-lg px-4 py-2 hover:opacity-90 transition-opacity"
-            >
-              Back to {summary.artistName}&rsquo;s profile
-            </Link>
-          )}
-          <Link
-            href="/dashboard?tab=subscriptions"
-            className="text-sm border border-stone-200 rounded-lg px-4 py-2 hover:bg-stone-50 transition-colors"
-          >
-            {summary?.isRecurring ? "Manage your subscriptions" : "View your support history"}
-          </Link>
         </div>
-      </div>
-    </div>
+      )}
+    </SuccessLayout>
   );
 }

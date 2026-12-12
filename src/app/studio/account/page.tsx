@@ -18,30 +18,30 @@ export default async function StudioAccountPage() {
   if (!fullProfile) redirect("/auth/login");
 
   return (
-    <div className="space-y-12 max-w-2xl">
-      <section className="space-y-4">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold">Email Preferences</h2>
-          <p className="text-xs text-muted-foreground">
-            You are subscribed to the weekly email by default. Toggle off to unsubscribe.
-          </p>
+    <div className="max-w-[720px]">
+      <div className="mb-[22px]">
+        <p className="text-[13px] text-[color:var(--ink3)]">You</p>
+        <h2 className="mt-0.5 text-[28px] font-normal leading-[34px] tracking-[-0.01em]">Account</h2>
+      </div>
+
+      <section>
+        <h3 className="mb-1 text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]">Email</h3>
+        <div className="border-b border-border">
+          <DigestToggle
+            initial={fullProfile.weekly_digest ?? true}
+            autoSync={fullProfile.weekly_digest === null}
+          />
+          <ReminderToggle initial={fullProfile.deadline_reminders ?? true} />
+          <OrgAlertsToggle initial={fullProfile.opportunity_alerts ?? true} />
+          <ProfileViewsToggle initial={fullProfile.profile_view_emails ?? true} />
         </div>
-        <DigestToggle
-          initial={fullProfile.weekly_digest ?? true}
-          autoSync={fullProfile.weekly_digest === null}
-        />
-        <ReminderToggle initial={fullProfile.deadline_reminders ?? true} />
-        <OrgAlertsToggle initial={fullProfile.opportunity_alerts ?? true} />
-        <ProfileViewsToggle initial={fullProfile.profile_view_emails ?? true} />
       </section>
 
-      <section className="space-y-4 border-t border-black pt-10">
-        <div className="space-y-1">
-          <h2 className="text-base font-semibold text-destructive">Danger Zone</h2>
-          <p className="text-xs text-muted-foreground">
-            Closing your account is permanent. Your profile, portfolio images, and all data will be deleted immediately and cannot be recovered.
-          </p>
-        </div>
+      <section className="mt-12 border-t border-foreground pt-7">
+        <h3 className="mb-3.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[#B42318]">Close account</h3>
+        <p className="mb-4 max-w-[560px] text-[14px] leading-5 text-[color:var(--ink3)]">
+          Closing is permanent. Your profile, portfolio images and all your data are deleted straight away and can&rsquo;t be recovered.
+        </p>
         <TerminateAccountButton />
       </section>
     </div>

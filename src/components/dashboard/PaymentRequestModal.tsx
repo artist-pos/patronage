@@ -100,7 +100,7 @@ export function PaymentRequestModal({
               value={bankAccount}
               onChange={(e) => setBankAccount(e.target.value)}
               placeholder="00-0000-0000000-00"
-              className="w-full text-sm border border-black/30 px-3 py-2 focus:outline-none focus:border-black font-mono"
+              className="w-full text-sm border border-black/30 px-3 py-2 focus:outline-none focus:border-black"
             />
           </Field>
 

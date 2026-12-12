@@ -327,7 +327,7 @@ export function OpportunityShell({ opp, apps, followups, collaborators, isOwner,
           ? { text: "Applications closed", tone: "bg-stone-100 text-stone-700 border-stone-300" }
           : { text: daysLeft !== null ? `Open · ${daysLeft} ${daysLeft === 1 ? "day" : "days"} left` : "Open", tone: daysLeft !== null && daysLeft < 7 ? "bg-red-50 text-red-700 border-red-300" : "bg-emerald-50 text-emerald-800 border-emerald-300" };
 
-  const headerBtn = "inline-flex items-center gap-2 border border-black/40 px-4 py-2 font-mono text-sm font-medium hover:border-black transition-colors";
+  const headerBtn = "inline-flex items-center gap-2 border border-black/40 px-4 py-2 text-sm font-medium hover:border-black transition-colors";
 
   return (
     <div className="ams-comfort">
@@ -364,9 +364,9 @@ export function OpportunityShell({ opp, apps, followups, collaborators, isOwner,
           {/* Title */}
           <div className="pb-3 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <span className={`font-mono text-sm font-medium border px-3 py-1 ${statusPill.tone}`}>{statusPill.text}</span>
-              {opp.type && <span className="font-mono text-sm border border-black/20 px-3 py-1 text-stone-600">{opp.type}</span>}
-              {opp.country && <span className="font-mono text-sm border border-black/20 px-3 py-1 text-stone-600">{opp.country}{opp.city ? `, ${opp.city}` : ""}</span>}
+              <span className={`text-sm font-medium border px-3 py-1 ${statusPill.tone}`}>{statusPill.text}</span>
+              {opp.type && <span className="text-sm border border-black/20 px-3 py-1 text-stone-600">{opp.type}</span>}
+              {opp.country && <span className="text-sm border border-black/20 px-3 py-1 text-stone-600">{opp.country}{opp.city ? `, ${opp.city}` : ""}</span>}
             </div>
             <div>
               <h1 className="text-2xl font-semibold tracking-tight">{opp.title}</h1>
@@ -713,7 +713,7 @@ function SetupTab({ opp, opportunityId, isOwner }: { opp: OpportunityShape & Opp
           <div className="border border-black/10 divide-y divide-black/5">
             {questions.map((q: { id: string; label: string; type: string; required?: boolean }, i: number) => (
               <div key={q.id} className="flex items-center gap-4 px-4 py-3">
-                <span className="text-sm font-mono text-stone-400 w-6 shrink-0">{String(i + 1).padStart(2, "0")}</span>
+                <span className="text-sm text-stone-400 w-6 shrink-0">{String(i + 1).padStart(2, "0")}</span>
                 <p className="flex-1 text-sm font-medium">{q.label}</p>
                 <span className="text-sm text-stone-500 shrink-0 hidden sm:block">{q.type?.replace("_", " ")}</span>
                 <span className={`text-sm font-medium shrink-0 ${q.required !== false ? "text-red-500" : "text-stone-500"}`}>

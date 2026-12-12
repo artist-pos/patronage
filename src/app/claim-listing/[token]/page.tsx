@@ -1,5 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
+import { CLAIM_LAB, CLAIM_PRIMARY, CLAIM_SECONDARY, ClaimNotice, ClaimQuestions, ClaimShell } from "@/components/claim/ClaimLayout";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { claimListing } from "./actions";
@@ -58,30 +59,19 @@ export default async function ClaimListingPage({ params }: Props) {
 
   if (isExpired) {
     return (
-      <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-        <p className="text-sm font-semibold">Link expired</p>
-        <p className="text-sm text-muted-foreground">
-          This claim link expired after 14 days. Please contact{" "}
-          <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">
-            hello@patronage.nz
-          </a>{" "}
-          to request a new one.
-        </p>
-      </div>
+      <ClaimNotice label="Link expired">
+        This claim link expired after 14 days. Please contact{" "}
+        <a href="mailto:hello@patronage.nz" className="border-b border-[color:var(--fg-subtle)] text-foreground">hello@patronage.nz</a>{" "}
+        to request a new one.
+      </ClaimNotice>
     );
   }
 
   if (opp.profile_id) {
     return (
-      <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-        <p className="text-sm font-semibold">Already claimed</p>
-        <p className="text-sm text-muted-foreground">
-          This listing has already been claimed by an organisation.
-        </p>
-        <Link href="/auth/login" className="text-sm underline underline-offset-2">
-          Sign in
-        </Link>
-      </div>
+      <ClaimNotice label="Already claimed" link={{ href: "/auth/login", label: "Sign in" }}>
+        This listing has already been claimed by an organisation.
+      </ClaimNotice>
     );
   }
 
@@ -105,28 +95,18 @@ export default async function ClaimListingPage({ params }: Props) {
 
     if (!isAdminPreview && profile?.role !== "partner") {
       return (
-        <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-          <p className="text-sm font-semibold">Wrong account type</p>
-          <p className="text-sm text-muted-foreground">
-            This link is for partner organisations. Please contact{" "}
-            <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">
-              hello@patronage.nz
-            </a>{" "}
-            if you need help.
-          </p>
-        </div>
+        <ClaimNotice label="Wrong account type">
+          This link is for partner organisations. Please contact{" "}
+          <a href="mailto:hello@patronage.nz" className="border-b border-[color:var(--fg-subtle)] text-foreground">hello@patronage.nz</a>{" "}
+          if you need help.
+        </ClaimNotice>
       );
     }
 
     if (!isAdminPreview) {
       const result = await claimListing(token, user.id);
       if ("error" in result) {
-        return (
-          <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-            <p className="text-sm font-semibold">Something went wrong</p>
-            <p className="text-sm text-muted-foreground">{result.error}</p>
-          </div>
-        );
+        return <ClaimNotice label="Something went wrong">{result.error}</ClaimNotice>;
       }
 
       redirect(`/partner/opportunities/${result.id}/edit`);
@@ -157,186 +137,92 @@ export default async function ClaimListingPage({ params }: Props) {
   const rawLocation = opp.city ? `${opp.city}, ${opp.country}` : opp.country;
   const location = rawLocation === "Global" ? "Open to all countries" : rawLocation;
 
-  const hasStats = !!(fundingLabel || deadline || opensAt || opp.entry_fee != null || opp.artist_payment_type || opp.travel_support != null);
   const bodyText = opp.caption ?? opp.description ?? opp.full_description ?? null;
   const hasExpandedDesc = opp.full_description && opp.full_description !== bodyText;
 
-  const bannerHeading = `${opp.organiser || "Your organisation"}, this is your listing on Patronage. Claim it to edit details and track engagement.`;
+
+  const discs = opp.sub_categories ?? [];
+  const entryFee =
+    opp.entry_fee == null
+      ? null
+      : opp.entry_fee === 0
+        ? "Free"
+        : opp.entry_fee_currency && opp.entry_fee_local != null
+          ? `NZD ~${Math.round(opp.entry_fee)} (${opp.entry_fee_currency} ${opp.entry_fee_local})`
+          : `NZD ${opp.entry_fee}`;
+  const rows: [string, string | null][] = [
+    ["Deadline", deadline],
+    ["Opens", opensAt],
+    ["Location", location],
+    ["Funding", fundingLabel],
+    ["Entry fee", entryFee],
+    ["Artist payment", opp.artist_payment_type ?? null],
+    ["Travel support", opp.travel_support == null ? null : `${opp.travel_support ? "Yes" : "No"}${opp.travel_support && opp.travel_support_details ? `, ${opp.travel_support_details}` : ""}`],
+    ["Disciplines", discs.length ? (discs.length > 6 ? `${discs.slice(0, 6).join(", ")} and ${discs.length - 6} more` : discs.join(", ")) : null],
+  ];
 
   return (
-    <div className="max-w-2xl mx-auto px-6 py-10 space-y-8">
+    <>
       {isAdminPreview ? (
-        <p className="border border-amber-300 bg-amber-50 text-amber-800 text-xs px-4 py-2.5">
-          Admin preview — this visit isn&rsquo;t counted as an open and nothing has been claimed.
-          This is what the organisation sees.
+        <p className="mx-auto mt-6 max-w-[1240px] border-l-2 border-[#a45a06] bg-[#FBF4EA] px-3.5 py-2.5 text-xs text-[color:var(--ink2)] sm:mx-6 lg:mx-auto">
+          Admin preview. This visit isn&rsquo;t counted as an open and nothing has been claimed. This is what the organisation sees.
         </p>
       ) : (
         <TrackClaimOpen token={token} />
       )}
-
-      {/* ── Claim banner ──────────────────────────────────────────────── */}
-      <div className="bg-black text-white px-6 py-6 space-y-4">
-        <p className="text-base font-semibold leading-snug">{bannerHeading}</p>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Link
-            href={signupHref}
-            className="inline-block bg-white text-black text-sm font-semibold px-5 py-2.5 text-center hover:bg-stone-100 transition-colors"
-          >
-            Claim listing
-          </Link>
-          <Link
-            href={signinHref}
-            className="inline-block border border-white/40 text-white text-sm px-5 py-2.5 text-center hover:border-white transition-colors"
-          >
-            Sign in
-          </Link>
-        </div>
-      </div>
-
-      {/* ── Featured image ────────────────────────────────────────────── */}
-      {opp.featured_image_url && (
-        <div className="border border-black overflow-hidden bg-white">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={opp.featured_image_url}
-            alt={opp.title}
-            className="w-full max-h-64 object-contain"
-          />
-        </div>
-      )}
-
-      {/* ── Type / country / sub-category badges ─────────────────────── */}
-      <div className="flex flex-wrap gap-1.5">
-        <span className="text-xs border border-black px-1.5 py-0.5 leading-none">{opp.type}</span>
-        <span className="text-xs border border-black px-1.5 py-0.5 leading-none">{opp.country}</span>
-        {opp.grant_type && (
-          <span className="text-xs border border-black px-1.5 py-0.5 leading-none">{opp.grant_type}</span>
-        )}
-        {opp.recipients_count != null && (
-          <span className="text-xs border border-black px-1.5 py-0.5 leading-none">
-            {opp.recipients_count} recipient{opp.recipients_count !== 1 ? "s" : ""}
-          </span>
-        )}
-        {(opp.sub_categories ?? []).map((cat: string) => (
-          <span
-            key={cat}
-            className="text-xs border border-black/40 text-muted-foreground px-1.5 py-0.5 leading-none"
-          >
-            {cat}
-          </span>
-        ))}
-      </div>
-
-      {/* ── Title + organiser ─────────────────────────────────────────── */}
-      <div className="space-y-1">
-        <h1 className="text-2xl font-bold tracking-tight">{opp.title}</h1>
-        {opp.organiser && (
-          <p className="text-sm text-muted-foreground font-mono">{opp.organiser}</p>
-        )}
-      </div>
-
-      {/* ── Vital stats grid ─────────────────────────────────────────── */}
-      {hasStats && (
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 border border-black p-5">
-          {fundingLabel && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Funding</p>
-              <p className="font-mono font-bold text-sm">{fundingLabel}</p>
-            </div>
-          )}
-          {opensAt && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Opens</p>
-              <p className="font-mono text-sm">{opensAt}</p>
-            </div>
-          )}
-          {deadline && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Deadline</p>
-              <p className="font-mono text-sm">{deadline}</p>
-            </div>
-          )}
-          {location && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Location</p>
-              <p className="font-mono text-sm">{location}</p>
-            </div>
-          )}
-          {opp.entry_fee != null && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Entry Fee</p>
-              <p className="font-mono text-sm">
-                {opp.entry_fee === 0
-                  ? "Free"
-                  : opp.entry_fee_currency && opp.entry_fee_local != null
-                    ? `NZD ~${Math.round(opp.entry_fee)} (${opp.entry_fee_currency} ${opp.entry_fee_local})`
-                    : `NZD ${opp.entry_fee}`}
-              </p>
-            </div>
-          )}
-          {opp.artist_payment_type && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Artist Payment</p>
-              <p className="font-mono text-sm">{opp.artist_payment_type}</p>
-            </div>
-          )}
-          {opp.travel_support != null && (
-            <div>
-              <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Travel Support</p>
-              <p className="font-mono text-sm">
-                {opp.travel_support ? "Yes" : "No"}
-                {opp.travel_support && opp.travel_support_details ? ` — ${opp.travel_support_details}` : ""}
-              </p>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ── Description ──────────────────────────────────────────────── */}
-      {bodyText && (
-        <div className="space-y-3">
-          <h2 className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">About</h2>
-          <StructuredDescription text={bodyText} />
-          {hasExpandedDesc && (
-            <details className="group">
-              <summary className="text-xs text-muted-foreground cursor-pointer hover:text-foreground transition-colors select-none list-none flex items-center gap-1">
-                <span className="group-open:hidden">Read more ↓</span>
-                <span className="hidden group-open:inline">Read less ↑</span>
-              </summary>
-              <div className="mt-3">
-                <StructuredDescription text={opp.full_description!} />
+      <ClaimShell
+        eyebrow="Claim your listing"
+        title={`${opp.organiser || "Your organisation"}, this is your listing on Patronage`}
+        intro={<p>Claim it to edit details, update the deadline, and see engagement data. The listing stays live either way.</p>}
+        aside={
+          <div className="border border-[#E7E5E4] bg-white">
+            {opp.featured_image_url && (
+              <div className="flex h-[180px] items-center justify-center border-b border-[#E7E5E4] bg-[#F5F5F4]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={opp.featured_image_url} alt={opp.title} className="block max-h-[150px] max-w-[80%] object-contain" />
               </div>
-            </details>
-          )}
+            )}
+            <div className="p-5">
+              <div className={CLAIM_LAB}>The listing</div>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {[opp.type, opp.country, opp.grant_type, opp.recipients_count != null ? `${opp.recipients_count} recipient${opp.recipients_count !== 1 ? "s" : ""}` : null]
+                  .filter(Boolean)
+                  .map((t) => (
+                    <span key={t as string} className="inline-flex h-[30px] items-center border border-[#D6D3D1] bg-white px-2.5 text-[13px]">{t}</span>
+                  ))}
+              </div>
+              <div className="mt-3 text-[22px] leading-7">{opp.title}</div>
+              {opp.organiser && <div className="text-[13px] text-[color:var(--ink3)]">{opp.organiser}</div>}
+              <dl className="mt-4 grid grid-cols-[120px_1fr] border-t border-foreground">
+                {rows.filter(([, v]) => v).map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="border-b border-[#E7E5E4] py-2.5 text-[11px] uppercase tracking-[0.08em] text-[color:var(--ink3)]">{k}</dt>
+                    <dd className="border-b border-[#E7E5E4] py-2.5 text-sm">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              {bodyText && (
+                <details className="group mt-4">
+                  <summary className="flex cursor-pointer list-none items-center gap-1 text-[13px] text-[color:var(--ink3)] hover:text-foreground">
+                    <span className="group-open:hidden">Read the description ↓</span>
+                    <span className="hidden group-open:inline">Hide the description ↑</span>
+                  </summary>
+                  <div className="mt-3 space-y-3">
+                    <StructuredDescription text={bodyText} />
+                    {hasExpandedDesc && <StructuredDescription text={opp.full_description!} />}
+                  </div>
+                </details>
+              )}
+            </div>
+          </div>
+        }
+      >
+        <div className="mt-[26px] flex flex-wrap gap-2">
+          <Link href={signupHref} className={CLAIM_PRIMARY}>Claim listing</Link>
+          <Link href={signinHref} className={CLAIM_SECONDARY}>Sign in</Link>
         </div>
-      )}
-
-      {/* ── Bottom CTA (repeat) ───────────────────────────────────────── */}
-      <div className="border-t border-border pt-8 space-y-3">
-        <p className="text-sm text-muted-foreground">
-          Claim this listing to edit details, update the deadline, and see engagement data. The listing stays live either way.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-2">
-          <Link
-            href={signupHref}
-            className="inline-block bg-black text-white text-sm font-semibold px-5 py-2.5 text-center hover:bg-black/80 transition-colors"
-          >
-            Claim listing
-          </Link>
-          <Link
-            href={signinHref}
-            className="inline-block border border-black text-sm px-5 py-2.5 text-center hover:bg-muted transition-colors"
-          >
-            Sign in
-          </Link>
-        </div>
-        <p className="text-xs text-muted-foreground">
-          Questions?{" "}
-          <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">
-            hello@patronage.nz
-          </a>
-        </p>
-      </div>
-    </div>
+        <ClaimQuestions />
+      </ClaimShell>
+    </>
   );
 }

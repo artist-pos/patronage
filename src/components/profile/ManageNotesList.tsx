@@ -79,7 +79,7 @@ export function ManageNotesList({ initialNotes }: { initialNotes: NoteIWrote[] }
                   <span className="text-muted-foreground"> · {note.update_caption.slice(0, 60)}{note.update_caption.length > 60 ? "…" : ""}</span>
                 )}
               </p>
-              <p className="text-xs text-muted-foreground font-mono">
+              <p className="text-xs text-muted-foreground">
                 {formatDate(note.created_at)}
               </p>
             </div>

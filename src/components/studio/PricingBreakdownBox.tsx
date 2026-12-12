@@ -36,7 +36,7 @@ export function PricingBreakdownBox({
       </div>
       <div className="border-t border-border pt-2 flex justify-between">
         <span className="text-xs font-medium">Buyer pays</span>
-        <span className="text-xs font-semibold">{currency} {fmtN(breakdown.buyerPays)}</span>
+        <span className="text-xs font-medium">{currency} {fmtN(breakdown.buyerPays)}</span>
       </div>
     </div>
   );

@@ -559,7 +559,7 @@ export function CampaignConfigPanel({
         <div className="space-y-3 min-w-0 flex-1">
           <div>
             <p className="text-xs font-medium text-muted-foreground uppercase tracking-widest mb-1">Storefront URL</p>
-            <p className="text-xs font-mono break-all">{landingUrl}</p>
+            <p className="text-xs break-all">{landingUrl}</p>
           </div>
           <a
             href={landingUrl}
@@ -1144,7 +1144,7 @@ export function CampaignConfigPanel({
               Upload print-ready files for your partner. Max 10 MB per file.
               For larger files, email directly to{" "}
               <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">hello@patronage.nz</a>{" "}
-              with your campaign ref: <span className="font-mono">{campaign.slug}</span>
+              with your campaign ref: <span className="">{campaign.slug}</span>
             </p>
           </div>
 

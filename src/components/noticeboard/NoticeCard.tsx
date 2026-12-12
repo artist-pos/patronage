@@ -28,19 +28,19 @@ export function NoticeCard({ notice, compact = false, currentUserId }: Props) {
       {!compact && (
         <p className="mt-auto text-[13px] font-medium">
           {mine ? "You" : notice.author_name}
-          <span className="ml-1.5 font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">
+          <span className="ml-1.5 text-[11px] font-normal text-[color:var(--fg-muted)]">
             {[notice.author_role_label, notice.region_name].filter(Boolean).join(", ")}
           </span>
         </p>
       )}
-      <div className={`flex justify-between gap-2 font-mono text-[11px] text-[color:var(--fg-subtle)] ${compact ? "" : "mt-2 border-t border-border pt-2.5"}`}>
+      <div className={`flex justify-between gap-2 text-[11px] text-[color:var(--fg-subtle)] ${compact ? "" : "mt-2 border-t border-border pt-2.5"}`}>
         <span className={compact ? "min-w-0 truncate text-[color:var(--fg-muted)]" : ""}>
           {compact ? (mine ? "You" : notice.author_name) : shortAgo(notice.created_at)}
         </span>
         <span className="shrink-0">{daysLeft(notice.expires_at)}</span>
       </div>
       {notice.last_reply_at && (
-        <span className="mt-1.5 flex items-center gap-1.5 font-mono text-[11px] text-[color:var(--fg-muted)]">
+        <span className="mt-1.5 flex items-center gap-1.5 text-[11px] text-[color:var(--fg-muted)]">
           <MessageSquare className="h-3 w-3" aria-hidden />
           Last reply {shortAgo(notice.last_reply_at)}
         </span>

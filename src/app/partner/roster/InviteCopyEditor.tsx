@@ -96,7 +96,7 @@ export function InviteCopyEditor({ initial, defaults }: Props) {
               : "You have written your own wording."}
           </span>
         </span>
-        <span className="shrink-0 font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">
+        <span className="shrink-0 text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">
           {open ? "Close" : "Edit"}
         </span>
       </button>
@@ -190,7 +190,7 @@ export function InviteCopyEditor({ initial, defaults }: Props) {
 
           {preview && (
             <div className="space-y-2 border-t border-border pt-4">
-              <p className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+              <p className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
                 Subject
               </p>
               <p className="text-[14px]">{preview.subject}</p>

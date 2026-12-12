@@ -47,7 +47,7 @@ export default async function NoticePage({ params }: Props) {
   return (
     <div className="min-h-screen bg-feed-bg">
       <div className="mx-auto max-w-[720px] px-4 py-6 sm:px-6 sm:py-10">
-        <Link href="/noticeboard" className="font-mono text-xs text-[color:var(--fg-muted)] hover:text-foreground">← Noticeboard</Link>
+        <Link href="/noticeboard" className="text-xs text-[color:var(--fg-muted)] hover:text-foreground">← Noticeboard</Link>
 
         <article className="mt-4 bg-card p-5 sm:p-8">
           <span className="tag">{NOTICE_KIND_LABEL[notice.kind]}</span>
@@ -58,11 +58,11 @@ export default async function NoticePage({ params }: Props) {
             ) : (
               <Link href={`/${notice.author_username}`} className="hover:underline underline-offset-2">{notice.author_name}</Link>
             )}
-            <span className="ml-2 font-mono text-[11px] font-normal text-[color:var(--fg-muted)]">
+            <span className="ml-2 text-[11px] font-normal text-[color:var(--fg-muted)]">
               {[notice.author_role_label, notice.region_name].filter(Boolean).join(", ")}
             </span>
           </p>
-          <p className="mt-1.5 font-mono text-[11px] text-[color:var(--fg-subtle)]">
+          <p className="mt-1.5 text-[11px] text-[color:var(--fg-subtle)]">
             Posted {shortAgo(notice.created_at)} ·{" "}
             {notice.sorted_at ? "Sorted" : closed ? "Closed" : `${daysLeft(notice.expires_at)}, until ${runsUntil}`}
           </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Bookmark } from "lucide-react";
+import { PinIcon } from "@/components/ui/PinIcon";
 import { toggleSaveOpportunity } from "@/app/dashboard/actions";
 import { UnauthSaveModal } from "./UnauthSaveModal";
 import { trackEvent } from "@/lib/analytics";
@@ -64,7 +64,7 @@ export function SaveButton({ opportunityId, initialSaved, saveCount = 0, showCou
           aria-pressed={saved}
           className={`${className ?? ""} disabled:opacity-50`}
         >
-          <Bookmark className="h-4 w-4" fill={saved ? "currentColor" : "none"} aria-hidden />
+          <PinIcon className="h-4 w-4" filled={saved} />
           <span className="max-sm:sr-only">{saved ? "Saved" : "Save"}</span>
         </button>
       </>
@@ -78,16 +78,15 @@ export function SaveButton({ opportunityId, initialSaved, saveCount = 0, showCou
         onClick={handleToggle}
         disabled={pending}
         title={saved ? "Remove from saved" : "Save opportunity"}
+        aria-label={saved ? "Remove from saved" : "Save"}
+        aria-pressed={saved}
         className={`flex items-center gap-1 p-2 min-h-[44px] min-w-[44px] justify-center text-sm transition-colors disabled:opacity-50 ${
           saved
             ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
+            : "text-ink3 hover:text-foreground"
         }`}
       >
-        <Bookmark
-          className="w-4 h-4"
-          fill={saved ? "currentColor" : "none"}
-        />
+        <PinIcon className="h-4 w-4" filled={saved} />
         {showCount && count > 0 && (
           <span className="tabular-nums">{count}</span>
         )}

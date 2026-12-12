@@ -38,91 +38,34 @@ export function ProvenanceClient({
 
   const certificateUrl = `/api/provenance/certificate?artworkId=${artworkId}`;
 
+  const SECONDARY =
+    "inline-flex h-10 items-center border border-[#D6D3D1] bg-white px-3.5 text-[14px] text-[color:var(--ink2)] transition-colors hover:border-foreground hover:text-foreground";
+
   return (
     <>
-      {/* ── Conditional CTAs ── */}
-      {isArtist ? (
-        <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400 mb-4">
-            Artist actions
-          </h2>
-          <a
-            href={`/dashboard?tab=provenance`}
-            className="flex items-center justify-between w-full px-4 py-3.5 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors text-sm font-medium"
-          >
-            <span>Transfer ownership</span>
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </a>
-          <button
-            type="button"
-            onClick={() => setShowCert(true)}
-            className="flex items-center justify-between w-full px-4 py-3.5 border border-stone-200 text-stone-700 rounded-lg hover:bg-stone-50 transition-colors text-sm"
-          >
-            <span>View certificate</span>
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </button>
-        </section>
-      ) : isCurrentOwner ? (
-        <section className="space-y-3">
-          <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400 mb-4">
-            Your collection
-          </h2>
-          <button
-            type="button"
-            onClick={() => setShowCert(true)}
-            className="flex items-center justify-between w-full px-4 py-3.5 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors text-sm font-medium"
-          >
-            <span>View certificate</span>
-            <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fillRule="evenodd" d="M3 17a1 1 0 011-1h12a1 1 0 110 2H4a1 1 0 01-1-1zm3.293-7.707a1 1 0 011.414 0L9 10.586V3a1 1 0 112 0v7.586l1.293-1.293a1 1 0 111.414 1.414l-3 3a1 1 0 01-1.414 0l-3-3a1 1 0 010-1.414z" clipRule="evenodd" />
-            </svg>
-          </button>
-          <div className="flex items-center justify-between w-full px-4 py-3.5 border border-stone-100 text-stone-400 rounded-lg text-sm cursor-not-allowed">
-            <span>Resell this work</span>
-            <span className="text-xs bg-stone-100 rounded-full px-2.5 py-0.5">Coming soon</span>
-          </div>
-        </section>
-      ) : (
-        <section className="space-y-3">
-          {artworkIsAvailable ? (
-            <>
-              <button
-                onClick={() => setShowClaim(true)}
-                className="flex items-center justify-between w-full px-4 py-3.5 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors text-sm font-medium"
-              >
-                <span>I own this work</span>
-                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </button>
-              <a
-                href={`/${artistUsername}`}
-                className="flex items-center justify-between w-full px-4 py-3.5 border border-stone-200 text-stone-700 rounded-lg hover:bg-stone-50 transition-colors text-sm"
-              >
-                <span>Interested in this work?</span>
-                <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                  <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-                </svg>
-              </a>
-            </>
-          ) : (
-            <a
-              href={`/${artistUsername}`}
-              className="flex items-center justify-between w-full px-4 py-3.5 border border-stone-200 text-stone-700 rounded-lg hover:bg-stone-50 transition-colors text-sm"
-            >
-              <span>Visit artist profile</span>
-              <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-                <path fillRule="evenodd" d="M10.293 3.293a1 1 0 011.414 0l6 6a1 1 0 010 1.414l-6 6a1 1 0 01-1.414-1.414L14.586 11H3a1 1 0 110-2h11.586l-4.293-4.293a1 1 0 010-1.414z" clipRule="evenodd" />
-              </svg>
-            </a>
-          )}
-        </section>
-      )}
-
+      {/* ── Conditional actions, as one row of board buttons ── */}
+      <div className="flex flex-wrap gap-2">
+        {isArtist ? (
+          <>
+            <a href={`/dashboard?tab=provenance`} className="btn btn-primary h-10 px-4">Transfer ownership</a>
+            <button type="button" onClick={() => setShowCert(true)} className={SECONDARY}>View certificate</button>
+          </>
+        ) : isCurrentOwner ? (
+          <>
+            <button type="button" onClick={() => setShowCert(true)} className={SECONDARY}>View certificate</button>
+            <span className="inline-flex h-10 cursor-not-allowed items-center border border-border bg-white px-3.5 text-[14px] text-[color:var(--fg-subtle)]">
+              Resell this work · coming soon
+            </span>
+          </>
+        ) : artworkIsAvailable ? (
+          <>
+            <button type="button" onClick={() => setShowClaim(true)} className={SECONDARY}>I own this work</button>
+            <a href={`/${artistUsername}`} className={SECONDARY}>Interested in this work?</a>
+          </>
+        ) : (
+          <a href={`/${artistUsername}`} className={SECONDARY}>Visit artist profile</a>
+        )}
+      </div>
       {showClaim && (
         <ClaimModal
           artworkId={artworkId}

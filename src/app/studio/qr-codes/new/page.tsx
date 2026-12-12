@@ -35,7 +35,7 @@ export default async function NewQrCodePage() {
       </div>
 
       <div className="space-y-1 mb-8">
-        <h1 className="text-xl font-semibold tracking-tight">Create a QR code</h1>
+        <h1 className="text-[20px] font-normal leading-[26px] tracking-tight">Create a QR code</h1>
         <p className="text-sm text-muted-foreground">
           Generate a QR code and storefront for your next show, fair, or pop-up.
         </p>

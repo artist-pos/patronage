@@ -45,7 +45,7 @@ export function ReadMore({ children, lines = 6, className = "" }: Props) {
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
-          className="mt-2 font-mono text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+          className="mt-2 text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
         >
           {expanded ? "Show less" : "Read more"}
         </button>

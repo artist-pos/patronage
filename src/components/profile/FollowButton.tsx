@@ -38,7 +38,7 @@ export function FollowButton({ followingId, initialIsFollowing, isAuthenticated 
       <button
         onClick={toggle}
         disabled={pending}
-        className={`inline-flex h-7 items-center border px-2.5 font-mono text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+        className={`inline-flex h-7 items-center border px-2.5 text-xs transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
           following
             ? "border-border text-[color:var(--fg-muted)] hover:border-foreground hover:text-foreground"
             : "border-foreground text-foreground hover:bg-foreground hover:text-background"

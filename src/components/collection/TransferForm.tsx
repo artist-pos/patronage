@@ -2,15 +2,18 @@
 
 import { useMemo, useState, useTransition } from "react";
 import { initiateResale } from "@/app/dashboard/collection/[id]/transfer/actions";
+import Link from "next/link";
 import { calculateResaleFees, formatCents } from "@/lib/commerce-fee";
+import { BOX, BOX_H2, BTN2, FL, FLD } from "./board-styles";
 
 interface Props {
   membershipId: string;
   workTitle: string;
   artistName: string;
+  cancelHref: string;
 }
 
-export function TransferForm({ membershipId, workTitle, artistName }: Props) {
+export function TransferForm({ membershipId, workTitle, artistName, cancelHref }: Props) {
   const [buyerEmail, setBuyerEmail] = useState("");
   const [buyerName, setBuyerName] = useState("");
   const [salePriceText, setSalePriceText] = useState("");
@@ -61,122 +64,70 @@ export function TransferForm({ membershipId, workTitle, artistName }: Props) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="max-w-[640px] space-y-6">
-      <fieldset className="space-y-4 border border-stone-200 rounded-xl p-6">
-        <legend className="text-sm font-semibold uppercase tracking-widest text-stone-500 px-2">
-          Buyer
-        </legend>
-
-        <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">Buyer email *</span>
+    <form onSubmit={handleSubmit} className="space-y-3">
+      <div className={BOX}>
+        <h2 className={BOX_H2}>Buyer</h2>
+        <label className="mb-3.5 block">
+          <span className={FL}>Buyer email</span>
           <input
             type="email"
             value={buyerEmail}
             onChange={(e) => setBuyerEmail(e.target.value)}
             required
             placeholder="buyer@example.com"
-            className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
+            className={FLD}
           />
         </label>
-
-        <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">Buyer name (optional)</span>
-          <input
-            type="text"
-            value={buyerName}
-            onChange={(e) => setBuyerName(e.target.value)}
-            className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
-          />
+        <label className="block">
+          <span className={FL}>Buyer name (optional)</span>
+          <input type="text" value={buyerName} onChange={(e) => setBuyerName(e.target.value)} className={FLD} />
         </label>
-      </fieldset>
+      </div>
 
-      <fieldset className="space-y-4 border border-stone-200 rounded-xl p-6">
-        <legend className="text-sm font-semibold uppercase tracking-widest text-stone-500 px-2">
-          Sale price
-        </legend>
-
-        <label className="block space-y-1">
-          <span className="text-xs text-muted-foreground">
-            Sticker price (what you receive) — {currency}
-          </span>
+      <div className={BOX}>
+        <h2 className={BOX_H2}>Sale price</h2>
+        <label className="block">
+          <span className={FL}>Sale price · {currency}</span>
           <input
             type="text"
             value={salePriceText}
             onChange={(e) => setSalePriceText(e.target.value.replace(/[^\d.]/g, ""))}
             placeholder="3500"
             inputMode="decimal"
-            className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
+            className={FLD}
           />
         </label>
 
         {fees && (
-          <dl className="text-sm border-t border-stone-100 pt-3 space-y-1.5">
-            <Row label="Sticker (you receive)" value={formatCents(fees.salePriceCents)} />
-            <Row
-              label="Patronage commission (10%)"
-              value={formatCents(fees.patronageCommissionCents)}
-              muted
-            />
-            <Row
-              label="Artist royalty (5%)"
-              value={formatCents(fees.artistRoyaltyCents)}
-              muted
-            />
-            <Row
-              label="Processing fee (2.9% + 30c)"
-              value={formatCents(fees.stripeFeeCents)}
-              muted
-            />
-            <Row
-              label="Buyer pays"
-              value={formatCents(fees.buyerPaidTotalCents)}
-              emphasis
-            />
-          </dl>
+          <>
+            <dl className="mt-[18px] grid grid-cols-[1fr_auto] gap-y-2 text-sm leading-5">
+              <dt>Sale price</dt><dd className="text-right">{formatCents(fees.salePriceCents)}</dd>
+              <dt className="text-[color:var(--ink3)]">Patronage commission (10%)</dt>
+              <dd className="text-right text-[color:var(--ink3)]">− {formatCents(fees.patronageCommissionCents)}</dd>
+              <dt className="text-[color:var(--ink3)]">Artist royalty (5%), held for {artistName}</dt>
+              <dd className="text-right text-[color:var(--ink3)]">− {formatCents(fees.artistRoyaltyCents)}</dd>
+              <dt className="border-t border-foreground pt-2.5 text-base">You receive</dt>
+              <dd className="border-t border-foreground pt-2.5 text-right text-base">{formatCents(fees.sellerReceivesCents)}</dd>
+            </dl>
+            <dl className="mt-[18px] grid grid-cols-[1fr_auto] gap-y-2 border-t border-[#E7E5E4] pt-3 text-sm leading-5">
+              <dt className="text-[color:var(--ink3)]">Processing fee (2.9% + 30c), added for the buyer</dt>
+              <dd className="text-right text-[color:var(--ink3)]">{formatCents(fees.stripeFeeCents)}</dd>
+              <dt>Buyer pays</dt><dd className="text-right">{formatCents(fees.buyerPaidTotalCents)}</dd>
+            </dl>
+          </>
         )}
-
-        <p className="text-xs text-muted-foreground">
-          The 5% royalty is held for {artistName}. Once they&rsquo;re reachable
-          and have payout details on file, Patronage transfers it to them.
-        </p>
-      </fieldset>
+      </div>
 
       {error && (
-        <p className="text-sm text-red-600 bg-red-50 rounded-md px-3 py-2">{error}</p>
+        <p className="border-l-2 border-[#B42318] bg-[#FDF3F2] px-3.5 py-2.5 text-sm text-[#B42318]">{error}</p>
       )}
 
-      <div className="flex items-center justify-end">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="bg-foreground text-background text-sm rounded-lg px-5 py-2.5 hover:opacity-90 transition-opacity disabled:opacity-60"
-        >
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <Link href={cancelHref} className={BTN2}>Cancel</Link>
+        <button type="submit" disabled={isPending} className="btn btn-primary disabled:opacity-60">
           {isPending ? "Creating Stripe link…" : "Continue to Stripe"}
         </button>
       </div>
     </form>
-  );
-}
-
-function Row({
-  label,
-  value,
-  muted,
-  emphasis,
-}: {
-  label: string;
-  value: string;
-  muted?: boolean;
-  emphasis?: boolean;
-}) {
-  return (
-    <div className="flex items-baseline justify-between gap-3">
-      <dt className={muted ? "text-muted-foreground" : "text-foreground"}>
-        {label}
-      </dt>
-      <dd className={emphasis ? "font-semibold" : muted ? "text-muted-foreground" : ""}>
-        {value}
-      </dd>
-    </div>
   );
 }

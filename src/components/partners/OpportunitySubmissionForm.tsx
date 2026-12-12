@@ -221,7 +221,7 @@ export function OpportunitySubmissionForm({
     <div className="space-y-10">
       {/* Card preview */}
       <div className="space-y-2">
-        <p className="font-mono text-xs uppercase tracking-widest text-muted-foreground">Card Preview</p>
+        <p className="text-xs uppercase tracking-widest text-muted-foreground">Card Preview</p>
         <div className="max-w-sm">
           <OpportunityCard opp={previewOpp} isPreview />
         </div>
@@ -279,7 +279,7 @@ export function OpportunitySubmissionForm({
 
         {/* Step indicator (pipeline only, inline step 2 mode) */}
         {formData.routingType === "pipeline" && !onConfigurePipeline && (
-          <div className="text-xs text-muted-foreground font-mono mb-6 flex items-center gap-2">
+          <div className="text-xs text-muted-foreground mb-6 flex items-center gap-2">
             <span className={step === 1 ? "text-foreground font-semibold" : ""}>Step 1: Opportunity details</span>
             <span>→</span>
             <span className={step === 2 ? "text-foreground font-semibold" : ""}>Step 2: Application setup</span>
@@ -479,7 +479,7 @@ function ListingPreviewModal({
         <div className="bg-background w-full max-w-2xl relative">
           {/* Preview banner */}
           <div className="bg-muted border-b border-black px-6 py-3 flex items-center justify-between">
-            <p className="text-xs text-muted-foreground font-mono">
+            <p className="text-xs text-muted-foreground">
               Preview: how your listing will appear when published
             </p>
             <button onClick={onClose} className="text-muted-foreground hover:text-foreground transition-colors">
@@ -528,7 +528,7 @@ function ListingPreviewModal({
             {/* Title + organiser */}
             <div className="space-y-1">
               <h1 className="text-2xl font-bold tracking-tight">{opp.title || "Opportunity Title"}</h1>
-              <p className="text-sm text-muted-foreground font-mono">{opp.organiser || "Organisation"}</p>
+              <p className="text-sm text-muted-foreground">{opp.organiser || "Organisation"}</p>
             </div>
 
             {/* Vital stats */}
@@ -536,37 +536,37 @@ function ListingPreviewModal({
               {opp.funding_range && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">{fundingLabel}</p>
-                  <p className="font-mono font-bold text-sm">{opp.funding_range}</p>
+                  <p className="font-bold text-sm">{opp.funding_range}</p>
                 </div>
               )}
               {opp.opens_at && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Opens</p>
-                  <p className="font-mono text-sm">{fmtDate(opp.opens_at)}</p>
+                  <p className="text-sm">{fmtDate(opp.opens_at)}</p>
                 </div>
               )}
               {opp.deadline && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Deadline</p>
-                  <p className="font-mono text-sm">{fmtDate(opp.deadline)}</p>
+                  <p className="text-sm">{fmtDate(opp.deadline)}</p>
                 </div>
               )}
               {location && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Location</p>
-                  <p className="font-mono text-sm">{location}</p>
+                  <p className="text-sm">{location}</p>
                 </div>
               )}
               {opp.entry_fee != null && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Entry Fee</p>
-                  <p className="font-mono text-sm">{opp.entry_fee === 0 ? "Free" : `$${opp.entry_fee}`}</p>
+                  <p className="text-sm">{opp.entry_fee === 0 ? "Free" : `$${opp.entry_fee}`}</p>
                 </div>
               )}
               {opp.travel_support && (
                 <div>
                   <p className="text-xs text-muted-foreground uppercase tracking-widest mb-1">Accommodation</p>
-                  <p className="font-mono text-sm">
+                  <p className="text-sm">
                     Included{opp.travel_support_details ? `: ${opp.travel_support_details}` : ""}
                   </p>
                 </div>

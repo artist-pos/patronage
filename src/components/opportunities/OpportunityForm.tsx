@@ -1327,9 +1327,9 @@ export function OpportunityForm({
               />
             </div>
             {value.entryFeeCurrency && value.entryFeeCurrency !== "NZD" ? (
-              <p className="text-xs text-muted-foreground font-mono mt-1">Will be converted to NZD equivalent on save.</p>
+              <p className="text-xs text-muted-foreground mt-1">Will be converted to NZD equivalent on save.</p>
             ) : (
-              <p className="text-xs text-muted-foreground font-mono mt-1">Enter 0 if there is no entry fee.</p>
+              <p className="text-xs text-muted-foreground mt-1">Enter 0 if there is no entry fee.</p>
             )}
           </Field>
         )}
@@ -1660,7 +1660,7 @@ export function OpportunityForm({
             onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
           />
           {mode === "create" && (
-            <p className="text-xs text-muted-foreground font-mono mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Revealed when visitors click &ldquo;Read more&rdquo;.
             </p>
           )}

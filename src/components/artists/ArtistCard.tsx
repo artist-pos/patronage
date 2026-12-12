@@ -26,7 +26,7 @@ export interface WorkPreview {
   title: string | null;
 }
 
-/* v2 achievement badges — mono 9px/600, tinted bg, square */
+/* Achievement badges — square, tinted */
 function SecondaryBadges({ badges }: { badges: BadgeSet }) {
   const pills = [
     badges.verified && (["Verified", "badge-verified"] as const),
@@ -48,16 +48,16 @@ function SecondaryBadges({ badges }: { badges: BadgeSet }) {
   );
 }
 
-/* v2 square bordered mono tag */
+/* Square bordered tag, 22px (R11 board) */
 const TAG_CLS =
-  "border border-border px-1.5 py-0.5 font-mono text-xs leading-relaxed text-[color:var(--fg-muted)] whitespace-nowrap";
+  "inline-flex h-[22px] items-center border border-border px-2 text-[12px] text-ink2 whitespace-nowrap";
 
 /* Green commission-availability status — the artist's status colour */
 function CommissionsDot() {
   return (
-    <span className="flex items-center gap-1 whitespace-nowrap font-mono text-xs text-[color:var(--success)]">
-      <span className="h-[5px] w-[5px] rounded-full bg-success" />
-      open for commissions
+    <span className="flex items-center gap-1.5 whitespace-nowrap text-[13px] text-brand">
+      <span className="h-1.5 w-1.5 bg-brand" />
+      Open for commissions
     </span>
   );
 }
@@ -71,7 +71,7 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
   if (view === "portrait") {
     const img = artist.primary_image_url ?? artist.avatar_url;
     return (
-      <Link href={`/${artist.username}`} className="pin flex flex-col overflow-hidden bg-card">
+      <Link href={`/${artist.username}`} className="group flex flex-col overflow-hidden border border-border bg-white transition-colors hover:border-border-mid">
         <div className="relative aspect-[4/5] overflow-hidden">
           {img ? (
             <Image
@@ -92,15 +92,15 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
           )}
         </div>
         <div className="px-3.5 pb-3.5 pt-3">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="truncate text-[15px] font-semibold leading-tight">{displayName}</span>
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="truncate text-[17px] leading-tight tracking-[-0.01em]">{displayName}</span>
             {badges?.verified && <span className="badge badge-verified">Verified</span>}
             {badges?.grantRecipient && <span className="badge badge-grant">Grant</span>}
           </div>
           {(location || artist.open_for_commissions) && (
             <div className="mt-1 flex items-center gap-2.5">
               {location && (
-                <span className="truncate font-mono text-xs text-muted-foreground">
+                <span className="truncate text-[13px] text-ink3">
                   {location}
                 </span>
               )}
@@ -110,7 +110,7 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
           {(artist.medium ?? []).length > 0 && (
             <div className="mt-2 flex flex-wrap gap-1">
               {(artist.medium ?? []).slice(0, 2).map((m) => (
-                <span key={m} className={`${TAG_CLS} lowercase`}>{m}</span>
+                <span key={m} className={`${TAG_CLS} capitalize`}>{m}</span>
               ))}
             </div>
           )}
@@ -124,7 +124,7 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
     return (
       <Link
         href={`/${artist.username}`}
-        className="group flex items-center gap-4 border-b border-border bg-card px-3 py-3 transition-colors duration-100 hover:bg-muted"
+        className="group flex items-center gap-4 border-b border-border px-0 py-3 transition-colors duration-100 hover:bg-[#F2F1EF] sm:px-1"
       >
         {/* Avatar */}
         {artist.avatar_url ? (
@@ -148,16 +148,16 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
 
         {/* Name + handle */}
         <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-semibold leading-snug">
+          <p className="truncate text-[15px] leading-snug">
             {displayName}
             {artist.is_patronage_supported && (
-              <span className="ml-2 inline-flex bg-foreground px-1.5 py-0.5 align-middle font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+              <span className="ml-2 inline-flex bg-foreground px-1.5 py-0.5 align-middle text-[10px] font-medium uppercase tracking-[0.08em] text-white">
                 With Patronage
               </span>
             )}
           </p>
           <div className="flex items-center gap-2.5">
-            <p className="truncate font-mono text-xs text-muted-foreground">@{artist.username}</p>
+            <p className="truncate text-[13px] text-ink3">@{artist.username}</p>
             {artist.open_for_commissions && <CommissionsDot />}
           </div>
           {badges && <SecondaryBadges badges={badges} />}
@@ -192,7 +192,7 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
 
         {/* Location */}
         {location && (
-          <span className="hidden shrink-0 whitespace-nowrap font-mono text-xs text-muted-foreground md:block">
+          <span className="hidden shrink-0 whitespace-nowrap text-[13px] text-ink3 md:block">
             {location}
           </span>
         )}
@@ -237,15 +237,15 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
               </div>
             )}
             <div className="flex min-w-0 flex-col gap-1 pt-1">
-              <p className="truncate text-sm font-semibold leading-snug">{displayName}</p>
+              <p className="truncate text-[15px] leading-snug">{displayName}</p>
               {artist.is_patronage_supported && (
-                <span className="inline-flex w-fit bg-foreground px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+                <span className="inline-flex w-fit bg-foreground px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-white">
                   With Patronage
                 </span>
               )}
               {badges && <SecondaryBadges badges={badges} />}
               {location && (
-                <span className="font-mono text-xs text-muted-foreground">{location}</span>
+                <span className="text-[13px] text-ink3">{location}</span>
               )}
             </div>
           </div>
@@ -322,15 +322,15 @@ export function ArtistCard({ artist, view = "gallery", compact = false, badges, 
             </div>
           )}
           <div className="flex min-w-0 flex-col gap-1 pt-1">
-            <p className="break-words text-[15px] font-semibold leading-snug">{displayName}</p>
+            <p className="break-words text-[15px] leading-snug">{displayName}</p>
             {artist.is_patronage_supported && (
-              <span className="inline-flex w-fit bg-foreground px-1.5 py-0.5 font-mono text-[9px] font-semibold uppercase tracking-[0.08em] text-white">
+              <span className="inline-flex w-fit bg-foreground px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-[0.08em] text-white">
                 With Patronage
               </span>
             )}
             {badges && <SecondaryBadges badges={badges} />}
             {location && (
-              <span className="truncate font-mono text-xs text-muted-foreground">{location}</span>
+              <span className="truncate text-[13px] text-ink3">{location}</span>
             )}
           </div>
         </div>

@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { getProfile } from "@/lib/profiles";
 import { getPublicCollection } from "@/lib/collection";
+import { isCollectionHiddenFromVisitors } from "@/lib/patron-privacy";
 import { JustifiedGrid } from "@/components/collection/JustifiedGrid";
 import { DEFAULT_EMBED_CONFIG } from "@/types/database";
 import type { PatronEmbedConfig } from "@/types/database";
@@ -44,7 +45,11 @@ export default async function EmbedCollectionPage({ params, searchParams }: Prop
   const profile = await getProfile(username);
   if (!profile) notFound();
 
-  const allEntries = await getPublicCollection(profile.id);
+  // The embed is public on third-party sites with no viewer context, so a
+  // private supporter or a private collection embeds nothing at all.
+  const allEntries = isCollectionHiddenFromVisitors(profile)
+    ? []
+    : await getPublicCollection(profile.id);
   const entries = sp.group
     ? allEntries.filter(e => e.membership.group_id === sp.group)
     : allEntries;

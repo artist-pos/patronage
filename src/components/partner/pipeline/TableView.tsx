@@ -243,7 +243,7 @@ export function TableView({ apps, stages, onOpenApp, onStatusChange, canEdit, sc
                       type="button"
                       disabled={!canEdit || pending.has(app.id)}
                       onClick={() => setOpenDropdown(openDropdown === app.id ? null : app.id)}
-                      className={`text-sm px-2.5 py-1 font-mono font-medium disabled:cursor-default ${meta.badgeColor} ${pending.has(app.id) ? "opacity-60" : ""}`}
+                      className={`text-sm px-2.5 py-1 font-medium disabled:cursor-default ${meta.badgeColor} ${pending.has(app.id) ? "opacity-60" : ""}`}
                     >
                       {meta.label}
                     </button>

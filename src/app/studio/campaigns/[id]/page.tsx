@@ -100,7 +100,7 @@ export default async function CampaignDetailPage({ params }: PageProps) {
 
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{c.title}</h1>
+        <h1 className="text-[28px] font-normal leading-[34px] tracking-[-0.01em]">{c.title}</h1>
         <div className="flex items-center gap-2 flex-wrap">
           <span className="text-xs text-muted-foreground capitalize">
             {c.campaign_type.replace(/_/g, " ")}

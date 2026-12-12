@@ -41,9 +41,9 @@ export function PaymentsSection({ profileId, initialGstRegistered = false, initi
   }
 
   return (
-    <div className="space-y-8 max-w-lg">
+    <div className="space-y-5">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold">Payments</h2>
+        <h2 className="text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]">Payments</h2>
         <p className="text-xs text-muted-foreground">
           Payment details are pre-filled when you send a payment request to an organiser. Your bank account number is never stored — only GST registration status is saved here.
         </p>

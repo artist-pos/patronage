@@ -16,8 +16,10 @@ interface SharedRow {
   board_id: string;
   title: string;
   description: string | null;
-  owner_username: string;
+  /** Null when the owner is a private supporter (migration 234). */
+  owner_username: string | null;
   owner_name: string | null;
+  owner_masked?: boolean;
   item_type: BoardItemType | null;
   item_id: string | null;
 }
@@ -50,11 +52,15 @@ export default async function SharedBoardPage({ params }: Props) {
       <div className="mb-8 max-w-[640px]">
         <h1 className="text-2xl font-semibold tracking-tight">{board.title}</h1>
         {board.description && <p className="mt-2 text-sm text-muted-foreground">{board.description}</p>}
-        <p className="mt-2 font-mono text-xs text-[color:var(--fg-subtle)]">
+        <p className="mt-2 text-xs text-[color:var(--fg-subtle)]">
           A board by{" "}
-          <Link href={`/${board.owner_username}`} className="underline underline-offset-2 hover:text-foreground">
-            {board.owner_name ?? board.owner_username}
-          </Link>{" "}
+          {board.owner_masked || !board.owner_username ? (
+            "a private supporter"
+          ) : (
+            <Link href={`/${board.owner_username}`} className="underline underline-offset-2 hover:text-foreground">
+              {board.owner_name ?? board.owner_username}
+            </Link>
+          )}{" "}
           · {tiles.length} saved
         </p>
       </div>
@@ -69,12 +75,12 @@ export default async function SharedBoardPage({ params }: Props) {
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={t.imageUrl} alt="" loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
               ) : (
-                <div className="flex aspect-[4/3] items-center justify-center bg-muted font-mono text-xs text-muted-foreground">
+                <div className="flex aspect-[4/3] items-center justify-center bg-muted text-xs text-muted-foreground">
                   {TYPE_LABEL[t.type]}
                 </div>
               )}
               <div className="p-3">
-                <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{TYPE_LABEL[t.type]}</p>
+                <p className="mb-0.5 text-[10px] uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{TYPE_LABEL[t.type]}</p>
                 <p className="line-clamp-2 text-sm font-medium leading-snug">{t.title}</p>
                 {t.subtitle && <p className="truncate text-xs text-muted-foreground">{t.subtitle}</p>}
               </div>

@@ -138,12 +138,12 @@ function EventDate({ u }: { u: ProjectUpdateWithArtist }) {
   const time = formatEventTime(u.event_time);
   return (
     <div className="mb-3">
-      <p className={`font-mono text-[11px] uppercase tracking-[0.04em] sm:hidden ${past ? "text-[color:var(--fg-subtle)]" : "text-foreground"}`}>
+      <p className={`text-[11px] uppercase tracking-[0.04em] sm:hidden ${past ? "text-[color:var(--fg-subtle)]" : "text-foreground"}`}>
         {past ? "Was " : ""}{eventLine(u.event_date, u.event_time)}
         {u.event_venue && <span className="block truncate normal-case tracking-normal text-[color:var(--fg-muted)]">{u.event_venue}</span>}
       </p>
       <div className="hidden items-stretch gap-3 sm:flex">
-        <div className={`flex w-12 shrink-0 flex-col border text-center font-mono ${past ? "border-[color:var(--fg-subtle)] text-[color:var(--fg-subtle)]" : "border-foreground"}`}>
+        <div className={`flex w-12 shrink-0 flex-col border text-center ${past ? "border-[color:var(--fg-subtle)] text-[color:var(--fg-subtle)]" : "border-foreground"}`}>
           <span className={`py-0.5 text-[9px] font-semibold tracking-[0.04em] text-white ${past ? "bg-[color:var(--fg-subtle)]" : "bg-black"}`}>{p.month}</span>
           <span className="flex flex-1 items-center justify-center py-1.5 text-xl font-semibold leading-none">{p.day}</span>
         </div>
@@ -151,7 +151,7 @@ function EventDate({ u }: { u: ProjectUpdateWithArtist }) {
           <span className={`text-[13px] ${past ? "text-[color:var(--fg-muted)]" : "font-medium"}`}>
             {past ? `Was on ${p.weekday} ${p.day}` : `${p.weekday}${time ? `, ${time}` : ""}`}
           </span>
-          {u.event_venue && <span className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">{u.event_venue}</span>}
+          {u.event_venue && <span className="truncate text-[11px] text-[color:var(--fg-muted)]">{u.event_venue}</span>}
         </div>
       </div>
     </div>
@@ -238,7 +238,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
         {name}
       </Link>
       <div className="mt-0.5 flex items-center justify-between gap-2">
-        <span className="font-mono text-[11px] text-[color:var(--fg-subtle)]">
+        <span className="text-[11px] text-[color:var(--fg-subtle)]">
           {formatRelativeShort(u.created_at)}
         </span>
         {renderControls()}
@@ -267,7 +267,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
     askForRecord ? (
       <EventRecordPrompt updateId={u.id} saves={saves} />
     ) : !isEventPast(u.event_date) && saves ? (
-      <p className="mt-2.5 font-mono text-[11px] text-[color:var(--fg-muted)]">
+      <p className="mt-2.5 text-[11px] text-[color:var(--fg-muted)]">
         Only you see this · {saves} {saves === 1 ? "save" : "saves"}
       </p>
     ) : null
@@ -421,7 +421,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
           <Link href={href} prefetch={false} className="absolute inset-0 z-10 flex items-center justify-center">
             <div className="flex items-center gap-1.5 border border-border bg-background/90 px-3 py-1.5">
               <ExternalLink className="h-3 w-3" />
-              <span className="font-mono text-xs">{u.embed_provider ?? "View embed"}</span>
+              <span className="text-xs">{u.embed_provider ?? "View embed"}</span>
             </div>
           </Link>
           <iframe
@@ -482,7 +482,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
               tabIndex={0}
               onClick={(e) => { e.stopPropagation(); e.preventDefault(); window.open(u.embed_url!, "_blank", "noopener,noreferrer"); }}
               onKeyDown={(e) => { if (e.key === "Enter") { e.stopPropagation(); window.open(u.embed_url!, "_blank", "noopener,noreferrer"); } }}
-              className="mb-3 block cursor-pointer font-mono text-xs text-[color:var(--fg-muted)] underline underline-offset-2 transition-colors hover:text-foreground"
+              className="mb-3 block cursor-pointer text-xs text-[color:var(--fg-muted)] underline underline-offset-2 transition-colors hover:text-foreground"
             >
               Read article
             </span>

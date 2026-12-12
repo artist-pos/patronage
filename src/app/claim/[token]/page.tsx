@@ -1,11 +1,11 @@
 import { notFound, redirect } from "next/navigation";
 import Link from "next/link";
-import Image from "next/image";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { claimEntity } from "./actions";
 import { ShadowClaimForm } from "./ShadowClaimForm";
 import { isShadowEmail } from "@/lib/shadow";
+import { CLAIM_LAB, CLAIM_PRIMARY, CLAIM_SECONDARY, ClaimNotice, ClaimQuestions, ClaimShell } from "@/components/claim/ClaimLayout";
 
 interface Props {
   params: Promise<{ token: string }>;
@@ -30,24 +30,17 @@ export default async function ClaimPage({ params }: Props) {
 
     if (isExpired) {
       return (
-        <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-          <p className="text-sm font-semibold">Link expired</p>
-          <p className="text-sm text-muted-foreground">
-            This claim link has expired. Contact{" "}
-            <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">hello@patronage.nz</a>{" "}
-            to request a new one.
-          </p>
-        </div>
+        <ClaimNotice label="Link expired">
+          This claim link has expired. Contact <a href="mailto:hello@patronage.nz" className="border-b border-[color:var(--fg-subtle)] text-foreground">hello@patronage.nz</a> to request a new one.
+        </ClaimNotice>
       );
     }
 
     if (entityToken.status === "claimed") {
       return (
-        <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-          <p className="text-sm font-semibold">Already claimed</p>
-          <p className="text-sm text-muted-foreground">This profile has already been claimed.</p>
-          <Link href="/auth/login" className="text-sm underline underline-offset-2">Sign in</Link>
-        </div>
+        <ClaimNotice label="Already claimed" link={{ href: "/auth/login", label: "Sign in" }}>
+          This profile has already been claimed.
+        </ClaimNotice>
       );
     }
 
@@ -102,15 +95,12 @@ export default async function ClaimPage({ params }: Props) {
 
     if (user && isPlaceholder) {
       return (
-        <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-          <p className="text-sm font-semibold">Sign out to claim this profile</p>
-          <p className="text-sm text-muted-foreground">
+        <ClaimNotice label="Sign out to claim this profile">
             {entityLabel} is claimed by choosing the email and password it will sign in with, so this link
             needs to be opened while signed out. If you would rather attach it to your existing account,
             email{" "}
-            <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">hello@patronage.nz</a>.
-          </p>
-        </div>
+            <a href="mailto:hello@patronage.nz" className="border-b border-[color:var(--fg-subtle)] text-foreground">hello@patronage.nz</a>.
+        </ClaimNotice>
       );
     }
 
@@ -124,26 +114,18 @@ export default async function ClaimPage({ params }: Props) {
       const expectedRole = entityToken.entity_type === "partner" ? "partner" : "artist";
       if (userProfile?.role !== expectedRole && userProfile?.role !== "admin" && userProfile?.role !== "owner") {
         return (
-          <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-            <p className="text-sm font-semibold">Wrong account type</p>
-            <p className="text-sm text-muted-foreground">
+          <ClaimNotice label="Wrong account type">
               This link is for a {entityToken.entity_type} account. Your account is a <strong>{userProfile?.role}</strong> account.
               Contact{" "}
-              <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">hello@patronage.nz</a>{" "}
+              <a href="mailto:hello@patronage.nz" className="border-b border-[color:var(--fg-subtle)] text-foreground">hello@patronage.nz</a>{" "}
               for help.
-            </p>
-          </div>
+          </ClaimNotice>
         );
       }
 
       const result = await claimEntity(token, user.id);
       if (result.error) {
-        return (
-          <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-            <p className="text-sm font-semibold">Something went wrong</p>
-            <p className="text-sm text-muted-foreground">{result.error}</p>
-          </div>
-        );
+        return <ClaimNotice label="Something went wrong">{result.error}</ClaimNotice>;
       }
       redirect(result.redirectTo ?? "/dashboard");
     }
@@ -152,131 +134,109 @@ export default async function ClaimPage({ params }: Props) {
     const signupHref = `/auth/signup?role=${entityToken.entity_type}&next=${encodeURIComponent(claimPath)}`;
     const signinHref = `/auth/login?next=${encodeURIComponent(claimPath)}`;
 
+    const isPartner = entityToken.entity_type === "partner";
+    const happens = isPartner
+      ? [
+          `You take ownership of the ${entityLabel} listing on Patronage`,
+          "Edit your organisation description, logo, and contact details",
+          "Manage your opportunity listings and applications",
+        ]
+      : [
+          "You take ownership of this artist profile",
+          "Edit your bio, portfolio, and contact details",
+          "Connect with grants, residencies, and commissions",
+        ];
+
     return (
-      <div className="max-w-2xl mx-auto px-6 py-10 space-y-8">
-        <div className="bg-black text-white px-6 py-6 space-y-4">
-          <p className="text-base font-semibold leading-snug">
-            {entityToken.entity_type === "partner"
-              ? `${entityLabel}, Patronage has created a profile for your organisation. Claim it to manage your presence and connect with NZ artists.`
-              : `${entityLabel}, Patronage has created an artist profile for you. Claim it to take ownership and complete your profile.`}
-          </p>
-          {entityToken.entity_type === "partner" && opportunityCount > 0 && (
-            <p className="text-sm text-white/70">
-              {opportunityCount} opportunity listing{opportunityCount !== 1 ? "s" : ""} already attached to your profile.
+      <ClaimShell
+        eyebrow={isPartner ? "Claim your organisation" : "Claim your profile"}
+        title={`${entityLabel} is on Patronage`}
+        intro={
+          <>
+            <p>
+              {isPartner
+                ? `Patronage has made a profile for your organisation${opportunityCount > 0 ? `, with ${opportunityCount} opportunity listing${opportunityCount !== 1 ? "s" : ""} already attached` : ""}. Claim it to manage it and connect with NZ artists.`
+                : "Patronage has made an artist profile for you. Claim it to take ownership and complete your profile."}
             </p>
-          )}
-          {regionArtistCount > 0 && regionName && (
-            <p className="text-sm text-white/70">
-              {regionArtistCount} artist{regionArtistCount !== 1 ? "s" : ""} in {regionName} {regionArtistCount !== 1 ? "are" : "is"} already on Patronage and appear on your region&apos;s page.
-            </p>
-          )}
-          {isPlaceholder && (
-            <p className="text-sm text-white/70">Set up your login below to take it over.</p>
-          )}
-          <div className={isPlaceholder ? "hidden" : "flex flex-col sm:flex-row gap-2"}>
-            <Link href={signupHref} className="inline-block bg-white text-black text-sm font-semibold px-5 py-2.5 text-center hover:bg-stone-100 transition-colors">
-              Claim {entityTypeLabel}
-            </Link>
-            <Link href={signinHref} className="inline-block border border-white/40 text-white text-sm px-5 py-2.5 text-center hover:border-white transition-colors">
-              Sign in
-            </Link>
-          </div>
-        </div>
-
-        {/* What they are taking over, as it looks today. The page it links to is
-            public, so it opens without an account. */}
-        <div className="border border-border">
-          <p className="px-5 pt-4 text-xs font-medium uppercase tracking-widest text-stone-400">You are claiming</p>
-          <div className="mt-3 h-[110px] w-full overflow-hidden bg-stone-100">
-            {profile?.featured_image_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={profile.featured_image_url}
-                alt=""
-                className="h-full w-full object-cover"
-                style={{ objectPosition: `center ${profile.banner_focus_y ?? 50}%` }}
-              />
-            ) : (
-              <div className="h-full w-full" style={{ background: "linear-gradient(135deg,#0d1b1a,#123330 60%,#1a4a44)" }} />
+            {regionArtistCount > 0 && regionName && (
+              <p className="mt-2">
+                {regionArtistCount} artist{regionArtistCount !== 1 ? "s" : ""} in {regionName} {regionArtistCount !== 1 ? "are" : "is"} already on Patronage and appear on your region&apos;s page.
+              </p>
             )}
-          </div>
-          <div className="space-y-3 px-5 pb-5">
-            <div className="-mt-7 flex items-end gap-4">
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden border border-border bg-white">
-                {profile?.avatar_url ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
-                ) : (
-                  <span className="text-lg font-semibold">{entityLabel.charAt(0).toUpperCase()}</span>
-                )}
-              </div>
-              <div className="min-w-0 pb-0.5">
-                <p className="truncate text-xl font-semibold leading-tight">{entityLabel}</p>
-                <p className="text-sm text-muted-foreground capitalize">{entityTypeLabel} on Patronage</p>
-              </div>
+          </>
+        }
+        aside={
+          <div className="border border-[#E7E5E4] bg-white">
+            <div className={`${CLAIM_LAB} px-5 pt-4`}>You are claiming</div>
+            <div className="mt-3 h-[110px] w-full overflow-hidden bg-[#E7E5E4]">
+              {profile?.featured_image_url && (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={profile.featured_image_url}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  style={{ objectPosition: `center ${profile.banner_focus_y ?? 50}%` }}
+                />
+              )}
             </div>
-            {profile?.bio && (
-              <p className="line-clamp-3 text-sm leading-relaxed text-muted-foreground">{profile.bio}</p>
-            )}
-            {entityToken.entity_type === "partner" && opportunityCount > 0 && (
-              <p className="text-sm text-muted-foreground">Includes {opportunityCount} opportunity listing{opportunityCount !== 1 ? "s" : ""}</p>
-            )}
-            {profile?.username && (
-              <Link
-                href={`/${profile.username}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-block text-sm font-medium underline underline-offset-2"
-              >
-                View the full profile
-              </Link>
-            )}
+            <div className="px-5 pb-5">
+              <div className="-mt-7 flex items-start gap-3.5">
+                <span className="flex h-14 w-14 flex-none items-center justify-center overflow-hidden border border-[#E7E5E4] bg-white text-xl">
+                  {profile?.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    entityLabel.charAt(0).toUpperCase()
+                  )}
+                </span>
+                <div className="min-w-0 pt-[34px]">
+                  <div className="truncate text-[19px] leading-6">{entityLabel}</div>
+                  <div className="text-[13px] text-[color:var(--ink3)]">{isPartner ? "Organisation" : "Artist"} on Patronage</div>
+                </div>
+              </div>
+              {profile?.bio && (
+                <p className="mt-3.5 line-clamp-3 text-sm leading-[21px] text-[color:var(--ink2)]">{profile.bio}</p>
+              )}
+              {isPartner && opportunityCount > 0 && (
+                <p className="mt-3 text-sm text-[color:var(--ink3)]">
+                  {opportunityCount} listing{opportunityCount !== 1 ? "s" : ""} come with it
+                </p>
+              )}
+              {profile?.username && (
+                <Link
+                  href={`/${profile.username}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-3.5 inline-block border-b border-[color:var(--fg-subtle)] text-sm hover:border-foreground"
+                >
+                  View the full profile
+                </Link>
+              )}
+            </div>
           </div>
-        </div>
-
-        <div className="space-y-2">
-          <p className="text-xs font-medium uppercase tracking-widest text-stone-400">What happens when you claim</p>
-          <ul className="text-sm text-muted-foreground space-y-1.5">
-            {entityToken.entity_type === "partner" ? (
-              <>
-                <li>→ You take ownership of the {entityLabel} listing on Patronage</li>
-                <li>→ Edit your organisation description, logo, and contact details</li>
-                <li>→ Manage your opportunity listings and applications</li>
-              </>
-            ) : (
-              <>
-                <li>→ You take ownership of this artist profile</li>
-                <li>→ Edit your bio, portfolio, and contact details</li>
-                <li>→ Connect with grants, residencies, and commissions</li>
-              </>
-            )}
-          </ul>
-        </div>
-
-        <div className="border-t border-border pt-6 space-y-3">
-          {isPlaceholder && (
-            <ShadowClaimForm
-              token={token}
-              defaultEmail={entityToken.recipient_email ?? ""}
-              label={entityLabel}
-            />
+        }
+      >
+        <div className="mt-7 max-w-[440px]">
+          {isPlaceholder ? (
+            <ShadowClaimForm token={token} defaultEmail={entityToken.recipient_email ?? ""} label={entityLabel} />
+          ) : (
+            <div className="flex flex-wrap gap-2">
+              <Link href={signupHref} className={CLAIM_PRIMARY}>Claim {entityTypeLabel}</Link>
+              <Link href={signinHref} className={CLAIM_SECONDARY}>Sign in</Link>
+            </div>
           )}
-          <div className={isPlaceholder ? "hidden" : "flex flex-col sm:flex-row gap-2"}>
-            <Link href={signupHref} className="inline-block bg-black text-white text-sm font-semibold px-5 py-2.5 text-center hover:bg-black/80 transition-colors">
-              Claim {entityTypeLabel}
-            </Link>
-            <Link href={signinHref} className="inline-block border border-black text-sm px-5 py-2.5 text-center hover:bg-muted transition-colors">
-              Sign in
-            </Link>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            Questions? <a href="mailto:hello@patronage.nz" className="underline underline-offset-2">hello@patronage.nz</a>
-          </p>
+          <ClaimQuestions />
         </div>
-      </div>
+
+        <div className={`${CLAIM_LAB} mb-2.5 mt-9`}>What happens when you claim</div>
+        <ul className="border-t border-[#E7E5E4]">
+          {happens.map((h) => (
+            <li key={h} className="border-b border-[#E7E5E4] py-2 text-sm text-[color:var(--ink2)]">{h}</li>
+          ))}
+        </ul>
+      </ClaimShell>
     );
   }
-
   // ── Provenance link claim (artwork collection) ────────────────────────────
 
   // Look up provenance link by claim token
@@ -302,11 +262,9 @@ export default async function ClaimPage({ params }: Props) {
   // Check if already processed
   if (link.status === "verified") {
     return (
-      <div className="max-w-sm mx-auto px-6 py-20 text-center space-y-4">
-        <p className="text-sm font-semibold">Already claimed</p>
-        <p className="text-sm text-muted-foreground">This artwork has already been verified in a collection.</p>
-        <Link href="/" className="text-sm underline underline-offset-2">Go to Patronage</Link>
-      </div>
+      <ClaimNotice label="Already claimed" link={{ href: "/", label: "Go to Patronage" }}>
+        This artwork has already been verified in a collection.
+      </ClaimNotice>
     );
   }
 
@@ -348,50 +306,28 @@ export default async function ClaimPage({ params }: Props) {
   const claimPath = `/claim/${token}`;
 
   return (
-    <div className="max-w-sm mx-auto px-6 py-20 space-y-8">
-      {/* Artwork preview */}
-      <div className="border border-black overflow-hidden">
-        <div className="relative w-full aspect-square bg-muted">
-          <Image
-            src={artwork.url}
-            alt={workTitle}
-            fill
-            unoptimized
-            className="object-contain"
-          />
+    <ClaimShell
+      eyebrow="A work for your collection"
+      title={`${artistName} has added this work to your collection on Patronage`}
+      intro={<p>Create a free account or sign in to confirm this work is in your collection and have it displayed on your profile.</p>}
+      aside={
+        <div className="border border-[#E7E5E4] bg-white">
+          <div className="flex h-[320px] items-center justify-center bg-[#F0EEEA] p-6 sm:h-[420px]">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={artwork.url} alt={workTitle} className="block max-h-full max-w-full" />
+          </div>
+          <div className="px-[18px] pb-4 pt-3.5">
+            <div className="text-[13px] text-[color:var(--ink3)]">{artwork.collection_label ?? "In collection"}</div>
+            <div className="text-[17px]">{workTitle}</div>
+            <div className="text-[13px] text-[color:var(--ink3)]">by {artistName}</div>
+          </div>
         </div>
-        <div className="px-4 py-3 border-t border-black">
-          <p className="text-xs text-muted-foreground">
-            {artwork.collection_label ?? "In collection"}
-          </p>
-          <p className="text-sm font-semibold">{workTitle}</p>
-          <p className="text-xs text-muted-foreground">by {artistName}</p>
-        </div>
+      }
+    >
+      <div className="mt-[26px] flex flex-wrap gap-2">
+        <Link href={`/auth/signup?next=${encodeURIComponent(claimPath)}`} className={CLAIM_PRIMARY}>Create account</Link>
+        <Link href={`/auth/login?next=${encodeURIComponent(claimPath)}`} className={CLAIM_SECONDARY}>Sign in</Link>
       </div>
-
-      {/* CTA */}
-      <div className="space-y-3">
-        <h1 className="text-base font-semibold">
-          {artistName} has added this work to your collection on Patronage
-        </h1>
-        <p className="text-sm text-muted-foreground leading-relaxed">
-          Create a free account or sign in to confirm this work is in your collection and have it displayed on your profile.
-        </p>
-        <div className="flex flex-col gap-2 pt-1">
-          <Link
-            href={`/auth/signup?next=${encodeURIComponent(claimPath)}`}
-            className="w-full bg-black text-white text-sm py-2.5 px-4 text-center hover:opacity-80 transition-opacity"
-          >
-            Create account
-          </Link>
-          <Link
-            href={`/auth/login?next=${encodeURIComponent(claimPath)}`}
-            className="w-full border border-border text-sm py-2.5 px-4 text-center hover:bg-muted transition-colors"
-          >
-            Sign in
-          </Link>
-        </div>
-      </div>
-    </div>
+    </ClaimShell>
   );
 }

@@ -164,14 +164,17 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
   const freeHref = hrefWith({ tab: null, freeEntry: "1" }, true);
 
   const tabCls = (active: boolean) =>
-    `relative flex h-12 items-center gap-1.5 text-[14px] font-medium tracking-[-0.01em] transition-colors ${
+    `relative flex h-12 items-center gap-1 text-[14px] transition-colors ${
       active
         ? "text-foreground after:absolute after:inset-x-0 after:bottom-0 after:h-[2px] after:bg-foreground"
-        : "text-[color:var(--fg-muted)] hover:text-foreground"
+        : "text-ink3 hover:text-foreground"
     }`;
-  const statLink = "underline decoration-[color:var(--fg-subtle)] underline-offset-4 transition-colors hover:decoration-foreground";
+  const statLink = "underline decoration-[color:var(--border-mid)] underline-offset-4 transition-colors hover:decoration-foreground";
 
   const shownCount = tab === "for-you" ? forYouOpps.length : allOpps.length;
+  // Counts per type for the sidebar, over the whole open list.
+  const typeCounts: Record<string, number> = {};
+  for (const o of browse.opps) typeCounts[o.type] = (typeCounts[o.type] ?? 0) + 1;
 
   return (
     <div>
@@ -179,8 +182,8 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
       <div className="mx-auto max-w-[1600px] px-4 pb-5 pt-7 sm:px-6 sm:pt-9">
         <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
           <div className="min-w-0">
-            <h1 className="t-display text-[32px] sm:text-[40px]">Opportunities</h1>
-            <p className="mt-2 max-w-[560px] text-[14.5px] leading-[1.55] text-[color:var(--fg-muted)]">
+            <h1 className="text-[36px] leading-[1.05] tracking-[-0.03em] sm:text-[56px]">Opportunities</h1>
+            <p className="mt-3 max-w-[560px] text-[15px] leading-[1.55] text-ink2">
               Grants, residencies, commissions and open calls for artists in Aotearoa and beyond.
             </p>
           </div>
@@ -205,24 +208,24 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
         )}
 
         {/* Stats as one line of links: each one is also a way into the list. */}
-        <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono text-[12px] text-[color:var(--fg-muted)]">
+        <p className="mt-4 flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] text-foreground">
           <TrackedNavLink href="/opportunities" event="opportunities_shortcut_click" props={{ shortcut: "open" }} className={statLink}>
-            <span className="font-semibold text-foreground">{stats.count}</span> open
+            {stats.count} open
           </TrackedNavLink>
           <span aria-hidden className="text-[color:var(--fg-subtle)]">·</span>
           <TrackedNavLink href={closingHref} event="opportunities_shortcut_click" props={{ shortcut: "closing_week" }} className={`${statLink} text-[color:var(--urgent)]`}>
-            <span className="font-semibold">{stats.closingThisWeek}</span> close this week
+            {stats.closingThisWeek} close this week
           </TrackedNavLink>
           <span aria-hidden className="text-[color:var(--fg-subtle)]">·</span>
           <TrackedNavLink href={freeHref} event="opportunities_shortcut_click" props={{ shortcut: "free_entry" }} className={statLink}>
-            <span className="font-semibold text-foreground">{stats.freeToEnter}</span> free to enter
+            {stats.freeToEnter} free to enter
           </TrackedNavLink>
         </p>
       </div>
 
       {/* ══ Control bar — mode tabs left, narrowing + view right. Sticks under
           the site header so filters stay in reach while scrolling. ══ */}
-      <div className="sticky top-[53px] z-20 border-y border-border bg-[rgb(250_250_249/0.9)] backdrop-blur-md">
+      <div className="sticky top-[53px] sm:top-[61px] z-20 border-y border-border bg-[rgb(250_250_249/0.95)] backdrop-blur-md">
         <div className="mx-auto flex max-w-[1600px] items-center justify-between gap-4 px-4 sm:px-6">
           <nav aria-label="Opportunity lists" className="flex shrink-0 items-center gap-6 whitespace-nowrap">
             <TrackedNavLink href={allHref} event="opportunities_tab_click" props={{ tab: "all" }} className={tabCls(tab === "all")} aria-current={tab === "all" ? "page" : undefined}>
@@ -231,13 +234,13 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
             <TrackedNavLink href={forYouHref} event="opportunities_tab_click" props={{ tab: "for-you", signed_in: user ? "true" : "false" }} className={tabCls(tab === "for-you")} aria-current={tab === "for-you" ? "page" : undefined}>
               For you
               {user && isArtist && forYouOpps.length > 0 && (
-                <span className="font-mono text-xs text-[color:var(--fg-subtle)]">{forYouOpps.length}</span>
+                <span>· {forYouOpps.length}</span>
               )}
             </TrackedNavLink>
           </nav>
           <div className="flex shrink-0 items-center gap-2 whitespace-nowrap">
             {tab === "all" && (
-              <span className="hidden font-mono text-xs text-[color:var(--fg-subtle)] sm:inline">
+              <span className="hidden text-[13px] text-ink3 sm:inline">
                 {shownCount} shown
               </span>
             )}
@@ -245,7 +248,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
             {tab === "all" && (
               <div className="lg:hidden">
                 <Suspense>
-                  <OpportunityFilters />
+                  <OpportunityFilters typeCounts={typeCounts} totalCount={browse.opps.length} />
                 </Suspense>
               </div>
             )}
@@ -257,7 +260,7 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
       </div>
 
       {/* ══ Content ══ */}
-      <div className="min-h-screen bg-feed-bg">
+      <div className="min-h-screen">
         <div className="mx-auto max-w-[1600px] px-4 py-6 sm:px-6">
           {params.welcome === "1" && isArtist && (
             <div className="mb-6 border border-black bg-black px-6 py-4 text-white">
@@ -314,28 +317,37 @@ export default async function OpportunitiesPage({ searchParams }: PageProps) {
 
           {tab === "all" && (
             <div className="lg:grid lg:grid-cols-[240px_1fr] lg:items-start lg:gap-8">
-              {/* Header (53) + control bar (49) + the content's own 24px gap. */}
+              {/* Header (61) + control bar (49) + the content's own 24px gap. */}
               {/* Scrolls on its own when taller than the space left under the
                   bar, so the last filters are never stranded off-screen. */}
-              <aside className="hidden lg:sticky lg:top-[126px] lg:block lg:max-h-[calc(100vh-150px)] lg:overflow-y-auto lg:pb-2 scrollbar-hide">
+              <aside className="hidden lg:sticky lg:top-[134px] lg:block lg:max-h-[calc(100vh-158px)] lg:overflow-y-auto lg:pb-2 scrollbar-hide">
                 <Suspense>
-                  <OpportunityFilters />
+                  <OpportunityFilters typeCounts={typeCounts} totalCount={browse.opps.length} />
                 </Suspense>
               </aside>
 
-              <div className="space-y-6">
+              <div className="space-y-4">
+                {/* Results header: what the list is, and the sort (desktop). */}
+                <div className="hidden items-center justify-between gap-4 lg:flex">
+                  <p className="text-[13px] text-ink3">
+                    {allOpps.length} {allOpps.length === 1 ? "listing" : "listings"}, {sort === "deadline" ? "soonest closing first" : "sorted"}
+                  </p>
+                  <Suspense>
+                    <OpportunityFilters sortOnly />
+                  </Suspense>
+                </div>
                 {/* Active shortcut filter, removable. The sidebar filters show
                     their own state; this one comes from the stat line. */}
                 {closingWeek && (
                   <div className="flex flex-wrap items-center gap-3">
                     <Link
                       href={hrefWith({ closing: null })}
-                      className="inline-flex items-center gap-2 border border-foreground bg-card px-3 py-1.5 font-mono text-xs text-foreground"
+                      className="inline-flex h-8 items-center gap-2 border border-foreground bg-foreground px-3 text-[13px] text-white"
                     >
                       Closing this week <span aria-hidden>×</span>
                       <span className="sr-only">(remove filter)</span>
                     </Link>
-                    <span className="font-mono text-xs text-[color:var(--fg-muted)]">{allOpps.length} shown</span>
+                    <span className="text-[13px] text-ink3">{allOpps.length} shown</span>
                   </div>
                 )}
                 {featuredOpp && <FeaturedOpportunityHero opportunity={featuredOpp} compact />}

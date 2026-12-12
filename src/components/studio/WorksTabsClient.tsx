@@ -67,7 +67,7 @@ export function WorksTabsClient({
   return (
     <div className="space-y-6">
       {!stripeConnectEnabled && (
-        <div className="flex items-center justify-between border border-stone-200 bg-stone-50 px-4 py-3 rounded-lg">
+        <div className="flex items-center justify-between border border-stone-200 bg-stone-50 px-4 py-3 ">
           <p className="text-sm text-stone-700">
             Connect a Stripe account to list works for sale. Any previously listed works have been delisted until you connect.
           </p>
@@ -78,9 +78,9 @@ export function WorksTabsClient({
       )}
 
       {pendingConfirmationCount > 0 && (
-        <div className="flex items-center justify-between border border-amber-200 bg-amber-50 rounded-lg px-4 py-3">
+        <div className="flex items-center justify-between border border-[#a45a06] bg-[#FBF4EA] px-4 py-3">
           <p className="text-sm text-amber-900">
-            <span className="font-semibold">{pendingConfirmationCount}</span> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.
+            <span className="font-medium">{pendingConfirmationCount}</span> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.
           </p>
           <Link href="/studio/pending-confirmations" className="text-sm text-amber-900 underline underline-offset-2 shrink-0 ml-4">
             Review
@@ -89,7 +89,7 @@ export function WorksTabsClient({
       )}
 
       {hasForSale && !profileComplete && missingFields.length > 0 && (
-        <div className="border border-amber-200 bg-amber-50 rounded-lg px-4 py-3 space-y-1">
+        <div className="border border-[#a45a06] bg-[#FBF4EA] px-4 py-3 space-y-1">
           <p className="text-sm font-medium text-amber-900">Your listed works aren&apos;t publicly visible yet.</p>
           <p className="text-sm text-amber-800">
             Complete your profile to show works for sale. Add:{" "}
@@ -121,11 +121,11 @@ export function WorksTabsClient({
           ))}
         </div>
 
-        <div className="flex items-center gap-1 border border-border rounded-lg p-0.5">
+        <div className="flex items-center gap-1 border border-border p-0.5">
           <button
             onClick={() => changeView("list")}
             title="List view"
-            className={`w-7 h-7 flex items-center justify-center rounded transition-colors ${view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`w-7 h-7 flex items-center justify-center transition-colors ${view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
               <line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" />
@@ -134,7 +134,7 @@ export function WorksTabsClient({
           <button
             onClick={() => changeView("grid")}
             title="Grid view"
-            className={`w-7 h-7 flex items-center justify-center rounded transition-colors ${view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
+            className={`w-7 h-7 flex items-center justify-center transition-colors ${view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
           >
             <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
               <rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" />

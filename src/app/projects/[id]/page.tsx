@@ -266,7 +266,7 @@ export default async function ProjectPage({ params }: Props) {
                 {eventDateParts(update.event_date).long}
                 {update.event_time ? `, ${formatEventTime(update.event_time)}` : ""}
               </p>
-              {update.event_venue && <p className="mt-0.5 font-mono text-xs text-[color:var(--fg-muted)]">{update.event_venue}</p>}
+              {update.event_venue && <p className="mt-0.5 text-xs text-[color:var(--fg-muted)]">{update.event_venue}</p>}
             </div>
             {!isEventPast(update.event_date) && (
               <a href={`/api/updates/${update.id}/ics`} className="btn btn-primary btn-sm">Add to calendar</a>

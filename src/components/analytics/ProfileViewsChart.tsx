@@ -54,7 +54,7 @@ export function ProfileViewsChart({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+        <p className="t-section-label">
           Profile views over time
         </p>
         {headerRight}

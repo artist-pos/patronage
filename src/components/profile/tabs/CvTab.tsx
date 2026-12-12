@@ -78,7 +78,7 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
           <div className="border-t border-border">
             {schools.map((org) => (
               <div key={org.username} className="flex gap-4 border-b border-border py-2.5 text-sm">
-                <span className="w-28 shrink-0 whitespace-nowrap font-mono text-muted-foreground">
+                <span className="w-28 shrink-0 whitespace-nowrap text-muted-foreground">
                   {affiliationYears(org) ?? "—"}
                 </span>
                 <Link
@@ -93,7 +93,7 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
               .sort((a, b) => (b.start_year ?? 0) - (a.start_year ?? 0))
               .map((e, i) => (
                 <div key={i} className="flex gap-4 border-b border-border py-2.5 text-sm">
-                  <span className="w-28 shrink-0 whitespace-nowrap font-mono text-muted-foreground">
+                  <span className="w-28 shrink-0 whitespace-nowrap text-muted-foreground">
                     {affiliationYears({ startYear: e.start_year, endYear: e.end_year }) ?? "—"}
                   </span>
                   <div>
@@ -112,7 +112,7 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
           <div className="border-t border-border">
             {participation.map((org) => (
               <div key={org.username} className="flex gap-4 border-b border-border py-2.5 text-sm">
-                <span className="w-28 shrink-0 whitespace-nowrap font-mono text-muted-foreground">
+                <span className="w-28 shrink-0 whitespace-nowrap text-muted-foreground">
                   {affiliationYears(org) ?? "—"}
                 </span>
                 <Link
@@ -135,12 +135,12 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
           <div className="border-t border-border">
             {sortedExhibitions.map((ex, i) => (
               <div key={i} className="flex gap-4 border-b border-border py-2.5 text-sm">
-                <span className="font-mono text-muted-foreground w-10 shrink-0">{ex.year}</span>
+                <span className="text-muted-foreground w-10 shrink-0">{ex.year}</span>
                 <div>
                   <span className="font-semibold">{ex.title}</span>
                   {ex.venue && <span className="text-muted-foreground">, {ex.venue}</span>}
                   {ex.location && <span className="text-muted-foreground">, {ex.location}</span>}
-                  <span className="ml-2 font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{ex.type}</span>
+                  <span className="ml-2 text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{ex.type}</span>
                 </div>
               </div>
             ))}
@@ -176,7 +176,7 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
                 {item.publication && <span className="italic text-muted-foreground">, {item.publication}</span>}
                 {item.date && <span className="text-muted-foreground">, {item.date}</span>}
                 {item.type && (
-                  <span className="ml-2 font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{item.type}</span>
+                  <span className="ml-2 text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{item.type}</span>
                 )}
               </div>
             ))}
@@ -192,7 +192,7 @@ export function CvTab({ exhibitions, bibliography, receivedGrants, achievements,
           <div className="border-t border-border">
             {achievements.map((a) => (
               <div key={a.id} className="flex items-baseline gap-3 border-b border-border py-2.5 text-sm">
-                <span className="font-mono text-muted-foreground w-10 shrink-0">{a.year}</span>
+                <span className="text-muted-foreground w-10 shrink-0">{a.year}</span>
                 <div className="flex items-baseline gap-2 flex-wrap">
                   <span className="font-semibold">{a.opportunity_title}</span>
                   {a.organisation_slug ? (

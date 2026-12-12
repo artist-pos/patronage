@@ -112,7 +112,7 @@ export function BoardView({ board, tiles: initialTiles, shareUrl, isPartner, opp
 
   return (
     <div>
-      <Link href="/boards" className="mb-6 inline-block font-mono text-xs text-muted-foreground hover:text-foreground">
+      <Link href="/boards" className="mb-6 inline-block text-xs text-muted-foreground hover:text-foreground">
         ← Your boards
       </Link>
 
@@ -127,12 +127,12 @@ export function BoardView({ board, tiles: initialTiles, shareUrl, isPartner, opp
             aria-label="Board name"
             className="w-full max-w-[640px] bg-transparent text-2xl font-semibold tracking-tight outline-none focus:underline"
           />
-          <p className="mt-1 font-mono text-xs text-[color:var(--fg-subtle)]">
+          <p className="mt-1 text-xs text-[color:var(--fg-subtle)]">
             {tiles.length} saved · {visibility === "link" ? "anyone with the link can view" : "only you can see this"}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex border border-border font-mono text-xs">
+          <div className="flex border border-border text-xs">
             {(["private", "link"] as const).map((v) => (
               <button
                 key={v}
@@ -146,11 +146,11 @@ export function BoardView({ board, tiles: initialTiles, shareUrl, isPartner, opp
             ))}
           </div>
           {visibility === "link" && (
-            <button type="button" onClick={copyLink} className="h-9 border border-border px-3 font-mono text-xs hover:border-foreground">
+            <button type="button" onClick={copyLink} className="h-9 border border-border px-3 text-xs hover:border-foreground">
               Copy link
             </button>
           )}
-          <button type="button" onClick={removeBoard} className="h-9 px-3 font-mono text-xs text-muted-foreground hover:text-foreground">
+          <button type="button" onClick={removeBoard} className="h-9 px-3 text-xs text-muted-foreground hover:text-foreground">
             Delete board
           </button>
         </div>
@@ -214,18 +214,18 @@ export function BoardView({ board, tiles: initialTiles, shareUrl, isPartner, opp
                     // eslint-disable-next-line @next/next/no-img-element
                     <img src={t.imageUrl} alt="" loading="lazy" style={{ width: "100%", height: "auto", display: "block" }} />
                   ) : (
-                    <div className="flex aspect-[4/3] items-center justify-center bg-muted font-mono text-xs text-muted-foreground">
+                    <div className="flex aspect-[4/3] items-center justify-center bg-muted text-xs text-muted-foreground">
                       {TYPE_LABEL[t.type]}
                     </div>
                   )}
                   <div className="p-3">
-                    <p className="mb-0.5 font-mono text-[10px] uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{TYPE_LABEL[t.type]}</p>
+                    <p className="mb-0.5 text-[10px] uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">{TYPE_LABEL[t.type]}</p>
                     <p className="line-clamp-2 text-sm font-medium leading-snug">{t.title}</p>
                     {t.subtitle && <p className="truncate text-xs text-muted-foreground">{t.subtitle}</p>}
                   </div>
                 </Link>
                 {canPick && (
-                  <label className="flex items-center gap-2 border-t border-border px-3 py-2 font-mono text-xs">
+                  <label className="flex items-center gap-2 border-t border-border px-3 py-2 text-xs">
                     {wasInvited ? (
                       <span className="text-[color:var(--fg-subtle)]">Invited</span>
                     ) : (

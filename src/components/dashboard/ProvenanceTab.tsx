@@ -276,7 +276,7 @@ export function ProvenanceTab({ artworks, pendingClaims: initialClaims, recentAc
                       {artwork.ledger_id ? (
                         <Link
                           href={`/provenance/${artwork.ledger_id}`}
-                          className="text-xs font-mono text-stone-400 hover:text-stone-700 transition-colors"
+                          className="text-xs text-stone-400 hover:text-stone-700 transition-colors"
                         >
                           {artwork.ledger_id}
                         </Link>

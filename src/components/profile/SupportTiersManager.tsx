@@ -380,10 +380,10 @@ export function SupportTiersManager({ initialTiers }: Props) {
                                 <div className="flex items-center gap-1.5 flex-wrap">
                                   <span className="text-xs font-medium text-foreground">{i.profile.full_name ?? i.profile.username}</span>
                                   <span className="text-xs text-muted-foreground">·</span>
-                                  <span className="text-xs text-muted-foreground font-mono">{i.email}</span>
+                                  <span className="text-xs text-muted-foreground">{i.email}</span>
                                 </div>
                               ) : (
-                                <span className="text-xs text-muted-foreground font-mono">{i.email}</span>
+                                <span className="text-xs text-muted-foreground">{i.email}</span>
                               )}
                             </div>
                             {i.profile && (
@@ -640,15 +640,15 @@ function PayoutBreakdown({ priceMajor, isRecurring }: { priceMajor: number; isRe
       </p>
       <div className="flex justify-between">
         <span className="text-muted-foreground">Listing price</span>
-        <span className="font-mono">NZD {priceMajor.toFixed(2)}</span>
+        <span className="">NZD {priceMajor.toFixed(2)}</span>
       </div>
       <div className="flex justify-between">
         <span className="text-muted-foreground">Patronage commission (10%)</span>
-        <span className="font-mono">−NZD {commission.toFixed(2)}</span>
+        <span className="">−NZD {commission.toFixed(2)}</span>
       </div>
       <div className="flex justify-between border-t border-stone-200 pt-1 mt-1">
         <span className="font-medium">You receive</span>
-        <span className="font-mono font-medium">NZD {takeHome.toFixed(2)}</span>
+        <span className="font-medium">NZD {takeHome.toFixed(2)}</span>
       </div>
       <p className="text-xs text-muted-foreground pt-1 leading-relaxed">
         Card processing fee (2.9% + 30c) is added to the supporter&rsquo;s total at checkout. It doesn&rsquo;t come out of your share.

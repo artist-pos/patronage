@@ -402,7 +402,7 @@ export function CreateUpdateModal({
             className="block min-h-[88px] w-full resize-none border-0 bg-transparent px-3.5 py-3 text-[15px] leading-[1.55] outline-none"
           />
           {link && (
-            <p className="px-3.5 pb-2.5 font-mono text-[11px] text-[color:var(--fg-muted)]">
+            <p className="px-3.5 pb-2.5 text-[11px] text-[color:var(--fg-muted)]">
               {linkKind ? `${detectProvider(link)} link found · it will play in the feed` : "Link found · it stays in your words"}
             </p>
           )}
@@ -419,10 +419,10 @@ export function CreateUpdateModal({
               {kind === "audio" && (
                 <audio src={preview} controls preload="metadata" className="m-3 w-full" />
               )}
-              <span className="absolute bottom-2 left-2 max-w-[60%] truncate bg-black/75 px-1.5 py-0.5 font-mono text-[11px] text-white">{file.name}</span>
+              <span className="absolute bottom-2 left-2 max-w-[60%] truncate bg-black/75 px-1.5 py-0.5 text-[11px] text-white">{file.name}</span>
               <div className="absolute right-2 top-2 flex gap-1">
-                <button type="button" onClick={() => filesRef.current?.click()} className="bg-black/75 px-2 py-1 font-mono text-[11px] text-white hover:bg-black">Replace</button>
-                <button type="button" onClick={clearFile} className="bg-black/75 px-2 py-1 font-mono text-[11px] text-white hover:bg-black">Remove</button>
+                <button type="button" onClick={() => filesRef.current?.click()} className="bg-black/75 px-2 py-1 text-[11px] text-white hover:bg-black">Replace</button>
+                <button type="button" onClick={clearFile} className="bg-black/75 px-2 py-1 text-[11px] text-white hover:bg-black">Remove</button>
               </div>
             </div>
           ) : (
@@ -438,7 +438,7 @@ export function CreateUpdateModal({
               <button type="button" onClick={() => filesRef.current?.click()} className="btn btn-ghost btn-sm flex-col gap-1.5 py-3.5 sm:order-1 sm:flex-row sm:gap-2 sm:py-2">
                 <ImageIcon className="h-4 w-4" aria-hidden /> Choose files
               </button>
-              <span className="col-span-2 text-center font-mono text-[11px] text-[color:var(--fg-subtle)] sm:order-3 sm:ml-auto sm:text-left">
+              <span className="col-span-2 text-center text-[11px] text-[color:var(--fg-subtle)] sm:order-3 sm:ml-auto sm:text-left">
                 <span className="sm:hidden">Photo, video or audio</span>
                 <span className="hidden sm:inline">or drop a file here</span>
               </span>
@@ -447,7 +447,7 @@ export function CreateUpdateModal({
           <input ref={cameraRef} type="file" accept="image/*" capture="environment" className="sr-only" tabIndex={-1} onChange={(e) => takeFile(e.target.files?.[0])} />
           <input ref={filesRef} type="file" accept="image/*,video/*,audio/*" className="sr-only" tabIndex={-1} onChange={(e) => takeFile(e.target.files?.[0])} />
           {dragging && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-muted/95 font-mono text-[13px]">Drop to add</div>
+            <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-muted/95 text-[13px]">Drop to add</div>
           )}
         </div>
 
@@ -561,10 +561,10 @@ export function CreateUpdateModal({
         )}
 
         {error && <p role="alert" className="mt-3 text-[13px] text-[color:var(--urgent)]">{error}</p>}
-        {successToast && <p role="status" className="mt-3 font-mono text-xs text-[color:var(--fg-muted)]">Posted.</p>}
+        {successToast && <p role="status" className="mt-3 text-xs text-[color:var(--fg-muted)]">Posted.</p>}
 
         <div className="mt-5 flex items-center justify-between gap-3">
-          <span className="font-mono text-[11px] text-[color:var(--fg-subtle)]">
+          <span className="text-[11px] text-[color:var(--fg-subtle)]">
             <span className="sm:hidden">Words or a file is all it needs</span>
             <span className="hidden sm:inline">Ctrl or ⌘ Enter to post</span>
           </span>

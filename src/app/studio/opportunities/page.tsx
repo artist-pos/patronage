@@ -42,7 +42,7 @@ export default async function StudioOpportunitiesPage({ searchParams }: PageProp
   return (
     <div className="space-y-6">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold">Opportunities</h2>
+        <h2 className="text-base font-medium">Opportunities</h2>
         <p className="text-sm text-muted-foreground">
           Saved grants, residencies, and open calls — plus your active applications.
         </p>

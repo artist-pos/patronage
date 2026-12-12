@@ -150,7 +150,7 @@ export function NoticeThread({
         <div className="mb-1 flex items-center justify-between gap-4">
           <h2 className="t-section-label">Replies</h2>
           {currentUserId && (replies.length > 0 || isPoster) && (
-            <button type="button" onClick={toggleMute} className="font-mono text-[11px] text-[color:var(--fg-muted)] hover:text-foreground">
+            <button type="button" onClick={toggleMute} className="text-[11px] text-[color:var(--fg-muted)] hover:text-foreground">
               {muted ? "Unmute" : "Mute"}
             </button>
           )}
@@ -167,12 +167,12 @@ export function NoticeThread({
                       {own ? "You" : r.author_name}
                     </Link>
                     {r.author_id === posterId && <span className="tag">poster</span>}
-                    <span className="ml-auto font-mono text-[11px] text-[color:var(--fg-subtle)]">{shortAgo(r.created_at)}</span>
+                    <span className="ml-auto text-[11px] text-[color:var(--fg-subtle)]">{shortAgo(r.created_at)}</span>
                   </div>
                   <p className={`mt-1 text-sm leading-[1.55] ${r.hidden ? "italic text-[color:var(--fg-subtle)]" : ""}`}>{r.body}</p>
-                  {r.hidden && <p className="mt-1 font-mono text-[11px] text-[color:var(--fg-muted)]">Hidden by the poster. Only they and you can see it.</p>}
+                  {r.hidden && <p className="mt-1 text-[11px] text-[color:var(--fg-muted)]">Hidden by the poster. Only they and you can see it.</p>}
                   {!r.id.startsWith("temp-") && (
-                    <div className="mt-1.5 flex gap-4 font-mono text-[11px] text-[color:var(--fg-subtle)]">
+                    <div className="mt-1.5 flex gap-4 text-[11px] text-[color:var(--fg-subtle)]">
                       {isPoster && !own && (
                         <button type="button" onClick={() => toggleHidden(r)} className="hover:text-foreground">{r.hidden ? "Show" : "Hide"}</button>
                       )}
@@ -206,24 +206,24 @@ export function NoticeThread({
             />
             {error && <p role="alert" className="text-[13px] text-[color:var(--urgent)]">{error}</p>}
             <div className="flex items-center justify-between gap-3">
-              <span className="font-mono text-[11px] text-[color:var(--fg-subtle)]">
+              <span className="text-[11px] text-[color:var(--fg-subtle)]">
                 {isPoster ? "Everyone in the thread is notified." : `${posterFirstName} and others in the thread are notified. Use @name to tag someone.`}
               </span>
               <button type="submit" disabled={pending} className="btn btn-primary btn-sm shrink-0">Reply</button>
             </div>
           </form>
         ) : !currentUserId ? (
-          <p className="mt-3 font-mono text-xs text-[color:var(--fg-muted)]">
+          <p className="mt-3 text-xs text-[color:var(--fg-muted)]">
             <Link href={`/auth/login?next=/noticeboard/${noticeId}`} className="underline underline-offset-2 hover:text-foreground">Sign in</Link> to reply.
           </p>
         ) : null}
 
         {currentUserId && !isPoster && (
-          <button type="button" onClick={() => report("notice", noticeId)} className="mt-6 block font-mono text-[11px] text-[color:var(--fg-subtle)] hover:text-[color:var(--urgent)]">
+          <button type="button" onClick={() => report("notice", noticeId)} className="mt-6 block text-[11px] text-[color:var(--fg-subtle)] hover:text-[color:var(--urgent)]">
             Report this notice
           </button>
         )}
-        {status && <p role="status" className="mt-3 font-mono text-[11px] text-[color:var(--fg-muted)]">{status}</p>}
+        {status && <p role="status" className="mt-3 text-[11px] text-[color:var(--fg-muted)]">{status}</p>}
       </section>
     </div>
   );

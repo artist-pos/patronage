@@ -27,7 +27,7 @@ export const getDisciplineOpportunities = unstable_cache(
     if (!oppType) return [];
     const supabase = createPublicClient();
     const today = new Date().toISOString().split("T")[0];
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("opportunities")
       .select(CARD_FIELDS)
       .eq("is_active", true)
@@ -39,6 +39,9 @@ export const getDisciplineOpportunities = unstable_cache(
       .order("is_featured", { ascending: false })
       .order("deadline", { ascending: true, nullsFirst: false })
       .limit(60);
+    // Same reason as getRegionalOpportunities: never cache a failure as "empty",
+    // which would serve noindex.
+    if (error) throw new Error(`discipline opportunities: ${error.message}`);
     return (data ?? []) as unknown as Opportunity[];
   },
   ["discipline-opportunities"],
@@ -54,7 +57,7 @@ export const getDisciplineHubCounts = unstable_cache(
     const slugByLabel = new Map(Object.entries(DISCIPLINE_HUBS).map(([slug, label]) => [label, slug]));
     const supabase = createPublicClient();
     const today = new Date().toISOString().split("T")[0];
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("opportunities")
       .select("type, sub_categories")
       .eq("is_active", true)
@@ -63,6 +66,7 @@ export const getDisciplineHubCounts = unstable_cache(
       .in("country", HUB_COUNTRIES)
       .or(`deadline.gte.${today},deadline.is.null`)
       .limit(5000);
+    if (error) throw new Error(`discipline hub counts: ${error.message}`);
 
     const counts: DisciplineHubCounts = {};
     for (const slug of REGIONAL_HUB_TYPES) counts[slug] = {};

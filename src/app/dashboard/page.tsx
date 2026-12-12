@@ -202,7 +202,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
 
       {/* Header */}
       <div className="mb-8 space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
+        <h1 className="text-[28px] font-normal leading-[34px] tracking-[-0.01em]">Dashboard</h1>
         <p className="text-sm text-muted-foreground">
           Your opportunities, collection, and support in one place.
         </p>
@@ -218,13 +218,13 @@ export default async function DashboardPage({ searchParams }: PageProps) {
             href={`/dashboard?tab=${id}`}
             className={`flex items-center gap-1.5 px-3 py-2.5 text-sm whitespace-nowrap transition-colors ${
               activeTab === id
-                ? "font-semibold border-b-2 border-black -mb-px"
+                ? "font-medium border-b-2 border-black -mb-px"
                 : "text-muted-foreground hover:text-foreground"
             }`}
           >
             {label}
             {id === "opportunities" && totalOpps > 0 && (
-              <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 leading-none rounded-sm">
+              <span className="text-xs bg-muted text-muted-foreground px-1.5 py-0.5 leading-none ">
                 {totalOpps}
               </span>
             )}
@@ -252,7 +252,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <Link
                 key={id}
                 href={`/dashboard?tab=${id}`}
-                className={`flex items-center justify-between px-3 py-2 text-sm rounded-sm transition-colors ${
+                className={`flex items-center justify-between px-3 py-2 text-sm transition-colors ${
                   activeTab === id
                     ? "bg-muted font-medium text-foreground"
                     : "text-muted-foreground hover:text-foreground hover:bg-muted/60"
@@ -260,7 +260,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               >
                 <span>{label}</span>
                 {id === "opportunities" && totalOpps > 0 && (
-                  <span className="text-xs bg-stone-200 text-stone-600 px-1.5 py-0.5 leading-none rounded-sm tabular-nums">
+                  <span className="text-xs bg-stone-200 text-stone-600 px-1.5 py-0.5 leading-none tabular-nums">
                     {totalOpps}
                   </span>
                 )}
@@ -270,7 +270,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               <Link
                 key={id}
                 href={href}
-                className="flex items-center px-3 py-2 text-sm rounded-sm transition-colors text-muted-foreground hover:text-foreground hover:bg-muted/60"
+                className="flex items-center px-3 py-2 text-sm transition-colors text-muted-foreground hover:text-foreground hover:bg-muted/60"
               >
                 {label}
               </Link>
@@ -310,7 +310,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
               {/* Applications panel (pipeline applications) */}
               {(activeOppFilter === "all" || activeOppFilter === "applied") && (applications.length > 0 || drafts.length > 0) && (
                 <div className="space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Applications</p>
+                  <p className="t-section-label">Applications</p>
                   <ApplicationsTab
                     initialApplications={applications as Parameters<typeof ApplicationsTab>[0]["initialApplications"]}
                     userId={user.id}
@@ -353,7 +353,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
           {activeTab === "subscriptions" && (
             <div className="space-y-6">
               <div className="space-y-1">
-                <p className="text-base font-semibold">My Support</p>
+                <p className="text-base font-medium">My Support</p>
                 <p className="text-sm text-muted-foreground">Artists you&apos;re supporting through Patronage.</p>
               </div>
 
@@ -410,7 +410,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
                           )}
                         </div>
                         <div className="flex items-center gap-3 shrink-0">
-                          <span className={`text-xs px-2 py-0.5 font-medium uppercase tracking-wide rounded-sm ${statusClass}`}>
+                          <span className={`text-xs px-2 py-0.5 font-medium uppercase tracking-wide ${statusClass}`}>
                             {statusLabel}
                           </span>
                           {isActive && isRecurring && <ManageSubscriptionButton />}

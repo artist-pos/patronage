@@ -22,20 +22,11 @@ export default async function UploadPage() {
   if (profile?.role === "partner") redirect("/studio");
 
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12">
-      <div className="mb-8 space-y-2">
-        <Link
-          href="/dashboard/collection"
-          className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-        >
-          ← Back to collection
-        </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Add to collection</h1>
-        <p className="text-sm text-muted-foreground">
-          Register a work you own. You can fill in as much detail as you have —
-          completeness can wait. The record stays private until you publish it.
-        </p>
+    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-10">
+      <div className="text-xs text-[color:var(--ink3)]">
+        <Link href="/dashboard/collection" className="hover:text-foreground">← Collection</Link>
       </div>
+      <h1 className="mt-2.5 text-[28px] font-normal leading-[34px] tracking-[-0.01em]">Add to collection</h1>
 
       <UploadForm />
     </div>

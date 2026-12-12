@@ -187,7 +187,7 @@ function ExhibitionCard({
               key={t}
               type="button"
               onClick={() => { onChange("type", t); onBlur(); }}
-              className={`px-2 py-0.5 font-mono text-xs transition-colors ${item.type === t ? "bg-foreground text-white" : "text-muted-foreground hover:text-foreground"} ${t === "Group" ? "border-l border-border" : ""}`}
+              className={`px-2 py-0.5 text-xs transition-colors ${item.type === t ? "bg-foreground text-white" : "text-muted-foreground hover:text-foreground"} ${t === "Group" ? "border-l border-border" : ""}`}
             >
               {t}
             </button>
@@ -640,7 +640,7 @@ export function ApplyForm({
   );
 
   const modeSegCls = (active: boolean) =>
-    `px-3 py-1.5 font-mono text-xs transition-colors ${
+    `px-3 py-1.5 text-xs transition-colors ${
       active ? "bg-foreground text-white" : "bg-card text-muted-foreground hover:text-foreground"
     }`;
 
@@ -872,7 +872,7 @@ export function ApplyForm({
               className="group flex items-center gap-2 flex-1 text-left"
             >
               <span
-                className={`shrink-0 w-6 h-6 flex items-center justify-center rounded-full font-mono text-xs transition-colors ${
+                className={`shrink-0 w-6 h-6 flex items-center justify-center rounded-full text-xs transition-colors ${
                   step === s.n ? "bg-foreground text-white" : step > s.n ? "bg-foreground/20 text-foreground group-hover:bg-foreground/30" : "bg-muted text-muted-foreground group-hover:bg-foreground/10"
                 }`}
               >
@@ -1236,7 +1236,7 @@ export function ApplyForm({
                           />
                         ))}
                       </div>
-                      <span className="font-mono text-xs text-muted-foreground">
+                      <span className="text-xs text-muted-foreground">
                         {selectedWorkIds.length}/{portfolioPickCount} selected
                       </span>
                     </div>
@@ -1255,7 +1255,7 @@ export function ApplyForm({
                           >
                             <Image src={w.thumbUrl ?? w.url} alt={w.title || "Untitled work"} fill className="object-cover" sizes="160px" />
                             {w.selected && (
-                              <span className="absolute top-0 left-0 z-10 w-5 h-5 bg-foreground text-white font-mono text-xs flex items-center justify-center leading-none">
+                              <span className="absolute top-0 left-0 z-10 w-5 h-5 bg-foreground text-white text-xs flex items-center justify-center leading-none">
                                 {selectedIndex}
                               </span>
                             )}
@@ -1321,7 +1321,7 @@ export function ApplyForm({
                     <button
                       type="button"
                       onClick={() => setSelectedArtworkId(null)}
-                      className={`aspect-square border font-mono text-xs flex items-center justify-center transition-colors ${
+                      className={`aspect-square border text-xs flex items-center justify-center transition-colors ${
                         selectedArtworkId === null ? "border-foreground bg-muted text-foreground" : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
                       }`}
                     >
@@ -1339,7 +1339,7 @@ export function ApplyForm({
                           }`}
                         >
                           <Image src={work.thumb_url ?? work.url} alt={work.caption ?? work.title ?? ""} fill className="object-cover" sizes="80px" />
-                          <span className={`absolute bottom-0 inset-x-0 text-center font-mono text-[9px] leading-none py-1 uppercase tracking-[0.08em] ${selected ? "bg-foreground text-white" : "bg-white/85 text-[color:var(--fg-muted)]"}`}>
+                          <span className={`absolute bottom-0 inset-x-0 text-center text-[9px] leading-none py-1 uppercase tracking-[0.08em] ${selected ? "bg-foreground text-white" : "bg-white/85 text-[color:var(--fg-muted)]"}`}>
                             for sale
                           </span>
                         </button>

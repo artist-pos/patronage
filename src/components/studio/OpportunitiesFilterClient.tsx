@@ -75,7 +75,7 @@ export function OpportunitiesFilterClient({
       {/* Applications panel */}
       {(filter === "applied" || (filter === "all" && applications.length > 0)) && (
         <div className="space-y-3">
-          <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Open Call Applications</p>
+          <p className="t-section-label">Open Call Applications</p>
           <ApplicationsTab
             initialApplications={applications}
             userId={userId}

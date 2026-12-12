@@ -125,7 +125,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
                     </span>
                   )}
                 </div>
-                <p className="text-xs text-muted-foreground font-mono">
+                <p className="text-xs text-muted-foreground">
                   /{username}/rooms/{room.slug}
                 </p>
                 {room.description && (
@@ -188,7 +188,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
                 value={title}
                 onChange={(e) => handleTitleChange(e.target.value)}
                 placeholder="e.g. Selected Works 2025"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
                 required
               />
             </div>
@@ -201,7 +201,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
                   value={slug}
                   onChange={(e) => setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, ""))}
                   placeholder="selected-works-2025"
-                  className="flex-1 h-10 px-3 border border-stone-200 rounded-lg text-sm font-mono"
+                  className="flex-1 h-10 px-3 border border-stone-200 text-sm"
                   required
                 />
               </div>
@@ -213,7 +213,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="A note for viewers"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
           </div>
@@ -264,7 +264,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {saving ? "Creating…" : "Create room"}
             </button>

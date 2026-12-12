@@ -169,7 +169,7 @@ export function ProvenanceLookup() {
             spellCheck={false}
             autoCapitalize="characters"
             inputMode="text"
-            className={`flex-1 h-12 px-3 pr-12 rounded-lg border text-sm font-mono uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-stone-900 ${
+            className={`flex-1 h-12 px-3 pr-12 rounded-lg border text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-stone-900 ${
               inputError ? "border-red-300" : "border-stone-200"
             }`}
           />

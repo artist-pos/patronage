@@ -18,6 +18,7 @@ import type { Opportunity, PartnerDocument, PipelineConfig, PostSelectionConfig 
 import type { TemplateKey } from "@/lib/pipeline-templates";
 import { ALL_STAGE_VALUES, type PipelineStagesConfig } from "@/lib/pipeline-stages";
 import type { LocalCriterion } from "./RubricBuilder";
+import type { BasicsSection } from "./ListingAside";
 
 interface Props {
   opp: Opportunity;
@@ -100,6 +101,7 @@ export function WizardShell({
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved">("idle");
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
+  const [basicsOpen, setBasicsOpen] = useState<BasicsSection | null>("bas");
   const router = useRouter();
 
   // Post-selection config
@@ -316,7 +318,7 @@ export function WizardShell({
         nextLabel={anonymous && isLastStep ? "Sign in to continue" : undefined}
       />
 
-      <main className="ams-comfort max-w-[1280px] mx-auto px-4 sm:px-6 py-10 pb-28">
+      <main className="ams-comfort mx-auto max-w-[1344px] px-4 pb-[120px] pt-10 sm:px-6 lg:px-12">
         {step === 1 && isPipeline && (
           <StepTemplate
             selectedTemplate={template}
@@ -348,6 +350,8 @@ export function WizardShell({
             isFree={!isPipeline}
             onChange={handleBasicsChange}
             canUploadImage={!anonymous}
+            open={basicsOpen}
+            onOpen={setBasicsOpen}
           />
         )}
 
@@ -396,6 +400,7 @@ export function WizardShell({
             criteria={criteria}
             isPipeline={isPipeline}
             submitError={submitError}
+            onGo={(section) => { setBasicsOpen(section); setStep(2); window.scrollTo({ top: 0 }); }}
           />
         )}
       </main>

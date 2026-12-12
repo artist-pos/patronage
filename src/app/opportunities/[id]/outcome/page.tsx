@@ -49,7 +49,7 @@ export default async function OutcomeReportPage({ params }: Props) {
   return (
     <div className="mx-auto max-w-[1600px] px-4 py-12 sm:px-6">
       <div className="max-w-[560px]">
-        <Link href={href} className="mb-6 inline-block font-mono text-xs text-muted-foreground hover:text-foreground">
+        <Link href={href} className="mb-6 inline-block text-xs text-muted-foreground hover:text-foreground">
           ← {opp.title}
         </Link>
         <h1 className="mb-2 text-2xl font-semibold tracking-tight">How did it go?</h1>

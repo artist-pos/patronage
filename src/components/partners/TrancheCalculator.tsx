@@ -60,7 +60,7 @@ export function TrancheCalculator({ tiers, defaultQtys }: Props) {
             key={tier.name}
             className="bg-stone-50 border border-border rounded-xl p-4 text-center"
           >
-            <p className="font-mono text-xs uppercase tracking-wider text-stone-500 mb-0.5">
+            <p className="text-xs uppercase tracking-wider text-stone-500 mb-0.5">
               {tier.name}
             </p>
             <p className="text-xs text-muted-foreground mb-3">{tier.area}</p>
@@ -106,7 +106,7 @@ export function TrancheCalculator({ tiers, defaultQtys }: Props) {
       <div className="bg-stone-50 border border-border rounded-xl px-5 py-4 flex flex-wrap items-center gap-6">
         {/* Qty controls */}
         <div className="flex flex-col items-center gap-2">
-          <span className="font-mono text-xs uppercase tracking-wider text-stone-500">
+          <span className="text-xs uppercase tracking-wider text-stone-500">
             Station EOIs
           </span>
           <div className="flex items-center gap-2">
@@ -132,7 +132,7 @@ export function TrancheCalculator({ tiers, defaultQtys }: Props) {
 
         {/* Price slider */}
         <div className="flex items-center gap-3 flex-1 min-w-[200px]">
-          <span className="font-mono text-xs text-stone-400 whitespace-nowrap">
+          <span className="text-xs text-stone-400 whitespace-nowrap">
             Est. cost each
           </span>
           <input
@@ -144,14 +144,14 @@ export function TrancheCalculator({ tiers, defaultQtys }: Props) {
             onChange={(e) => setStationPrice(parseInt(e.target.value))}
             className="flex-1 accent-black"
           />
-          <span className="font-mono text-sm text-stone-600 min-w-[60px] text-right tabular-nums">
+          <span className="text-sm text-stone-600 min-w-[60px] text-right tabular-nums">
             {fmt(stationPrice)}
           </span>
         </div>
 
         {/* Subtotal */}
         <div className="flex flex-col items-center gap-1">
-          <span className="font-mono text-xs uppercase tracking-wider text-stone-500">
+          <span className="text-xs uppercase tracking-wider text-stone-500">
             Subtotal
           </span>
           <span className="font-semibold text-base tabular-nums">
@@ -195,26 +195,26 @@ export function TrancheCalculator({ tiers, defaultQtys }: Props) {
             <p className="text-3xl font-semibold tabular-nums">
               {totalBoxCost > 0 ? `${pctToArtists}%` : "–"}
             </p>
-            <p className="font-mono text-xs uppercase tracking-wider text-stone-400 mt-1">
+            <p className="text-xs uppercase tracking-wider text-stone-400 mt-1">
               To artists
             </p>
           </div>
           <div>
             <p className="text-3xl font-semibold tabular-nums">{fmt(totalArtistFees)}</p>
-            <p className="font-mono text-xs uppercase tracking-wider text-stone-400 mt-1">
+            <p className="text-xs uppercase tracking-wider text-stone-400 mt-1">
               Total artist fees
             </p>
           </div>
           <div>
             <p className="text-3xl font-semibold tabular-nums">{fmt(programmeTotal)}</p>
-            <p className="font-mono text-xs uppercase tracking-wider text-stone-400 mt-1">
+            <p className="text-xs uppercase tracking-wider text-stone-400 mt-1">
               Programme total
             </p>
           </div>
         </div>
 
       {/* Footnote */}
-      <p className="font-mono text-xs text-stone-400">
+      <p className="text-xs text-stone-400">
         NZD, ex GST. Paint path materials shown. Wrap materials differ. Stations priced per concept via EOI.
       </p>
     </div>

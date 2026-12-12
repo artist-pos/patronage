@@ -9,6 +9,7 @@ import type {
   ArtworkSourceDocument,
   ArtworkSourceDocumentType,
 } from "@/types/database";
+import { DROP, DROP_IC, DROP_U, FLD, FL, UPLOAD_PATH } from "./board-styles";
 
 const DOC_TYPE_OPTIONS: { value: ArtworkSourceDocumentType; label: string }[] = [
   { value: "certificate", label: "Existing certificate" },
@@ -53,7 +54,6 @@ export function SourceDocsUploader({ artworkId, initialDocs }: Props) {
         return;
       }
       // The signed URL is server-rendered; reload to pick up the new row.
-      // Cheaper than re-fetching client-side and good enough at this volume.
       window.location.reload();
     });
   }
@@ -71,44 +71,40 @@ export function SourceDocsUploader({ artworkId, initialDocs }: Props) {
   }
 
   return (
-    <div className="space-y-4">
-      <div className="border border-dashed border-stone-200 rounded-lg p-4 space-y-3">
-        <p className="text-sm font-medium">Add a document</p>
-        <p className="text-xs text-muted-foreground">
-          Scans of paper certificates, gallery invoices, or receipts. Stored
-          privately — only you can view them.
-        </p>
+    <div className="space-y-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="block">
+          <span className={FL}>Document type</span>
+          <select
+            value={docType}
+            onChange={(e) => setDocType(e.target.value as ArtworkSourceDocumentType)}
+            className={FLD}
+          >
+            {DOC_TYPE_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>{opt.label}</option>
+            ))}
+          </select>
+        </label>
+        <label className="block">
+          <span className={FL}>Description (optional)</span>
+          <input
+            type="text"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Original gallery certificate, 2003"
+            className={FLD}
+          />
+        </label>
+      </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground">Document type</span>
-            <select
-              value={docType}
-              onChange={(e) =>
-                setDocType(e.target.value as ArtworkSourceDocumentType)
-              }
-              className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
-            >
-              {DOC_TYPE_OPTIONS.map((opt) => (
-                <option key={opt.value} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className="block space-y-1">
-            <span className="text-xs text-muted-foreground">Description (optional)</span>
-            <input
-              type="text"
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="e.g. Original gallery certificate, 2003"
-              className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
-            />
-          </label>
-        </div>
-
+      <label className={DROP}>
+        <span className={DROP_IC}>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d={UPLOAD_PATH} /></svg>
+        </span>
+        <span className="text-sm">
+          <span className={DROP_U}>{isPending ? "Uploading…" : "Add a file"}</span>
+          <span className="block text-xs text-[color:var(--ink3)]">PDF or image</span>
+        </span>
         <input
           ref={fileRef}
           type="file"
@@ -119,20 +115,19 @@ export function SourceDocsUploader({ artworkId, initialDocs }: Props) {
             if (fileRef.current) fileRef.current.value = "";
           }}
           disabled={isPending}
-          className="text-xs"
+          className="sr-only"
         />
-        {isPending && <p className="text-xs text-muted-foreground">Uploading…</p>}
-        {error && <p className="text-xs text-red-600">{error}</p>}
-      </div>
+      </label>
+      {error && <p className="text-xs text-[#B42318]">{error}</p>}
 
       {docs.length > 0 && (
-        <ul className="divide-y divide-stone-100 border border-stone-100 rounded-lg">
+        <ul className="border-t border-[#E7E5E4]">
           {docs.map((doc) => (
-            <li key={doc.id} className="flex items-center gap-3 p-3">
-              <span className="text-xs uppercase tracking-wider text-stone-500 min-w-[80px]">
+            <li key={doc.id} className="flex items-center gap-3 border-b border-[#E7E5E4] py-2.5">
+              <span className="min-w-[84px] text-[11px] uppercase tracking-[0.12em] text-[color:var(--ink3)]">
                 {doc.document_type}
               </span>
-              <span className="flex-1 text-sm truncate">
+              <span className="flex-1 truncate text-sm">
                 {doc.description || doc.storage_path.split("/").pop()}
               </span>
               {doc.signedUrl ? (
@@ -140,18 +135,18 @@ export function SourceDocsUploader({ artworkId, initialDocs }: Props) {
                   href={doc.signedUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-xs underline text-stone-700 hover:text-stone-900"
+                  className="border-b border-[color:var(--fg-subtle)] text-xs text-foreground hover:border-foreground"
                 >
                   View
                 </a>
               ) : (
-                <span className="text-xs text-stone-400">No preview</span>
+                <span className="text-xs text-[color:var(--fg-subtle)]">No preview</span>
               )}
               <button
                 type="button"
                 onClick={() => handleDelete(doc.id)}
                 disabled={isPending}
-                className="text-xs text-stone-400 hover:text-red-600 transition-colors"
+                className="text-xs text-[color:var(--ink3)] transition-colors hover:text-[#B42318]"
               >
                 Delete
               </button>

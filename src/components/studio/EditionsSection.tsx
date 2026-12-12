@@ -181,7 +181,7 @@ function PricingCalculator({
 
   return (
     <div className="border border-border bg-background p-4 space-y-4">
-      <p className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Pricing calculator</p>
+      <p className="t-section-label">Pricing calculator</p>
       <div className="flex border-b border-border">
         {(["original", "print", "manual"] as const).map((m) => (
           <button key={m} type="button" onClick={() => setCalcMode(m)} className={tabCls(calcMode === m)}>
@@ -393,7 +393,7 @@ export function EditionsSection({ workId, initialEditions }: Props) {
       {/* Left — editions content */}
       <div className="flex-1 min-w-0 space-y-4">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">
+          <h2 className="t-section-label">
             Editions
           </h2>
           <button

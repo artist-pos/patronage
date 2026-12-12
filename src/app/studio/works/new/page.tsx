@@ -51,7 +51,7 @@ export default async function NewWorkPage({ searchParams }: PageProps) {
         )}
       </div>
 
-      <h1 className="text-xl font-semibold mb-8">{isSale ? "Log a sale" : "Add a work"}</h1>
+      <h1 className="text-[20px] font-normal leading-[26px] mb-8">{isSale ? "Log a sale" : "Add a work"}</h1>
 
       <NewWorkClient profileId={user.id} mode={workMode} />
     </>

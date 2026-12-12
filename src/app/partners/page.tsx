@@ -145,7 +145,7 @@ export default async function PartnersPage() {
             <dl className="flex flex-wrap gap-x-12 gap-y-6 self-end">
               {stats.map(([n, label]) => (
                 <div key={label}>
-                  <dt className="font-mono text-[28px] font-semibold leading-none tracking-[-0.02em]">{n}</dt>
+                  <dt className="text-[28px] font-semibold leading-none tracking-[-0.02em]">{n}</dt>
                   <dd className="mt-2 text-[13px] text-[color:var(--fg-muted)]">{label}</dd>
                 </div>
               ))}
@@ -161,7 +161,7 @@ export default async function PartnersPage() {
             {PROCESS.map((step, i) => (
               <li key={step} className="flex items-center gap-3">
                 <span className="flex items-baseline gap-2">
-                  <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                  <span className="text-xs text-[color:var(--fg-subtle)]">
                     {String(i + 1).padStart(2, "0")}
                   </span>
                   <span className="text-[15px] font-medium tracking-[-0.01em]">{step}</span>
@@ -186,7 +186,7 @@ export default async function PartnersPage() {
           <div className="mt-12 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {SERVICES.map((s, i) => (
               <Link key={s.title} href={s.href} className="flex flex-col bg-white p-6 transition-opacity hover:opacity-75">
-                <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                <span className="text-xs text-[color:var(--fg-subtle)]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <h3 className="t-heading mt-6">{s.title}</h3>
@@ -267,7 +267,7 @@ export default async function PartnersPage() {
           <ol className="mt-12 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-5">
             {PLATFORM.map(([title, body], i) => (
               <li key={title} className="bg-white p-6">
-                <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+                <span className="text-xs text-[color:var(--fg-subtle)]">
                   {String(i + 1).padStart(2, "0")}
                 </span>
                 <h3 className="t-heading mt-6">{title}</h3>
@@ -280,7 +280,7 @@ export default async function PartnersPage() {
           <div className="mt-2 grid grid-cols-1 gap-2 lg:grid-cols-2">
             <div className="flex flex-col bg-white p-6 sm:p-8">
               <p className="text-[13px] font-medium text-[color:var(--fg-muted)]">List an opportunity</p>
-              <p className="mt-3 font-mono text-[28px] font-semibold leading-none tracking-[-0.02em]">Free</p>
+              <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-0.02em]">Free</p>
               <p className="t-body-sm mt-4 max-w-[440px] flex-1">
                 Your opportunity in the listings, search and the weekly email to artists, with
                 applications going wherever you already take them. Reviewed within two business
@@ -294,10 +294,10 @@ export default async function PartnersPage() {
             </div>
             <div className="flex flex-col bg-white p-6 sm:p-8">
               <p className="text-[13px] font-medium text-[color:var(--fg-muted)]">Open call: run applications through Patronage</p>
-              <p className="mt-3 font-mono text-[28px] font-semibold leading-none tracking-[-0.02em]">
+              <p className="mt-3 text-[28px] font-semibold leading-none tracking-[-0.02em]">
                 Free first round
               </p>
-              <p className="mt-2 font-mono text-[12px] text-[color:var(--fg-muted)]">then $200 NZD per round, plus card fee</p>
+              <p className="mt-2 text-[12px] text-[color:var(--fg-muted)]">then $200 NZD per round, plus card fee</p>
               <p className="t-body-sm mt-4 max-w-[440px] flex-1">
                 Everything in a listing, plus applications, panel review, notifications, file
                 delivery and follow-up reporting.

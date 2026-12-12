@@ -46,6 +46,15 @@
   --color-urgent: var(--urgent);
   --color-urgent-bg: var(--urgent-bg);
 
+  /* ─── Redesign ink scale + jobs (text-ink2, bg-well, border-border-mid…) ─ */
+  --color-ink2: var(--ink2);
+  --color-ink3: var(--ink3);
+  --color-well: var(--well);
+  --color-hover: var(--hover);
+  --color-border-mid: var(--border-mid);
+  --color-amber: var(--amber);
+  --color-alarm: var(--red);
+
   /* ─── Typefaces — wired to next/font (layout.tsx) ─────────────────────── */
   --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", monospace;
@@ -78,27 +87,33 @@
   --popover-foreground: var(--foreground);
 
   /* ─── Foregrounds ────────────────────────────────────────────────────── */
-  --foreground: #0a0a0a;              /* primary text */
-  --fg-muted: oklch(0.44 0 0);        /* ~#666 — secondary text (5.5:1 on #FAFAF9, WCAG AA) */
-  --fg-subtle: oklch(0.65 0 0);       /* ~#A3A3A3 — placeholder / disabled */
+  /* Redesign (R11 Components board): warm ink scale. */
+  --foreground: #0a0a0a;              /* ink — primary text */
+  --ink2: #44403C;                    /* body copy on secondary surfaces */
+  --ink3: #737373;                    /* meta (4.6:1 on paper, WCAG AA) */
+  --fg-muted: #57534E;                /* secondary text (7.4:1 on paper) */
+  --fg-subtle: #A8A29E;               /* labels, placeholder, disabled */
 
-  /* ─── Brand accent — Civic Teal ──────────────────────────────────────── */
-  /* SCARCITY RULE: teal appears ONLY on interactive/functional marks —
-     active nav, buttons/CTAs, focus rings, opportunity 3px left-border,
-     match scores. NEVER decorative. Section labels and metadata/update tags
-     stay on --fg-subtle / stone-400, never teal. Overusing a low-chroma
-     accent makes it read as arbitrary; scarcity is what makes it considered. */
-  --brand: oklch(0.42 0.075 190);            /* civic teal */
+  /* ─── Brand accent — Emerald ─────────────────────────────────────────── */
+  /* Colour has jobs: emerald means one thing, the action to take next —
+     the primary button, focus rings, live states (Listed, Available, Open
+     for commissions). Never decorative. Artwork supplies the colour. */
+  --brand: #1C5B58;                   /* emerald */
   --brand-foreground: #ffffff;
-  --brand-sub: oklch(0.96 0.015 190);        /* tint bg for brand pills/states */
-  --tint: oklch(0.42 0.075 190 / 0.04);      /* 4% teal — text/audio pin bg */
+  --brand-sub: #EAF1F0;               /* emerald tint — dropzone over, tips */
+  --tint: rgba(28, 91, 88, 0.04);     /* 4% emerald — text/audio pin bg */
+  --amber: #a45a06;                   /* needs you: holds, drafts */
+  --amber-tint: #FBF4EA;
+  --red: #9F1D1D;                     /* errors and money leaving you only */
+  --well: #F5F4F1;                    /* inset wells, image letterbox */
+  --hover: #EDEBE8;                   /* quiet-button hover surface */
 
   /* ─── Borders ────────────────────────────────────────────────────────── */
-  --border: oklch(0.91 0 0);          /* default: card, dividers, inputs */
-  --border-mid: oklch(0.83 0 0);      /* hover state border */
-  --border-strong: #000000;           /* outline buttons, featured cards */
-  --input: var(--border);
-  --ring: var(--border-strong);
+  --border: #E7E5E4;                  /* line — dividers, table rules, cards */
+  --border-mid: #D6D3D1;              /* line2 — control borders */
+  --border-strong: #0a0a0a;           /* ink outline, menus, featured */
+  --input: var(--border-mid);
+  --ring: var(--brand);
 
   /* ─── Interactive / Primary ──────────────────────────────────────────── */
   --primary: var(--foreground);       /* black — buttons, links */
@@ -113,13 +128,13 @@
   --accent-foreground: var(--foreground);
 
   /* ─── Semantic / Status ──────────────────────────────────────────────── */
-  --success: #10B981;   /* emerald — verified badges, "open for commissions" */
-  --success-bg: #ECFDF5;
-  --warning: #D97706;   /* amber — approaching deadline (≤14 days) */
-  --warning-bg: #FFFBEB;
-  --urgent: #DC2626;    /* red — closing today/tomorrow */
-  --urgent-bg: #FEF2F2;
-  --destructive: #DC2626;
+  --success: var(--brand);       /* live/available — "open for commissions" */
+  --success-bg: var(--brand-sub);
+  --warning: var(--amber);       /* approaching deadline (≤14 days), holds */
+  --warning-bg: var(--amber-tint);
+  --urgent: var(--red);          /* closing today/tomorrow */
+  --urgent-bg: #FBEDED;
+  --destructive: var(--red);
 
   /* ─── Shadows ────────────────────────────────────────────────────────── */
   --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.07);     /* default card */
@@ -181,19 +196,19 @@
 @layer components {
   .t-display {
     font-size: 48px;
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.06;
     letter-spacing: -0.032em;
   }
   .t-title {
     font-size: 28px;
-    font-weight: 600;
+    font-weight: 400;
     line-height: 1.2;
     letter-spacing: -0.025em;
   }
   .t-heading {
     font-size: 20px;
-    font-weight: 600;
+    font-weight: 500;
     line-height: 1.3;
     letter-spacing: -0.02em;
   }
@@ -211,15 +226,16 @@
     line-height: 1.5;
     color: var(--fg-muted);
   }
-  /* Section label — MONO voice. "SELECTED WORK · STUDIO UPDATES". Never teal. */
+  /* Section label — "SELECTED WORK · STUDIO UPDATES". Redesign: the sans
+     voice, small caps-style tracking. Never emerald. */
   .t-section-label {
-    font-family: var(--font-mono);
-    font-size: 10px;
+    font-family: var(--font-sans);
+    font-size: 11px;
     font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.1em;
+    letter-spacing: 0.08em;
     color: var(--fg-subtle);
-    line-height: 1;
+    line-height: 14px;
   }
 
   /* Pin-type kicker — the one mono label allowed in teal (functional mark):
@@ -307,30 +323,20 @@
      TAG / PILL SYSTEM — v2: square bordered mono chips. No fills, no radius.
      ═════════════════════════════════════════════════════════════════════ */
 
-  /* Default tag — "NZ" · "visual art" · "free" */
-  .tag {
-    display: inline-flex;
-    align-items: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    line-height: 1;
-    padding: 3px 7px;
-    border: 1px solid var(--border);
-    color: var(--fg-muted);
-    white-space: nowrap;
-  }
-
-  /* Legacy alias — same treatment as .tag (v1 filled pills are gone) */
+  /* Default tag — "NZ" · "visual art" · "free". Redesign: sans, 22px. */
+  .tag,
   .pill {
     display: inline-flex;
     align-items: center;
-    font-family: var(--font-mono);
-    font-size: 11px;
+    height: 22px;
+    font-family: var(--font-sans);
+    font-size: 12px;
     line-height: 1;
-    padding: 3px 7px;
+    padding: 0 7px;
     border: 1px solid var(--border);
     color: var(--fg-muted);
     white-space: nowrap;
+    box-sizing: border-box;
   }
   .pill-subdued {
     color: var(--fg-subtle);
@@ -381,8 +387,7 @@
   }
   .status-open::before {
     content: '';
-    width: 7px; height: 7px;
-    border-radius: 50%;
+    width: 6px; height: 6px;
     background: var(--success);
     flex-shrink: 0;
     animation: pulse-ring 2s ease-in-out infinite;
@@ -394,76 +399,270 @@
      BADGE SYSTEM — artist achievements
      ═════════════════════════════════════════════════════════════════════ */
 
-  /* Mono 9px/600, tinted bg, square — VERIFIED · EXHIBITED · GRANT RECIPIENT */
+  /* Achievements — Verified · Exhibited · Grant recipient. Redesign: plain
+     12px text, no fill. Amber means "needs you", so it isn't used here. */
   .badge {
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-family: var(--font-mono);
-    padding: 3px 7px;
-    font-size: 9px;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.1em;
+    font-family: var(--font-sans);
+    padding: 0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 18px;
+    color: var(--ink2);
     border-radius: 0;
   }
-  .badge-verified {
-    color: var(--success);
-    background: var(--success-bg);
-  }
-  .badge-exhibited {
-    color: var(--fg-muted);
-    background: var(--surface-muted);
-  }
-  .badge-grant {
-    color: var(--warning);
-    background: var(--warning-bg);
-  }
+  .badge + .badge { margin-left: 8px; }
+  .badge-verified { color: var(--brand); }
+  .badge-exhibited,
+  .badge-grant { color: var(--ink2); }
 
   /* ═════════════════════════════════════════════════════════════════════
      BUTTON SYSTEM
      ═════════════════════════════════════════════════════════════════════ */
 
+  /* Legacy button classes, restyled onto the redesign's three tiers so the
+     pages that still use them match the shared <Button>:
+     .btn-primary / .btn-brand → primary (emerald, ink wipes in on hover)
+     .btn-outline              → secondary (line border, firms up to ink)
+     .btn-ghost                → secondary, resting quieter */
   .btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
+    min-height: 36px;
     font-family: var(--font-sans);
     font-size: 14px;
     font-weight: 500;
-    padding: 9px 18px;
-    border-radius: var(--radius-lg);
-    border: none;
+    line-height: 1;
+    padding: 0 14px;
+    border-radius: 0;
+    border: 1px solid transparent;
     cursor: pointer;
-    transition: opacity 120ms ease;
+    white-space: nowrap;
     text-decoration: none;
-    letter-spacing: -0.01em;
+    box-sizing: border-box;
+    transition: color 150ms, border-color 150ms, background-color 150ms;
   }
-  .btn-primary { background: var(--foreground); color: #ffffff; }
-  .btn-primary:hover { opacity: 0.82; }
-  .btn-brand { background: var(--brand); color: #ffffff; }
-  .btn-brand:hover { opacity: 0.88; }
-  /* Outline / ghost — interface voice (mono), per canvases:
-     "follow" · "view brief template" · "Save draft" · "@handle" */
-  .btn-outline {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    background: transparent;
-    color: var(--foreground);
-    border: 1px solid var(--foreground);
-    transition: background 100ms ease;
+  .btn:active { transform: translateY(1px); }
+  .btn-primary,
+  .btn-brand {
+    position: relative;
+    overflow: hidden;
+    isolation: isolate;
+    background: var(--brand);
+    border-color: var(--brand);
+    color: #ffffff;
   }
-  .btn-outline:hover { background: var(--surface-muted); }
+  .btn-primary::before,
+  .btn-brand::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--foreground);
+    transform: scaleX(0);
+    transform-origin: left center;
+    transition: transform 280ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .btn-primary:hover::before,
+  .btn-brand:hover::before,
+  .btn-primary:focus-visible::before,
+  .btn-brand:focus-visible::before { transform: scaleX(1); }
+  .btn-primary:hover,
+  .btn-brand:hover { border-color: var(--foreground); }
+  .btn-outline,
   .btn-ghost {
-    font-family: var(--font-mono);
-    font-size: 13px;
-    background: transparent;
-    color: var(--fg-muted);
-    border: 1px solid var(--border);
-    transition: border-color 100ms ease, color 100ms ease;
+    background: #ffffff;
+    color: var(--ink2);
+    border-color: var(--border-mid);
+    font-weight: 400;
   }
+  .btn-ghost { color: var(--fg-muted); border-color: var(--border); }
+  .btn-outline:hover,
   .btn-ghost:hover { border-color: var(--foreground); color: var(--foreground); }
-  .btn-sm { font-size: 11px; padding: 6px 12px; }
+  .btn-sm { min-height: 28px; font-size: 13px; padding: 0 10px; }
+  @media (prefers-reduced-motion: reduce) {
+    .btn, .btn-primary::before, .btn-brand::before { transition: none; }
+  }
+
+  /* ═════════════════════════════════════════════════════════════════════
+     SHARED PARTS — from the R11 Components board ("One set of parts,
+     every board"). React wrappers live in src/components/ui/.
+     ═════════════════════════════════════════════════════════════════════ */
+
+  /* Segmented control — switches how the same things are shown. */
+  .ui-seg {
+    display: inline-flex;
+    border: 1px solid var(--border-mid);
+    background: #ffffff;
+  }
+  .ui-seg > button {
+    height: 30px;
+    padding: 0 12px;
+    border: 0;
+    background: none;
+    font-size: 13px;
+    color: #57534E;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .ui-seg > button:hover { color: var(--foreground); }
+  .ui-seg > button[aria-pressed="true"] { background: var(--foreground); color: #ffffff; }
+
+  /* Underline tabs — move between pages of one thing. */
+  .ui-tabs { display: flex; flex-wrap: wrap; gap: 0 24px; }
+  .ui-tabs > :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    height: 40px;
+    padding: 0;
+    background: none;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+    font-size: 14px;
+    color: var(--ink3);
+    cursor: pointer;
+    white-space: nowrap;
+    text-decoration: none;
+  }
+  .ui-tabs > :is(a, button):hover { color: var(--foreground); }
+  .ui-tabs > [aria-current="page"],
+  .ui-tabs > [aria-selected="true"] { color: var(--foreground); border-bottom-color: var(--foreground); }
+
+  /* Filter chip — filters, optional count in a faded <i>. */
+  .ui-chip {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 32px;
+    padding: 0 12px;
+    border: 1px solid var(--border-mid);
+    background: #ffffff;
+    font-size: 13px;
+    color: var(--foreground);
+    cursor: pointer;
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  .ui-chip:hover { border-color: var(--foreground); }
+  .ui-chip[aria-pressed="true"] { background: var(--foreground); border-color: var(--foreground); color: #ffffff; }
+  .ui-chip i { font-style: normal; opacity: 0.6; }
+
+  /* Square icon button — carousel and gallery controls. */
+  .ui-sq {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 40px; height: 40px; flex: none;
+    border: 1px solid var(--border-mid); background: #ffffff; color: var(--foreground);
+    cursor: pointer; transition: border-color .15s;
+  }
+  .ui-sq:hover { border-color: var(--foreground); }
+
+  /* Home: artist carousel — segmented progress and "up next" rows. */
+  .seg6 { display: flex; gap: 4px; flex: 1; }
+  .seg6 button { flex: 1; height: 20px; border: 0; background: none; padding: 0; cursor: pointer; display: flex; align-items: center; }
+  .seg6 button i { display: block; width: 100%; height: 2px; background: var(--border-mid); position: relative; overflow: hidden; }
+  .seg6 button.done i { background: var(--foreground); }
+  .seg6 button.on i::after { content: ""; position: absolute; inset: 0; background: var(--foreground); transform-origin: left; animation: home-prog 7s linear forwards; }
+  .seg6.paused button.on i::after { animation: none; transform: scaleX(.4); }
+  .nx { display: grid; grid-template-columns: 120px minmax(0,1fr); gap: 18px; align-items: center; padding: 14px; background: var(--well); cursor: pointer; border: 0; text-align: left; width: 100%; transition: background-color .15s; }
+  .nx:hover { background: var(--hover); }
+  .nx img { width: 120px; height: 120px; object-fit: cover; display: block; }
+
+  /* Home: Here Together pinboard. Notes, never sorted by count. */
+  .pb { background: #F3F1EC; position: relative; overflow: hidden; }
+  .note { position: relative; display: flex; flex-direction: column; min-height: 140px; padding: 20px 18px 12px; box-shadow: 0 1px 2px rgba(28,25,23,.1), 0 8px 18px -10px rgba(28,25,23,.4); transition: transform .2s ease; box-sizing: border-box; }
+  .note:hover { transform: rotate(0deg) translateY(-3px) !important; }
+  .note p { margin: 0; font-size: 16px; line-height: 23px; }
+  .note .note-pin { position: absolute; top: -5px; left: 50%; width: 10px; height: 10px; margin-left: -5px; background: #ED2100; box-shadow: 0 2px 3px rgba(0,0,0,.25); }
+  .note .who { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: auto; padding-top: 12px; font-size: 13px; color: var(--fg-muted); }
+  .heart { display: inline-flex; align-items: center; gap: 6px; height: 32px; border: 0; background: none; cursor: pointer; color: var(--fg-muted); font-size: 13px; padding: 0; }
+  .heart:hover svg { stroke: var(--foreground); }
+
+  /* Home: how-it-works stepper and its window. */
+  .step { display: block; width: 100%; text-align: left; background: none; border: 0; border-top: 1px solid var(--border); padding: 16px 0; cursor: pointer; }
+  .step .t { font-size: 20px; line-height: 28px; color: var(--fg-subtle); display: flex; gap: 14px; }
+  .step .n { font-size: 13px; color: var(--fg-subtle); width: 20px; padding-top: 4px; }
+  .step.on .t { color: var(--foreground); }
+  .step.on .n { color: var(--brand); }
+  .step .d { display: none; padding: 6px 0 0 34px; color: var(--fg-muted); max-width: 420px; }
+  .step.on .d { display: block; }
+  @media (max-width: 1023px) { .step .d { display: block; } .step .t { color: var(--foreground); } }
+  .win { background: #ffffff; border: 1px solid var(--border); box-shadow: 0 30px 60px -30px rgba(0,0,0,.18); overflow: hidden; }
+  .win > .bar { height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 12px; border-bottom: 1px solid #F0EFED; font-size: 11px; color: var(--fg-subtle); }
+  .win > .bar i { width: 8px; height: 8px; background: var(--border); display: block; flex: none; }
+
+  /* Gallery: work well, greyscale thumbnails that colour on hover, artist index. */
+  .gw { background: #F0EEEA; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+  .gw img { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
+  .gt { display: block; color: inherit; text-decoration: none; }
+  .gt img { filter: grayscale(1); opacity: .78; transition: filter .25s, opacity .25s; }
+  .gt:hover img, .gt:focus-visible img { filter: none; opacity: 1; }
+  .gt:hover .gtt { text-decoration: underline; text-underline-offset: 3px; }
+  .gix { grid-template-columns: repeat(5, minmax(0,1fr)); border-top: 1px solid var(--border); }
+  .gix button { display: grid; grid-template-columns: 56px minmax(0,1fr); gap: 12px; align-items: center; padding: 14px 12px 0 0; border: 0; border-top: 2px solid transparent; margin-top: -1px; background: none; text-align: left; cursor: pointer; color: var(--ink3); }
+  .gix button img { width: 56px; height: 56px; object-fit: cover; display: block; filter: grayscale(1); opacity: .7; transition: filter .25s, opacity .25s; }
+  .gix button:hover, .gix button.on { color: var(--foreground); }
+  .gix button:hover img, .gix button.on img { filter: none; opacity: 1; }
+  .gix button.on { border-top-color: var(--foreground); }
+
+  /* Status pill — four tones so status reads before the word does. */
+  .ui-pill {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 8px;
+    border: 1px solid var(--border-mid);
+    background: #ffffff;
+    font-size: 12px;
+    line-height: 1;
+    color: var(--ink2);
+    white-space: nowrap;
+    box-sizing: border-box;
+  }
+  .ui-pill[data-tone="live"] { border-color: var(--brand); color: var(--brand); }
+  .ui-pill[data-tone="needs"] { border-color: var(--amber); color: var(--amber); }
+  .ui-pill[data-tone="final"] { background: var(--foreground); border-color: var(--foreground); color: #ffffff; }
+
+  /* Tip — the one place an explanation may live: temporary, dismissed with ×. */
+  .ui-tip {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    max-width: 640px;
+    padding: 9px 6px 9px 12px;
+    background: var(--brand-sub);
+    border-left: 2px solid var(--brand);
+    font-size: 13px;
+    line-height: 19px;
+    color: var(--ink2);
+    box-sizing: border-box;
+  }
+
+  /* Dropzone — every upload is a tinted card you can click or drop onto. */
+  .ui-drop {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    border: 1px dashed var(--fg-subtle);
+    background: var(--well);
+    cursor: pointer;
+    box-sizing: border-box;
+  }
+  .ui-drop:hover,
+  .ui-drop:focus-visible,
+  .ui-drop[data-over="true"] { background: var(--brand-sub); border: 1px solid var(--brand); }
+
+  /* Focus — one emerald ring across the system. */
+  :where(a, button, [role="button"], summary):focus-visible {
+    outline: 2px solid var(--brand);
+    outline-offset: 2px;
+  }
 
   /* ─── Skeleton loading ───────────────────────────────────────────────── */
   .skeleton {
@@ -478,8 +677,8 @@
    ═══════════════════════════════════════════════════════════════════════ */
 
 @keyframes pulse-ring {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5); }
-  60%      { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(28, 91, 88, 0.45); }
+  60%      { box-shadow: 0 0 0 5px rgba(28, 91, 88, 0); }
 }
 @keyframes pin-in {
   from { opacity: 0; transform: translateY(10px); }
@@ -490,6 +689,14 @@
   50%      { opacity: 0.82; }
 }
 /* Discipline marquee (home) — content duplicated once, so -50% loops seamlessly */
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes home-prog {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
 @keyframes scroll-left {
   from { transform: translateX(0); }
   to   { transform: translateX(-50%); }

@@ -22,7 +22,7 @@ export function SideCard({
     <section className="border border-border bg-card">
       <div className="flex items-baseline justify-between gap-2 px-4 pt-4">
         <h2 className="t-section-label">{title}</h2>
-        {meta && <span className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">{meta}</span>}
+        {meta && <span className="truncate text-[11px] text-[color:var(--fg-muted)]">{meta}</span>}
       </div>
       <div className="px-4 pb-4 pt-3">{children}</div>
       {footer && <div className="border-t border-border px-4 py-3">{footer}</div>}
@@ -51,13 +51,13 @@ function EventMini({ e }: { e: ExploreEvent }) {
           // eslint-disable-next-line @next/next/no-img-element
           <img src={img} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
-          <span className="absolute inset-0 flex flex-col items-center justify-center font-mono text-[color:var(--fg-subtle)]">
+          <span className="absolute inset-0 flex flex-col items-center justify-center text-[color:var(--fg-subtle)]">
             <span className="text-[26px] font-semibold leading-none">{p.day}</span>
             <span className="mt-1 text-[11px] tracking-[0.08em]">{p.month}</span>
           </span>
         )}
         {img && (
-          <span className="absolute left-2 top-2 w-[38px] border border-foreground bg-card text-center font-mono">
+          <span className="absolute left-2 top-2 w-[38px] border border-foreground bg-card text-center">
             <span className="block bg-black py-px text-[9px] font-semibold tracking-[0.04em] text-white">{p.month}</span>
             <span className="block py-0.5 text-[15px] font-semibold leading-none">{p.day}</span>
           </span>
@@ -66,12 +66,12 @@ function EventMini({ e }: { e: ExploreEvent }) {
       <div className="space-y-1 p-3">
         {e.label && <p className="t-section-label text-brand">{e.label}</p>}
         <p className="line-clamp-2 text-[13px] font-medium leading-[1.3]">{e.title}</p>
-        <p className="truncate font-mono text-[11px] text-[color:var(--fg-muted)]">
+        <p className="truncate text-[11px] text-[color:var(--fg-muted)]">
           {[p.weekday, time].filter(Boolean).join(" · ")}
         </p>
         {where && <p className="truncate text-[12px] text-[color:var(--fg-muted)]">{where}</p>}
         {e.host && (
-          <p className="truncate border-t border-border pt-2 font-mono text-[11px] text-[color:var(--fg-subtle)]">
+          <p className="truncate border-t border-border pt-2 text-[11px] text-[color:var(--fg-subtle)]">
             {e.host}
           </p>
         )}

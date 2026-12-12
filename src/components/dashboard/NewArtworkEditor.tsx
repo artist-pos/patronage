@@ -459,7 +459,7 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
                 onChange={e => setTextContent(e.target.value)}
                 placeholder="Poem, lyrics, artist statement, short fiction…"
                 rows={4}
-                className={`${inputCls} resize-none overflow-hidden font-mono text-sm leading-relaxed`}
+                className={`${inputCls} resize-none overflow-hidden text-sm leading-relaxed`}
                 onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
               />
             </>
@@ -569,15 +569,15 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
                   <div className="border border-stone-200 px-3 py-2 space-y-0.5 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Listing price</span>
-                      <span className="font-mono">{currency} {parseFloat(price).toFixed(2)}</span>
+                      <span className="">{currency} {parseFloat(price).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Patronage commission (10%)</span>
-                      <span className="font-mono">−{currency} {(parseFloat(price) * 0.10).toFixed(2)}</span>
+                      <span className="">−{currency} {(parseFloat(price) * 0.10).toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between border-t border-stone-200 pt-1 mt-1">
                       <span className="font-medium">Your take-home</span>
-                      <span className="font-mono font-medium">{currency} {(parseFloat(price) * 0.90).toFixed(2)}</span>
+                      <span className="font-medium">{currency} {(parseFloat(price) * 0.90).toFixed(2)}</span>
                     </div>
                     <p className="text-sm text-muted-foreground pt-1 leading-relaxed">
                       Card processing fee (2.9% + 30c) is added to the buyer&rsquo;s total at checkout — separate from your commission.

@@ -7,12 +7,13 @@ import { ApplicationLinksEditor } from "@/components/opportunities/ApplicationLi
 import { OrganiserField } from "@/components/opportunities/OrganiserField";
 import type { ApplicationLink, Opportunity, OppTypeEnum } from "@/types/database";
 import { OPPORTUNITY_SOURCES } from "@/lib/opportunity-sources";
+import { ListingCardPreview, ListingChecklist, countryLabel, formatDay, hasDescription, type BasicsSection } from "./ListingAside";
 import { ARTIST_PAYMENT_OPTIONS, CAPTION_MAX, CURRENCIES } from "@/lib/opportunity-fields";
 import { CAREER_STAGE_TAGS, CONTRACT_TYPES, COUNTRIES, DISCIPLINES, GRANT_SUBTYPES, OPP_TYPES, getFundingFieldMeta, showField } from "@/lib/opportunity-constants";
 
 // ── AI Parser ─────────────────────────────────────────────────────────────────
 
-const FIELD_CLS = "w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black";
+const FIELD_CLS = "w-full min-h-10 border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
 
 interface ParsedOpportunity {
   title?: string;
@@ -104,7 +105,7 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
       if (!res.ok) throw new Error(data.error ?? "Parse failed");
       onParsed(mapParsedToPatch(data as ParsedOpportunity), inputType === "url" ? "URL" : inputType === "text" ? "text" : "PDF");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not parse. Try pasting the text directly.");
+      setError(err instanceof Error ? err.message : "Couldn’t read that. Try pasting the text instead.");
     } finally {
       setParsing(false);
     }
@@ -113,7 +114,7 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
   if (parsing) {
     return (
       <div
-        className="border border-black/20 flex items-center justify-center"
+        className="mb-[22px] border border-[#D6D3D1] flex items-center justify-center"
         style={{
           minHeight: "120px",
           background: "linear-gradient(90deg,#f0efe8 25%,#fafaf9 50%,#f0efe8 75%)",
@@ -128,23 +129,23 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
   }
 
   return (
-    <div className="border border-black/30 bg-blue-50/20 p-4 space-y-3">
-      <p className="text-sm font-semibold uppercase tracking-widest text-muted-foreground">
-        Autofill from URL, text, or PDF
-      </p>
-      <div className="flex gap-1.5">
+    <div className="mb-[22px] border border-[#D6D3D1] bg-white p-3.5 space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+      <span className="text-[15px]">Autofill from a link, text or PDF</span>
+      <div className="inline-flex border border-[#D6D3D1]">
         {(["url", "text", "file"] as const).map((m) => (
           <button
             key={m}
             type="button"
             onClick={() => setMode(m)}
-            className={`text-sm px-3 py-1 border leading-none transition-colors ${
-              mode === m ? "bg-black text-white border-black" : "border-black/40 hover:border-black"
+            className={`h-[30px] px-3 text-[13px] transition-colors ${
+              mode === m ? "bg-foreground text-white" : "bg-white text-[#57534E] hover:text-foreground"
             }`}
           >
-            {m === "url" ? "URL" : m === "text" ? "Text" : "PDF"}
+            {m === "url" ? "Link" : m === "text" ? "Text" : "PDF"}
           </button>
         ))}
+      </div>
       </div>
       {mode === "url" && (
         <div className="flex gap-2">
@@ -153,14 +154,14 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
             value={urlInput}
             onChange={(e) => setUrlInput(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (urlInput.trim()) parse("url", urlInput.trim()); } }}
-            placeholder="Paste opportunity URL…"
+            placeholder="Paste the opportunity’s web address"
             className={`${FIELD_CLS} flex-1`}
           />
           <button
             type="button"
             onClick={() => urlInput.trim() && parse("url", urlInput.trim())}
             disabled={!urlInput.trim()}
-            className="border border-black px-3 py-2 text-sm hover:bg-muted transition-colors disabled:opacity-40 whitespace-nowrap"
+            className="h-10 border border-[#D6D3D1] bg-white px-3 text-sm hover:border-foreground disabled:opacity-40 whitespace-nowrap"
           >
             Autofill
           </button>
@@ -172,14 +173,14 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
             value={textInput}
             onChange={(e) => setTextInput(e.target.value)}
             rows={4}
-            placeholder="Paste the opportunity description, eligibility criteria, funding details…"
-            className={`${FIELD_CLS} resize-none`}
+            placeholder="Paste the description, eligibility, funding details…"
+            className={`${FIELD_CLS} resize-none py-2.5`}
           />
           <button
             type="button"
             onClick={() => textInput.trim() && parse("text", textInput.trim())}
             disabled={!textInput.trim()}
-            className="border border-black px-3 py-2 text-sm hover:bg-muted transition-colors disabled:opacity-40"
+            className="h-9 border border-[#D6D3D1] bg-white px-3 text-sm hover:border-foreground disabled:opacity-40"
           >
             Autofill
           </button>
@@ -192,15 +193,15 @@ function OpportunityParser({ onParsed }: { onParsed: (patch: Patch, source: stri
             onDrop={(e) => { e.preventDefault(); setFileDragOver(false); const f = e.dataTransfer.files[0]; if (f?.type === "application/pdf") parse("file", f); }}
             onDragOver={(e) => { e.preventDefault(); setFileDragOver(true); }}
             onDragLeave={() => setFileDragOver(false)}
-            className={`border border-dashed border-black/40 p-6 text-center cursor-pointer text-sm text-muted-foreground transition-colors ${fileDragOver ? "bg-muted" : "hover:bg-muted/40"}`}
+            className={`border border-dashed p-[22px] text-center cursor-pointer text-sm transition-colors ${fileDragOver ? "border-solid border-[color:var(--brand)] bg-[#EAF1F0]" : "border-[#A8A29E] bg-white text-[#57534E] hover:border-[color:var(--brand)]"}`}
           >
-            Drop a PDF here, or click to browse
+            Drop a PDF here, or choose one
           </div>
           <input ref={fileRef} type="file" accept="application/pdf" className="hidden"
             onChange={(e) => { const f = e.target.files?.[0]; if (f) parse("file", f); }} />
         </div>
       )}
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-[#B42318]">{error}</p>}
     </div>
   );
 }
@@ -246,9 +247,12 @@ interface Props {
   onChange: (patch: Patch) => void;
   /** Image upload needs auth (storage RLS); off for the anonymous wizard. */
   canUploadImage?: boolean;
+  /** Which section is open; owned by the wizard so the Check step can jump back to one. */
+  open: BasicsSection | null;
+  onOpen: (s: BasicsSection | null) => void;
 }
 
-export function StepBasics({ opp, isFree, onChange, canUploadImage = true }: Props) {
+export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open, onOpen }: Props) {
   const [imageUploading, setImageUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [secondaryImageUploading, setSecondaryImageUploading] = useState(false);
@@ -317,669 +321,536 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true }: Pro
     setTagInput("");
   }
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-10 items-start">
-    <div className="space-y-8">
-      <div className="space-y-1">
-        <h2 className="text-lg font-semibold">About your opportunity</h2>
-        <p className="text-sm text-stone-500">Tell artists what this is, who it is for and when it closes.</p>
-      </div>
+  const type = opp.type ?? "Grant";
+  const email = (opp as unknown as { contact_email?: string | null }).contact_email ?? "";
+  const links = (opp.application_links ?? []).filter((l) => l.url.trim());
+  const fundingMeta = getFundingFieldMeta(type);
+  const need = {
+    bas: !opp.title?.trim() || !opp.organiser?.trim() || !opp.country,
+    desc: !hasDescription(opp),
+  };
+  const fee = opp.entry_fee_local ?? opp.entry_fee;
 
-      {/* AI Parser */}
-      {autofillSource ? (
-        <div className="flex items-center justify-between bg-blue-50 border border-blue-200 px-4 py-2.5 text-sm">
-          <span className="text-blue-800">Autofilled from {autofillSource}. Review and edit below.</span>
-          <button
-            type="button"
-            onClick={() => setAutofillSource(null)}
-            className="text-sm text-blue-600 underline underline-offset-2 hover:text-blue-800 ml-4 shrink-0"
-          >
-            Try another
-          </button>
-        </div>
-      ) : (
-        <OpportunityParser
-          onParsed={(patch, source) => { onChange(patch); setAutofillSource(source); }}
-        />
-      )}
+  const summary: Record<BasicsSection, string> = {
+    bas: opp.title?.trim() || opp.organiser?.trim()
+      ? [opp.organiser, type, countryLabel(opp.country)].filter(Boolean).join(" · ")
+      : "Title, organising body and type",
+    when: opp.city || opp.deadline || opp.opens_at
+      ? [opp.city, opp.deadline ? `closes ${formatDay(opp.deadline)}` : null].filter(Boolean).join(" · ") || `opens ${formatDay(opp.opens_at)}`
+      : "No dates yet",
+    money: opp.funding_range || fee || opp.artist_payment_type
+      ? [opp.funding_range, fee ? `${opp.entry_fee_currency ?? "NZD"} ${fee} entry` : null, opp.artist_payment_type].filter(Boolean).join(" · ")
+      : "Nothing set · optional",
+    desc: hasDescription(opp)
+      ? opp.caption?.trim() ? "Summary and full description" : "Full description"
+      : "No description yet",
+    apply: isFree
+      ? [links[0]?.label || (links.length ? "Application link" : null), email || null].filter(Boolean).join(" · ") || "No link yet"
+      : ["On Patronage", email || null].filter(Boolean).join(" · "),
+    img: opp.featured_image_url ? (opp.secondary_image_url ? "Featured and second image" : "Featured image") : "No image yet",
+    who: (opp.sub_categories ?? []).length || (opp.career_stage ?? []).length || (opp.tags ?? []).length
+      ? [
+          (opp.sub_categories ?? []).join(", ") || null,
+          (opp.career_stage ?? []).length ? (opp.career_stage ?? []).join(", ") : "all stages",
+          (opp.tags ?? []).length ? `${(opp.tags ?? []).length} tag${(opp.tags ?? []).length === 1 ? "" : "s"}` : null,
+        ].filter(Boolean).join(" · ")
+      : "Everyone",
+  };
 
-      <div className="space-y-5">
-        {/* Title */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Title <span className="text-stone-500">*</span></label>
-          <input
-            type="text"
-            value={opp.title ?? ""}
-            onChange={(e) => onChange({ title: e.target.value })}
-            placeholder="e.g. Auckland Writers Residency 2026"
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-          />
-        </div>
+  function go(section: BasicsSection) {
+    onOpen(section);
+    requestAnimationFrame(() => {
+      document.getElementById(`lb-${section}`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+  }
 
-        {/* Organiser */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Organising body <span className="text-stone-500">*</span></label>
-          <OrganiserField
-            allowLink={canUploadImage}
-            value={opp.organiser ?? ""}
-            linkedProfileId={opp.organiser_profile_id ?? null}
-            onChange={(organiser, organiserProfileId) =>
-              onChange({
-                organiser,
-                ...(organiserProfileId !== (opp.organiser_profile_id ?? null)
-                  ? { organiser_profile_id: organiserProfileId }
-                  : {}),
-              })
-            }
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-          />
-        </div>
-
-        {/* Type + Country row */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Opportunity type</label>
-            <select
-              value={opp.type ?? "Grant"}
-              onChange={(e) => onChange({ type: e.target.value as OppTypeEnum })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            >
-              {OPP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Country</label>
-            <select
-              value={opp.country ?? "NZ"}
-              onChange={(e) => onChange({ country: e.target.value })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            >
-              {COUNTRIES.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-          </div>
-        </div>
-
-        {/* City */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">City <span className="text-stone-500">optional</span></label>
-          <input
-            type="text"
-            value={opp.city ?? ""}
-            onChange={(e) => onChange({ city: e.target.value || null })}
-            placeholder="e.g. Auckland, or Multiple Locations"
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-          />
-        </div>
-
-        {/* Dates row */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Opens on <span className="text-stone-500">optional</span></label>
-            <input
-              type="date"
-              value={opp.opens_at?.slice(0, 10) ?? ""}
-              onChange={(e) => onChange({ opens_at: e.target.value || null })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Deadline <span className="text-stone-500">optional</span></label>
-            <input
-              type="date"
-              value={opp.deadline?.slice(0, 10) ?? ""}
-              onChange={(e) => onChange({ deadline: e.target.value || null })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-          </div>
-        </div>
-
-        {/* Optional event: also lists this in Explore > Events */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Opening night or event date <span className="text-stone-500">optional</span></label>
-            <input
-              type="date"
-              value={opp.event_date?.slice(0, 10) ?? ""}
-              onChange={(e) =>
-                onChange(
-                  e.target.value
-                    ? { event_date: e.target.value }
-                    : { event_date: null, event_time: null, event_venue: null, event_label: null },
-                )
-              }
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-          </div>
-          {opp.event_date && (
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Time <span className="text-stone-500">optional</span></label>
-              <input
-                type="time"
-                value={opp.event_time?.slice(0, 5) ?? ""}
-                onChange={(e) => onChange({ event_time: e.target.value || null })}
-                className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-              />
-            </div>
-          )}
-        </div>
-        {opp.event_date && (
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">What is it</label>
-              <input
-                type="text"
-                maxLength={60}
-                placeholder="Opening night"
-                value={opp.event_label ?? ""}
-                onChange={(e) => onChange({ event_label: e.target.value || null })}
-                className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-              />
-            </div>
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Where</label>
-              <input
-                type="text"
-                maxLength={200}
-                placeholder="Venue, town"
-                value={opp.event_venue ?? ""}
-                onChange={(e) => onChange({ event_venue: e.target.value || null })}
-                className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Funding + fee row */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">{getFundingFieldMeta(opp.type ?? "Grant").label.replace(/ \(optional\)$/, "")} <span className="text-stone-500">optional</span></label>
-            <input
-              type="text"
-              value={opp.funding_range ?? ""}
-              onChange={(e) => onChange({ funding_range: e.target.value || null })}
-              placeholder={getFundingFieldMeta(opp.type ?? "Grant").placeholder}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Entry fee <span className="text-stone-500">optional</span></label>
-            <div className="flex gap-2">
-              <select
-                value={opp.entry_fee_currency ?? "NZD"}
-                onChange={(e) => onChange({ entry_fee_currency: e.target.value })}
-                className="border border-black bg-background px-2 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-              >
-                {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-              </select>
-              <input
-                type="number"
-                min="0"
-                step="0.01"
-                value={opp.entry_fee_local ?? opp.entry_fee ?? ""}
-                onChange={(e) => onChange({ entry_fee: e.target.value ? parseFloat(e.target.value) : null })}
-                placeholder="0.00"
-                className="flex-1 border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Type-specific details: the same fields, shown for the same types, as OpportunityForm */}
-        {(showField(opp.type ?? "Grant", "recipients") || showField(opp.type ?? "Grant", "grantSubtype") ||
-          showField(opp.type ?? "Grant", "duration") || showField(opp.type ?? "Grant", "contractType")) && (
-          <div className="grid grid-cols-2 gap-4">
-            {showField(opp.type ?? "Grant", "recipients") && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">
-                  {opp.type === "Prize" ? "Number of winners" : "Number of recipients"} <span className="text-stone-500">optional</span>
-                </label>
-                <input
-                  type="number"
-                  min={1}
-                  value={opp.recipients_count ?? ""}
-                  onChange={(e) => onChange({ recipients_count: e.target.value ? parseInt(e.target.value) : null })}
-                  placeholder="e.g. 3"
-                  className={FIELD_CLS}
-                />
-              </div>
-            )}
-            {showField(opp.type ?? "Grant", "grantSubtype") && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Grant type <span className="text-stone-500">optional</span></label>
-                <select
-                  value={opp.grant_type ?? ""}
-                  onChange={(e) => onChange({ grant_type: e.target.value || null })}
-                  className={FIELD_CLS}
-                >
-                  <option value="">– Select –</option>
-                  {GRANT_SUBTYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-            )}
-            {showField(opp.type ?? "Grant", "duration") && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Duration <span className="text-stone-500">optional</span></label>
-                <input
-                  type="text"
-                  value={opp.grant_type ?? ""}
-                  onChange={(e) => onChange({ grant_type: e.target.value || null })}
-                  placeholder="e.g. 3 months"
-                  className={FIELD_CLS}
-                />
-              </div>
-            )}
-            {showField(opp.type ?? "Grant", "contractType") && (
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium">Contract type <span className="text-stone-500">optional</span></label>
-                <select
-                  value={opp.grant_type ?? ""}
-                  onChange={(e) => onChange({ grant_type: e.target.value || null })}
-                  className={FIELD_CLS}
-                >
-                  <option value="">– Select –</option>
-                  {CONTRACT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
-                </select>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Artist payment + travel / accommodation: the same transparency fields as every other listing form */}
-        <div className="space-y-5">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Artist payment <span className="text-stone-500">optional</span></label>
-            <select
-              value={opp.artist_payment_type ?? ""}
-              onChange={(e) => onChange({ artist_payment_type: e.target.value || null })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black sm:max-w-xs"
-            >
-              <option value="">– None / N/A –</option>
-              {ARTIST_PAYMENT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
-            </select>
-          </div>
-
-          {showField(opp.type ?? "Grant", "accommodation") && (
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium">Travel / accommodation support <span className="text-stone-500">optional</span></label>
-              <div className="flex gap-3">
-                {([{ val: null, label: "Unknown" }, { val: true, label: "Yes" }, { val: false, label: "No" }] as const).map(({ val, label }) => (
-                  <button
-                    key={label}
-                    type="button"
-                    onClick={() => onChange({ travel_support: val })}
-                    className={`text-sm px-3 py-1.5 border transition-colors ${
-                      (opp.travel_support ?? null) === val
-                        ? "border-black bg-black text-white"
-                        : "border-stone-200 hover:border-black"
-                    }`}
-                  >
-                    {label}
-                  </button>
-                ))}
-              </div>
-              {opp.travel_support && (
-                <input
-                  type="text"
-                  value={opp.travel_support_details ?? ""}
-                  onChange={(e) => onChange({ travel_support_details: e.target.value || null })}
-                  placeholder="e.g. flights + accommodation covered"
-                  className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-                />
-              )}
-            </div>
-          )}
-        </div>
-        {/* Caption */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Short summary <span className="text-stone-500">optional — shown on cards</span></label>
-          <input
-            type="text"
-            maxLength={CAPTION_MAX}
-            value={opp.caption ?? ""}
-            onChange={(e) => onChange({ caption: e.target.value || null })}
-            placeholder={`One-line summary (max ${CAPTION_MAX} characters)`}
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-          />
-          <p className="text-sm text-stone-500 text-right">{(opp.caption ?? "").length}/{CAPTION_MAX}</p>
-        </div>
-
-        {/* Description */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Full description</label>
-          <DescriptionToolbar
-            textareaRef={descriptionRef}
-            onChange={(v) => onChange({ full_description: v || null })}
-          />
-          <textarea
-            ref={descriptionRef}
-            rows={6}
-            value={opp.full_description ?? opp.description ?? ""}
-            onChange={(e) => onChange({ full_description: e.target.value || null })}
-            placeholder="Eligibility criteria, what's involved, context, contact information…"
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black resize-none rounded-t-none"
-          />
-        </div>
-
-        {/* Application links — free/external listings only; pipeline applications run entirely through Patronage */}
-        {isFree && (
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Application links <span className="text-stone-500">optional</span></label>
-            <ApplicationLinksEditor
-              links={opp.application_links ?? []}
-              onChange={handleLinksChange}
-            />
-          </div>
-        )}
-
-        {/* Contact email */}
-        <div className="space-y-1.5">
-          <label className="text-sm font-medium">Contact email <span className="text-stone-500">optional</span></label>
-          <input
-            type="email"
-            value={(opp as unknown as { contact_email?: string | null }).contact_email ?? ""}
-            onChange={(e) => onChange({ contact_email: e.target.value || null })}
-            placeholder="applications@example.com"
-            className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black sm:max-w-sm"
-          />
-        </div>
-
-        {/* Source attribution — filled in by autofill when the URL is a board we know */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">
-              Sourced from <span className="text-stone-500">optional</span>
-            </label>
-            <select
-              value={opp.source ?? ""}
-              onChange={(e) => onChange({ source: e.target.value || null })}
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            >
-              <option value="">— Not sourced —</option>
-              {OPPORTUNITY_SOURCES.map((s) => (
-                <option key={s.key} value={s.key}>{s.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">
-              Source page URL <span className="text-stone-500">optional</span>
-            </label>
-            <input
-              type="url"
-              value={opp.source_url ?? ""}
-              onChange={(e) => onChange({ source_url: e.target.value || null })}
-              placeholder="Listing page on the source site"
-              className="w-full border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-          </div>
-        </div>
-
-        {/* Featured image */}
-        {!canUploadImage ? (
-          <div className="space-y-1.5">
-            <label className="text-sm font-medium">Featured image</label>
-            <p className="text-sm text-stone-500 border border-dashed border-black/20 px-4 py-3">
-              You can add a featured image once you&rsquo;ve signed in — everything
-              you&rsquo;ve entered will be kept.
-            </p>
-          </div>
-        ) : (
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Featured image</label>
-          {opp.featured_image_url && (
-            <div className="relative border border-black bg-[#E5E7EB] overflow-hidden flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={opp.featured_image_url} alt="" className="w-full max-h-56 object-contain" />
-              <button
-                type="button"
-                onClick={() => onChange({ featured_image_url: null })}
-                className="absolute top-2 right-2 bg-black text-white text-sm px-2 py-1 hover:bg-black/70"
-              >
-                Remove
-              </button>
-            </div>
-          )}
-          <div
-            onClick={() => imageRef.current?.click()}
-            onDrop={(e) => {
-              e.preventDefault();
-              setDragOver(false);
-              const file = e.dataTransfer.files[0];
-              if (file?.type.startsWith("image/")) handleImageUpload(file);
-            }}
-            onDragOver={(e) => { e.preventDefault(); setDragOver(true); }}
-            onDragLeave={() => setDragOver(false)}
-            className={`border border-dashed border-black p-8 text-center cursor-pointer text-sm text-muted-foreground transition-colors ${
-              dragOver ? "bg-muted" : "hover:bg-muted/40"
-            }`}
-          >
-            {imageUploading
-              ? "Uploading…"
-              : dragOver
-              ? "Drop to upload"
-              : opp.featured_image_url
-              ? "Drop a new image or click to replace"
-              : "Drop an image here, or click to browse"}
-          </div>
-          <input
-            ref={imageRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleImageUpload(f); }}
-          />
-        </div>
-        )}
-
-        {/* Secondary image — powers the detail-page carousel alongside the featured image */}
-        {canUploadImage && (
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Secondary image <span className="text-stone-500">optional</span></label>
-          {opp.secondary_image_url && (
-            <div className="relative border border-black bg-[#E5E7EB] overflow-hidden flex items-center justify-center">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={opp.secondary_image_url} alt="" className="w-full max-h-56 object-contain" />
-              <button
-                type="button"
-                onClick={() => onChange({ secondary_image_url: null })}
-                className="absolute top-2 right-2 bg-black text-white text-sm px-2 py-1 hover:bg-black/70"
-              >
-                Remove
-              </button>
-            </div>
-          )}
-          <div
-            onClick={() => secondaryImageRef.current?.click()}
-            onDrop={(e) => {
-              e.preventDefault();
-              setSecondaryDragOver(false);
-              const file = e.dataTransfer.files[0];
-              if (file?.type.startsWith("image/")) handleSecondaryImageUpload(file);
-            }}
-            onDragOver={(e) => { e.preventDefault(); setSecondaryDragOver(true); }}
-            onDragLeave={() => setSecondaryDragOver(false)}
-            className={`border border-dashed border-black p-8 text-center cursor-pointer text-sm text-muted-foreground transition-colors ${
-              secondaryDragOver ? "bg-muted" : "hover:bg-muted/40"
-            }`}
-          >
-            {secondaryImageUploading
-              ? "Uploading…"
-              : secondaryDragOver
-              ? "Drop to upload"
-              : opp.secondary_image_url
-              ? "Drop a new image or click to replace"
-              : "Drop an image here, or click to browse"}
-          </div>
-          <input
-            ref={secondaryImageRef}
-            type="file"
-            accept="image/jpeg,image/png,image/webp"
-            className="hidden"
-            onChange={(e) => { const f = e.target.files?.[0]; if (f) handleSecondaryImageUpload(f); }}
-          />
-        </div>
-        )}
-
-        {/* Disciplines */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Disciplines <span className="text-stone-500">optional</span></label>
-          <div className="flex flex-wrap gap-2">
-            {DISCIPLINES.map((d) => (
-              <button
-                key={d}
-                type="button"
-                onClick={() => toggleDiscipline(d)}
-                className={`text-sm px-3 py-1.5 border transition-colors ${
-                  (opp.sub_categories ?? []).includes(d)
-                    ? "border-black bg-black text-white"
-                    : "border-stone-200 hover:border-black"
-                }`}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Career stage */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">Career stage <span className="text-stone-500">optional — leave blank for all</span></label>
-          <div className="flex flex-wrap gap-2">
-            {CAREER_STAGE_TAGS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => toggleStage(s)}
-                className={`text-sm px-3 py-1.5 border transition-colors ${
-                  (opp.career_stage ?? []).includes(s)
-                    ? "border-black bg-black text-white"
-                    : "border-stone-200 hover:border-black"
-                }`}
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Tags */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">
-            Tags <span className="text-stone-500">optional — identity, themes, focus</span>
-          </label>
-          <p className="text-sm text-stone-500">
-            e.g. Māori, Pasifika, Women, LGBTQ+, Disabled artists, Environmental, Collaborative
-          </p>
-          {(opp.tags ?? []).length > 0 && (
-            <div className="flex flex-wrap gap-1.5">
-              {(opp.tags ?? []).map((t) => (
-                <span key={t} className="inline-flex items-center gap-1 text-sm bg-stone-100 text-stone-700 px-2.5 py-1 rounded-full">
-                  {t}
-                  <button
-                    type="button"
-                    onClick={() => removeTag(t)}
-                    className="text-stone-500 hover:text-black leading-none"
-                    aria-label={`Remove tag ${t}`}
-                  >
-                    ×
-                  </button>
-                </span>
-              ))}
-            </div>
-          )}
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={tagInput}
-              onChange={(e) => setTagInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(tagInput); }
-              }}
-              placeholder="Type a tag and press Enter"
-              className="flex-1 border border-black bg-background px-3 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-black"
-            />
-            <button
-              type="button"
-              onClick={() => addTag(tagInput)}
-              disabled={!tagInput.trim()}
-              className="border border-black px-3 py-2 text-sm hover:bg-muted transition-colors disabled:opacity-40"
-            >
-              Add
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    {/* Live preview */}
-    <div className="lg:sticky lg:top-[57px] space-y-2">
-      <p className="text-sm font-medium uppercase tracking-widest text-stone-500">Preview</p>
-      <BasicsPreview opp={opp} />
-    </div>
-    </div>
-  );
-}
-
-function BasicsPreview({ opp }: { opp: Opportunity }) {
-  const hasContent = opp.title || opp.organiser || opp.featured_image_url;
-  if (!hasContent) {
+  function acc(k: BasicsSection, title: string, children: React.ReactNode) {
+    const on = open === k;
+    const needed = k === "bas" ? need.bas : k === "desc" ? need.desc : false;
     return (
-      <div className="border border-dashed border-black/20 p-6 text-center">
-        <p className="text-sm text-stone-500">Card preview will appear as you fill in the details.</p>
+      <div id={`lb-${k}`} className="scroll-mt-24 border-t border-[#E7E5E4]">
+        <button
+          type="button"
+          onClick={() => onOpen(on ? null : k)}
+          aria-expanded={on}
+          className="grid w-full grid-cols-[minmax(0,1fr)_auto] items-center gap-4 py-4 text-left"
+        >
+          <span className="min-w-0">
+            <span className="block text-base leading-[22px]">{title}</span>
+            {!on && (
+              <span className="mt-0.5 block truncate text-[13px] leading-[19px] text-[color:var(--ink3)]">{summary[k]}</span>
+            )}
+          </span>
+          <span className="flex items-center gap-2 text-[#57534E]">
+            {needed && <span role="img" aria-label="Still needed" className="h-2 w-2 bg-[#C8321E]" />}
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true" className={`transition-transform ${on ? "rotate-180" : ""}`}>
+              <path d="m6 9 6 6 6-6" />
+            </svg>
+          </span>
+        </button>
+        {on && <div className="pb-[26px] pt-0.5">{children}</div>}
       </div>
     );
   }
 
-  return (
-    <div className="border border-black overflow-hidden">
-      {opp.featured_image_url && (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img
-          src={opp.featured_image_url}
-          alt=""
-          className="w-full h-36 object-cover"
-        />
+  const imageDrop = (
+    which: "featured" | "secondary",
+    url: string | null | undefined,
+    uploading: boolean,
+    over: boolean,
+    setOver: (v: boolean) => void,
+    ref: React.RefObject<HTMLInputElement | null>,
+    upload: (f: File) => void,
+    clear: () => void,
+  ) => (
+    <div>
+      {url ? (
+        <div className="relative flex h-[180px] items-center justify-center border border-[#D6D3D1] bg-[#F5F5F4]">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={url} alt="" className="block max-h-[150px] max-w-[80%] object-contain" />
+          <span className="absolute right-2 top-2 flex gap-1">
+            <button type="button" onClick={() => ref.current?.click()} className="h-7 border border-[#D6D3D1] bg-white px-2 text-xs hover:border-foreground">Replace</button>
+            <button type="button" onClick={clear} className="h-7 border border-[#D6D3D1] bg-white px-2 text-xs hover:border-foreground">Remove</button>
+          </span>
+        </div>
+      ) : (
+        <div
+          role="button"
+          tabIndex={0}
+          onClick={() => ref.current?.click()}
+          onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") ref.current?.click(); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            const file = e.dataTransfer.files[0];
+            if (file?.type.startsWith("image/")) upload(file);
+          }}
+          onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+          onDragLeave={() => setOver(false)}
+          className={`cursor-pointer border border-dashed px-5 py-[22px] text-center text-sm transition-colors ${
+            over ? "border-solid border-[color:var(--brand)] bg-[#EAF1F0]" : "border-[#A8A29E] bg-white text-[#57534E] hover:border-[color:var(--brand)]"
+          }`}
+        >
+          {uploading ? "Uploading…" : over ? "Drop to upload" : "Drop an image, or choose one"}
+        </div>
       )}
-      <div className="p-4 space-y-3">
-        <div className="flex items-center gap-2 flex-wrap">
-          {opp.type && (
-            <span className="text-sm font-medium uppercase tracking-widest text-stone-500 bg-stone-100 px-2 py-0.5">
-              {opp.type}
-            </span>
-          )}
-          {opp.country && (
-            <span className="text-sm text-stone-500">{opp.country}{opp.city ? ` · ${opp.city}` : ""}</span>
-          )}
-        </div>
+      <input
+        ref={ref}
+        type="file"
+        accept="image/jpeg,image/png,image/webp"
+        className="hidden"
+        aria-label={which === "featured" ? "Featured image" : "Second image"}
+        onChange={(e) => { const f = e.target.files?.[0]; if (f) upload(f); }}
+      />
+    </div>
+  );
 
-        <div className="space-y-0.5">
-          <p className="font-semibold text-sm leading-snug">
-            {opp.title || <span className="text-stone-400">Untitled opportunity</span>}
-          </p>
-          {opp.organiser && (
-            <p className="text-sm text-stone-500">{opp.organiser}</p>
-          )}
-        </div>
+  return (
+    <div className="grid grid-cols-1 items-start gap-10 lg:grid-cols-[minmax(0,1fr)_340px] lg:gap-14">
+      <div>
+        <h2 className="mb-[22px] text-[32px] font-normal leading-[38px] tracking-[-0.02em]">About your opportunity</h2>
 
-        {opp.caption && (
-          <p className="text-sm text-stone-500 line-clamp-2 leading-relaxed">{opp.caption}</p>
-        )}
-
-        <div className="flex flex-wrap gap-x-3 gap-y-1 text-sm text-stone-500 pt-1 border-t border-black/10">
-          {opp.deadline && (
-            <span>Closes {new Date(opp.deadline + "T00:00:00").toLocaleDateString("en-NZ", { day: "numeric", month: "short", year: "numeric" })}</span>
-          )}
-          {opp.funding_range && <span>{opp.funding_range}</span>}
-        </div>
-
-        {(opp.sub_categories ?? []).length > 0 && (
-          <div className="flex flex-wrap gap-1">
-            {(opp.sub_categories ?? []).slice(0, 4).map((d) => (
-              <span key={d} className="text-sm bg-stone-100 text-stone-600 px-2 py-0.5">{d}</span>
-            ))}
+        {autofillSource ? (
+          <div className="mb-[22px] flex items-center justify-between border-l-2 border-[color:var(--brand)] bg-[#EAF1F0] px-3.5 py-2.5 text-sm">
+            <span>Autofilled from {autofillSource}</span>
+            <button
+              type="button"
+              onClick={() => setAutofillSource(null)}
+              className="ml-4 shrink-0 text-sm underline underline-offset-[3px]"
+            >
+              Try another
+            </button>
           </div>
+        ) : (
+          <OpportunityParser onParsed={(patch, source) => { onChange(patch); setAutofillSource(source); }} />
         )}
+
+        <div className="border-b border-[#E7E5E4]">
+          {acc("bas", "The basics", <>
+            <Field label="Title" req>
+              <input
+                type="text"
+                value={opp.title ?? ""}
+                onChange={(e) => onChange({ title: e.target.value })}
+                placeholder="e.g. Auckland Writers Residency 2026"
+                className={LB_FLD}
+              />
+            </Field>
+            <Field label="Organising body" req>
+              <OrganiserField
+                allowLink={canUploadImage}
+                value={opp.organiser ?? ""}
+                linkedProfileId={opp.organiser_profile_id ?? null}
+                onChange={(organiser, organiserProfileId) =>
+                  onChange({
+                    organiser,
+                    ...(organiserProfileId !== (opp.organiser_profile_id ?? null)
+                      ? { organiser_profile_id: organiserProfileId }
+                      : {}),
+                  })
+                }
+                className={LB_FLD}
+              />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Opportunity type" last>
+                <select value={type} onChange={(e) => onChange({ type: e.target.value as OppTypeEnum })} className={LB_FLD}>
+                  {OPP_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                </select>
+              </Field>
+              <Field label="Country" last>
+                <select value={opp.country ?? "NZ"} onChange={(e) => onChange({ country: e.target.value })} className={LB_FLD}>
+                  {COUNTRIES.map((c) => <option key={c} value={c}>{countryLabel(c)}</option>)}
+                </select>
+              </Field>
+            </div>
+          </>)}
+
+          {acc("when", "Where and when", <>
+            <Field label="Town or city" opt>
+              <input
+                type="text"
+                value={opp.city ?? ""}
+                onChange={(e) => onChange({ city: e.target.value || null })}
+                placeholder="e.g. Auckland, or Multiple Locations"
+                className={LB_FLD}
+              />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Opens on" opt>
+                <input type="date" value={opp.opens_at?.slice(0, 10) ?? ""} onChange={(e) => onChange({ opens_at: e.target.value || null })} className={LB_FLD} />
+              </Field>
+              <Field label="Closes" opt>
+                <input type="date" value={opp.deadline?.slice(0, 10) ?? ""} onChange={(e) => onChange({ deadline: e.target.value || null })} className={LB_FLD} />
+              </Field>
+            </div>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Opening night or event date" opt last={!opp.event_date}>
+                <input
+                  type="date"
+                  value={opp.event_date?.slice(0, 10) ?? ""}
+                  onChange={(e) =>
+                    onChange(
+                      e.target.value
+                        ? { event_date: e.target.value }
+                        : { event_date: null, event_time: null, event_venue: null, event_label: null },
+                    )
+                  }
+                  className={LB_FLD}
+                />
+              </Field>
+              {opp.event_date && (
+                <Field label="Time" opt>
+                  <input type="time" value={opp.event_time?.slice(0, 5) ?? ""} onChange={(e) => onChange({ event_time: e.target.value || null })} className={LB_FLD} />
+                </Field>
+              )}
+            </div>
+            {opp.event_date && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <Field label="What is it" last>
+                  <input type="text" maxLength={60} placeholder="Opening night" value={opp.event_label ?? ""} onChange={(e) => onChange({ event_label: e.target.value || null })} className={LB_FLD} />
+                </Field>
+                <Field label="Where" last>
+                  <input type="text" maxLength={200} placeholder="Venue, town" value={opp.event_venue ?? ""} onChange={(e) => onChange({ event_venue: e.target.value || null })} className={LB_FLD} />
+                </Field>
+              </div>
+            )}
+            <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">
+              Adding a date also lists it under Events, with a time, what it is and where.
+            </p>
+          </>)}
+
+          {acc("money", "Money", <>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label={fundingMeta.label.replace(/ \(optional\)$/, "")} opt>
+                <input
+                  type="text"
+                  value={opp.funding_range ?? ""}
+                  onChange={(e) => onChange({ funding_range: e.target.value || null })}
+                  placeholder={fundingMeta.placeholder}
+                  className={LB_FLD}
+                />
+              </Field>
+              <Field label="Entry fee" opt>
+                <div className="flex">
+                  <select
+                    aria-label="Entry fee currency"
+                    value={opp.entry_fee_currency ?? "NZD"}
+                    onChange={(e) => onChange({ entry_fee_currency: e.target.value })}
+                    className={`${LB_FLD} w-[84px] shrink-0 border-r-0`}
+                  >
+                    {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+                  </select>
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    value={fee ?? ""}
+                    onChange={(e) => onChange({ entry_fee: e.target.value ? parseFloat(e.target.value) : null })}
+                    placeholder="0.00"
+                    className={LB_FLD}
+                  />
+                </div>
+              </Field>
+            </div>
+            {(showField(type, "recipients") || showField(type, "grantSubtype") || showField(type, "duration") || showField(type, "contractType")) && (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                {showField(type, "recipients") && (
+                  <Field label={type === "Prize" ? "Number of winners" : "Number of recipients"} opt>
+                    <input
+                      type="number"
+                      min={1}
+                      value={opp.recipients_count ?? ""}
+                      onChange={(e) => onChange({ recipients_count: e.target.value ? parseInt(e.target.value) : null })}
+                      placeholder="e.g. 3"
+                      className={LB_FLD}
+                    />
+                  </Field>
+                )}
+                {showField(type, "grantSubtype") && (
+                  <Field label="Grant type" opt>
+                    <select value={opp.grant_type ?? ""} onChange={(e) => onChange({ grant_type: e.target.value || null })} className={LB_FLD}>
+                      <option value="">Choose</option>
+                      {GRANT_SUBTYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </Field>
+                )}
+                {showField(type, "duration") && (
+                  <Field label="Duration" opt>
+                    <input type="text" value={opp.grant_type ?? ""} onChange={(e) => onChange({ grant_type: e.target.value || null })} placeholder="e.g. 3 months" className={LB_FLD} />
+                  </Field>
+                )}
+                {showField(type, "contractType") && (
+                  <Field label="Contract type" opt>
+                    <select value={opp.grant_type ?? ""} onChange={(e) => onChange({ grant_type: e.target.value || null })} className={LB_FLD}>
+                      <option value="">Choose</option>
+                      {CONTRACT_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
+                    </select>
+                  </Field>
+                )}
+              </div>
+            )}
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Artist payment" opt last={!showField(type, "accommodation")}>
+                <select value={opp.artist_payment_type ?? ""} onChange={(e) => onChange({ artist_payment_type: e.target.value || null })} className={LB_FLD}>
+                  <option value="">None</option>
+                  {ARTIST_PAYMENT_OPTIONS.map((o) => <option key={o} value={o}>{o}</option>)}
+                </select>
+              </Field>
+            </div>
+            {showField(type, "accommodation") && (
+              <Field label="Travel or accommodation support" opt last>
+                <div className="inline-flex border border-[#D6D3D1]">
+                  {([{ val: null, label: "Unknown" }, { val: true, label: "Yes" }, { val: false, label: "No" }] as const).map(({ val, label }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      aria-pressed={(opp.travel_support ?? null) === val}
+                      onClick={() => onChange({ travel_support: val })}
+                      className={`h-[30px] px-3 text-[13px] ${(opp.travel_support ?? null) === val ? "bg-foreground text-white" : "bg-white text-[#57534E] hover:text-foreground"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                {opp.travel_support && (
+                  <input
+                    type="text"
+                    value={opp.travel_support_details ?? ""}
+                    onChange={(e) => onChange({ travel_support_details: e.target.value || null })}
+                    placeholder="e.g. flights and accommodation covered"
+                    className={`${LB_FLD} mt-2`}
+                  />
+                )}
+              </Field>
+            )}
+          </>)}
+
+          {acc("desc", "Description", <>
+            <Field label="Short summary · shown on cards" count={`${(opp.caption ?? "").length}/${CAPTION_MAX}`}>
+              <input
+                type="text"
+                maxLength={CAPTION_MAX}
+                value={opp.caption ?? ""}
+                onChange={(e) => onChange({ caption: e.target.value || null })}
+                placeholder={`One line, up to ${CAPTION_MAX} characters`}
+                className={LB_FLD}
+              />
+            </Field>
+            <Field label="Full description" req last>
+              <DescriptionToolbar textareaRef={descriptionRef} onChange={(v) => onChange({ full_description: v || null })} />
+              <textarea
+                ref={descriptionRef}
+                rows={8}
+                value={opp.full_description ?? opp.description ?? ""}
+                onChange={(e) => onChange({ full_description: e.target.value || null })}
+                placeholder="Eligibility, what’s involved, context, contact details…"
+                className="w-full resize-y border border-[#D6D3D1] bg-white px-3 py-2.5 text-[15px] leading-[23px] focus:border-foreground focus:outline-none"
+              />
+            </Field>
+          </>)}
+
+          {acc("apply", "How to apply", <>
+            {isFree ? (
+              <Field label="Application links" opt>
+                <ApplicationLinksEditor links={opp.application_links ?? []} onChange={handleLinksChange} />
+              </Field>
+            ) : (
+              <p className="mb-[18px] text-[13px] leading-[19px] text-[color:var(--ink3)]">Artists apply on Patronage, using the questions in the next step.</p>
+            )}
+            <Field label="Contact email" opt>
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => onChange({ contact_email: e.target.value || null })}
+                placeholder="applications@example.com"
+                className={LB_FLD}
+              />
+            </Field>
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <Field label="Sourced from" opt last>
+                <select value={opp.source ?? ""} onChange={(e) => onChange({ source: e.target.value || null })} className={LB_FLD}>
+                  <option value="">Not sourced</option>
+                  {OPPORTUNITY_SOURCES.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
+                </select>
+              </Field>
+              <Field label="Source page" opt last>
+                <input
+                  type="url"
+                  value={opp.source_url ?? ""}
+                  onChange={(e) => onChange({ source_url: e.target.value || null })}
+                  placeholder="Listing page on the source site"
+                  className={LB_FLD}
+                />
+              </Field>
+            </div>
+          </>)}
+
+          {acc("img", "Images", <>
+            {!canUploadImage ? (
+              <p className="border border-dashed border-[#A8A29E] bg-white px-4 py-3 text-sm text-[#57534E]">
+                Add images once you’ve signed in. Everything you’ve entered is kept.
+              </p>
+            ) : (
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <div className="mb-1.5 text-[13px] text-[color:var(--ink2)]">Featured image</div>
+                  {imageDrop("featured", opp.featured_image_url, imageUploading, dragOver, setDragOver, imageRef, handleImageUpload, () => onChange({ featured_image_url: null }))}
+                  <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">Logos are shown whole, never cropped.</p>
+                </div>
+                <div>
+                  <div className="mb-1.5 text-[13px] text-[color:var(--ink2)]">
+                    Second image <span className="text-[color:var(--fg-subtle)]">· optional</span>
+                  </div>
+                  {imageDrop("secondary", opp.secondary_image_url, secondaryImageUploading, secondaryDragOver, setSecondaryDragOver, secondaryImageRef, handleSecondaryImageUpload, () => onChange({ secondary_image_url: null }))}
+                </div>
+              </div>
+            )}
+          </>)}
+
+          {acc("who", "Who it’s for", <>
+            <Field label="Disciplines" opt>
+              <div className="flex flex-wrap gap-1.5">
+                {DISCIPLINES.map((d) => {
+                  const on = (opp.sub_categories ?? []).includes(d);
+                  return (
+                    <button key={d} type="button" aria-pressed={on} onClick={() => toggleDiscipline(d)} className={chip(on)}>
+                      {d}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+            <Field label="Career stage" opt optNote="optional, leave blank for all">
+              <div className="flex flex-wrap gap-1.5">
+                {CAREER_STAGE_TAGS.map((st) => {
+                  const on = (opp.career_stage ?? []).includes(st);
+                  return (
+                    <button key={st} type="button" aria-pressed={on} onClick={() => toggleStage(st)} className={chip(on)}>
+                      {st}
+                    </button>
+                  );
+                })}
+              </div>
+            </Field>
+            <Field label="Tags" opt last>
+              <div className="flex min-h-10 flex-wrap items-center gap-1.5 border border-[#D6D3D1] bg-white px-2 py-1.5">
+                {(opp.tags ?? []).map((t) => (
+                  <span key={t} className="inline-flex h-7 items-center gap-1.5 border border-foreground bg-white px-2.5 text-[13px]">
+                    {t}
+                    <button type="button" onClick={() => removeTag(t)} className="text-[color:var(--ink3)] hover:text-foreground" aria-label={`Remove tag ${t}`}>
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  value={tagInput}
+                  onChange={(e) => setTagInput(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" || e.key === ",") { e.preventDefault(); addTag(tagInput); }
+                  }}
+                  onBlur={() => addTag(tagInput)}
+                  placeholder="Type a tag and press Enter"
+                  className="h-7 min-w-[180px] flex-1 bg-transparent px-1 text-sm placeholder:text-[color:var(--fg-subtle)] focus:outline-none"
+                  aria-label="Add a tag"
+                />
+              </div>
+            </Field>
+          </>)}
+        </div>
       </div>
+
+      <aside className="space-y-6 lg:sticky lg:top-[88px]">
+        <ListingChecklist opp={opp} isPipeline={!isFree} onGo={go} />
+        <div>
+          <div className="mb-3.5 text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]">On Opportunities</div>
+          <ListingCardPreview opp={opp} />
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+// ── Layout helpers ────────────────────────────────────────────────────────────
+
+const LB_FLD =
+  "w-full min-h-10 border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
+
+function chip(on: boolean) {
+  return `inline-flex h-8 items-center border px-3 text-[13px] transition-colors ${
+    on ? "border-foreground bg-foreground text-white" : "border-[#D6D3D1] bg-white hover:border-foreground"
+  }`;
+}
+
+function Field({
+  label,
+  req,
+  opt,
+  optNote,
+  count,
+  last,
+  children,
+}: {
+  label: string;
+  req?: boolean;
+  opt?: boolean;
+  optNote?: string;
+  count?: string;
+  last?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className={last ? "" : "mb-[18px]"}>
+      <div className="mb-1.5 flex items-baseline justify-between gap-3 text-[13px] text-[color:var(--ink2)]">
+        <span>
+          {label}
+          {req && <span className="text-[#C8321E]"> *</span>}
+          {opt && <span className="text-[color:var(--fg-subtle)]"> · {optNote ?? "optional"}</span>}
+        </span>
+        {count && <span className="text-[color:var(--fg-subtle)]">{count}</span>}
+      </div>
+      {children}
     </div>
   );
 }

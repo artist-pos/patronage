@@ -397,7 +397,7 @@ function WorksLightbox({
                 <div>
                   <h2 className="text-sm font-semibold leading-snug text-foreground">{title}</h2>
                   {isHidden && (
-                    <span className="inline-block mt-1 text-[9px] font-mono uppercase tracking-widest text-muted-foreground bg-stone-100 px-2 py-0.5 rounded">
+                    <span className="inline-block mt-1 text-[9px] uppercase tracking-widest text-muted-foreground bg-stone-100 px-2 py-0.5 rounded">
                       Hidden
                     </span>
                   )}
@@ -1065,7 +1065,7 @@ export function WorksJustifiedGrid({
                   />
                   {isHidden && (
                     <div className="absolute inset-0 bg-black/30 flex items-center justify-center">
-                      <span className="text-[8px] text-white font-mono uppercase tracking-wider">Hidden</span>
+                      <span className="text-[8px] text-white uppercase tracking-wider">Hidden</span>
                     </div>
                   )}
                 </div>
@@ -1141,7 +1141,7 @@ export function WorksJustifiedGrid({
                     </span>
                   )}
                   {isHidden && (
-                    <span className="absolute bottom-2 left-2 text-[9px] font-mono uppercase tracking-widest text-white bg-black/60 px-2 py-0.5 rounded">
+                    <span className="absolute bottom-2 left-2 text-[9px] uppercase tracking-widest text-white bg-black/60 px-2 py-0.5 rounded">
                       Hidden
                     </span>
                   )}
@@ -1335,7 +1335,7 @@ export function WorksJustifiedGrid({
                             pointerEvents: "none",
                           }}
                         >
-                          <span className="text-[9px] font-mono uppercase tracking-widest text-white bg-black/60 px-2 py-0.5 rounded">
+                          <span className="text-[9px] uppercase tracking-widest text-white bg-black/60 px-2 py-0.5 rounded">
                             Hidden
                           </span>
                         </div>

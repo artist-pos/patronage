@@ -1,6 +1,7 @@
 export const metadata = {
   title: "Terms of Service",
   description: "Terms of Service for Patronage.",
+  alternates: { canonical: "/terms" },
 };
 
 export default function TermsPage() {

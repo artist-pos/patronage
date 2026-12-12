@@ -49,7 +49,7 @@ export default async function StudioProfilePage() {
       {/* Visuals */}
       <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-16 gap-10 items-start">
         <section className="space-y-8">
-          <h2 className="text-base font-semibold">Visuals</h2>
+          <h2 className="text-base font-medium">Visuals</h2>
           <div className="space-y-3">
             <div className="space-y-0.5">
               <p className="text-sm font-medium">Profile Picture</p>
@@ -70,7 +70,7 @@ export default async function StudioProfilePage() {
           </div>
         </section>
         <section className="space-y-6 border-t border-border pt-10 lg:border-t-0 lg:pt-0">
-          <h2 className="text-base font-semibold">Profile details</h2>
+          <h2 className="text-base font-medium">Profile details</h2>
           <ProfileForm profile={fullProfile} role={fullProfile.role} cities={cities} boards={boards} artsOrgs={artsOrgs} stayOnPage />
         </section>
       </div>
@@ -78,7 +78,7 @@ export default async function StudioProfilePage() {
       {/* Groups */}
       <section id="groups" className="space-y-4 border-t border-border pt-10 scroll-mt-20">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Groups</h2>
+          <h2 className="text-base font-medium">Groups</h2>
           <p className="text-sm text-muted-foreground">
             Create or join artist groups. Expand a group to manage members — search for artists by name or username to add them. Galleries, residencies, societies and schools that list you also appear here: nothing is shown on their page until you accept, and you can remove yourself at any time.
           </p>
@@ -89,7 +89,7 @@ export default async function StudioProfilePage() {
       {/* CV */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">CV</h2>
+          <h2 className="text-base font-medium">CV</h2>
           <p className="text-sm text-muted-foreground">
             Upload a PDF of your CV. It will be publicly linked from your profile.
           </p>
@@ -100,7 +100,7 @@ export default async function StudioProfilePage() {
       {/* Professional CV */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Professional CV</h2>
+          <h2 className="text-base font-medium">Professional CV</h2>
           <p className="text-sm text-muted-foreground">
             Upload a PDF of your professional CV. This is <strong>not</strong> shown publicly — it is shared privately with partners only when you apply for roles through Patronage.
           </p>
@@ -111,7 +111,7 @@ export default async function StudioProfilePage() {
       {/* Education */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Education</h2>
+          <h2 className="text-base font-medium">Education</h2>
           <p className="text-sm text-muted-foreground">
             Where you have studied, from school to art school. Shown on the CV tab of your profile.
           </p>
@@ -125,7 +125,7 @@ export default async function StudioProfilePage() {
       {/* Exhibition History */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Exhibition History</h2>
+          <h2 className="text-base font-medium">Exhibition History</h2>
           <p className="text-sm text-muted-foreground">
             List solo and group exhibitions. Displayed on your public profile grouped by type.
           </p>
@@ -139,7 +139,7 @@ export default async function StudioProfilePage() {
       {/* Grants */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Grants Received</h2>
+          <h2 className="text-base font-medium">Grants Received</h2>
           <p className="text-sm text-muted-foreground">
             Log grants, awards, or funding you have received. You can link each grant to a Studio project and generate QR codes for installations.
           </p>
@@ -158,7 +158,7 @@ export default async function StudioProfilePage() {
       {/* Press */}
       <section className="space-y-4 border-t border-border pt-10">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">Media & Press</h2>
+          <h2 className="text-base font-medium">Media & Press</h2>
           <p className="text-sm text-muted-foreground">
             Reviews, interviews, and features. Displayed as bibliographic citations on your public profile.
           </p>

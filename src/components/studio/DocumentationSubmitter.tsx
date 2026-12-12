@@ -73,7 +73,7 @@ export function DocumentationSubmitter({ applicationId, fields, initial }: Props
               value={values[field.id] ?? ""}
               onChange={(e) => setValue(field.id, e.target.value)}
               required={field.required}
-              className="w-full text-sm border border-stone-200 rounded-lg px-3 py-2 focus:outline-none focus:border-black"
+              className="w-full text-sm border border-stone-200 px-3 py-2 focus:outline-none focus:border-black"
             />
           )}
           {field.type === "rich_text" && (
@@ -82,7 +82,7 @@ export function DocumentationSubmitter({ applicationId, fields, initial }: Props
               onChange={(e) => setValue(field.id, e.target.value)}
               required={field.required}
               rows={2}
-              className="w-full text-sm border border-stone-200 rounded-lg px-3 py-2 focus:outline-none focus:border-black resize-none overflow-hidden"
+              className="w-full text-sm border border-stone-200 px-3 py-2 focus:outline-none focus:border-black resize-none overflow-hidden"
               onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
             />
           )}
@@ -93,12 +93,12 @@ export function DocumentationSubmitter({ applicationId, fields, initial }: Props
               onChange={(e) => setValue(field.id, e.target.value)}
               required={field.required}
               placeholder="https://"
-              className="w-full text-sm border border-stone-200 rounded-lg px-3 py-2 focus:outline-none focus:border-black"
+              className="w-full text-sm border border-stone-200 px-3 py-2 focus:outline-none focus:border-black"
             />
           )}
           {field.type === "file" && (
             <div className="space-y-1">
-              <label className="flex items-center gap-2 text-xs border border-stone-200 rounded-lg px-3 py-2 cursor-pointer hover:border-stone-400 transition-colors w-fit">
+              <label className="flex items-center gap-2 text-xs border border-stone-200 px-3 py-2 cursor-pointer hover:border-stone-400 transition-colors w-fit">
                 <Upload size={13} className="text-stone-400" />
                 {uploading === field.id ? "Uploading…" : values[field.id] ? "Replace file" : "Upload file"}
                 <input
@@ -131,7 +131,7 @@ export function DocumentationSubmitter({ applicationId, fields, initial }: Props
       <button
         type="submit"
         disabled={saving}
-        className="flex items-center gap-2 text-xs bg-black text-white px-4 py-2 rounded-lg hover:bg-stone-800 transition-colors disabled:opacity-50"
+        className="flex items-center gap-2 text-xs bg-black text-white px-4 py-2 hover:bg-stone-800 transition-colors disabled:opacity-50"
       >
         {saved && <CheckCircle size={13} />}
         {saving ? "Saving…" : saved ? "Saved" : "Submit documentation"}

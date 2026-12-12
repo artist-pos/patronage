@@ -498,7 +498,7 @@ function UploadModal({ profileId, onSuccess, onClose }: UploadModalProps) {
                   onChange={(e) => setTextContent(e.target.value)}
                   placeholder="Paste or type your writing here…"
                   rows={4}
-                  className="w-full border border-black text-sm px-3 py-2 resize-none overflow-hidden outline-none focus:border-foreground transition-colors font-mono leading-relaxed"
+                  className="w-full border border-black text-sm px-3 py-2 resize-none overflow-hidden outline-none focus:border-foreground transition-colors leading-relaxed"
                   onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
                 />
               )}

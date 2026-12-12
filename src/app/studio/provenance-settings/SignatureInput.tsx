@@ -106,7 +106,7 @@ export function SignatureInput({ userId, initialPath, initialSignedUrl, onSave }
       {signedUrl && (
         <div className="flex items-start gap-4">
           <div
-            className="rounded-lg border border-stone-200 bg-white flex items-center justify-center p-3"
+            className="border border-stone-200 bg-white flex items-center justify-center p-3"
             style={{ width: 220, height: 88 }}
           >
             <img src={signedUrl} alt="Saved signature" className="max-w-full max-h-full object-contain" />
@@ -122,7 +122,7 @@ export function SignatureInput({ userId, initialPath, initialSignedUrl, onSave }
       )}
 
       {/* Mode tabs */}
-      <div className="flex border border-stone-200 rounded-lg overflow-hidden w-fit">
+      <div className="flex border border-stone-200 overflow-hidden w-fit">
         {(["upload", "draw"] as const).map(m => (
           <button
             key={m}
@@ -140,7 +140,7 @@ export function SignatureInput({ userId, initialPath, initialSignedUrl, onSave }
       {mode === "upload" ? (
         <div>
           <div
-            className="border-2 border-dashed border-stone-200 rounded-xl p-6 text-center hover:border-stone-300 transition-colors cursor-pointer"
+            className="border-2 border-dashed border-stone-200 p-6 text-center hover:border-stone-300 transition-colors cursor-pointer"
             onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
             onDragOver={e => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
@@ -166,7 +166,7 @@ export function SignatureInput({ userId, initialPath, initialSignedUrl, onSave }
         <div className="space-y-3">
           <p className="text-xs text-stone-400">Draw your signature below using a mouse or touchscreen</p>
           <div
-            className="border border-stone-200 rounded-xl overflow-hidden bg-white"
+            className="border border-stone-200 overflow-hidden bg-white"
             style={{ cursor: "crosshair" }}
           >
             <canvas
@@ -179,14 +179,14 @@ export function SignatureInput({ userId, initialPath, initialSignedUrl, onSave }
               type="button"
               onClick={handleDrawSave}
               disabled={uploading}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {uploading ? "Saving…" : "Save signature"}
             </button>
             <button
               type="button"
               onClick={() => padRef.current?.clear()}
-              className="px-4 py-2 border border-stone-200 text-stone-600 text-xs rounded-lg hover:bg-stone-50 transition-colors"
+              className="px-4 py-2 border border-stone-200 text-stone-600 text-xs hover:bg-stone-50 transition-colors"
             >
               Clear
             </button>

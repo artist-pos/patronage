@@ -28,7 +28,7 @@ export function ProfileTabs({ username, tab, artistName }: Props) {
           <button
             key={t}
             onClick={() => router.replace(`/${username}?tab=${t}`, { scroll: false })}
-            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 font-mono text-xs transition-colors ${
+            className={`-mb-px whitespace-nowrap border-b-2 px-4 py-2.5 text-xs transition-colors ${
               tab === t
                 ? "border-brand text-brand"
                 : "border-transparent text-muted-foreground hover:text-foreground"

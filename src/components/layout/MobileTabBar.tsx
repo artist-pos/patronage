@@ -136,7 +136,7 @@ export function MobileTabBar({ isLoggedIn, username, role }: Props) {
       <nav
         aria-label="Mobile navigation"
         aria-hidden={onWorkPage || undefined}
-        className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-white/92 pb-[calc(8px+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-[16px] transition-transform duration-200 sm:hidden ${
+        className={`fixed inset-x-0 bottom-0 z-40 border-t border-border bg-background/95 pb-[calc(8px+env(safe-area-inset-bottom))] pt-1.5 backdrop-blur-[16px] transition-transform duration-200 sm:hidden ${
           hidden || onWorkPage ? "translate-y-full" : "translate-y-0"
         }`}
       >
@@ -183,21 +183,21 @@ export function MobileTabBar({ isLoggedIn, username, role }: Props) {
             </div>
             <Link
               href="/feed"
-              className="block w-full border-b border-border px-[18px] py-[15px] text-left font-mono text-sm"
+              className="block w-full border-b border-border px-[18px] py-[15px] text-left text-[15px]"
               onClick={() => setSheetOpen(false)}
             >
               New update
             </Link>
             <Link
               href="/studio/works/new"
-              className="block w-full border-b border-border px-[18px] py-[15px] text-left font-mono text-sm"
+              className="block w-full border-b border-border px-[18px] py-[15px] text-left text-[15px]"
               onClick={() => setSheetOpen(false)}
             >
               New work
             </Link>
             <button
               type="button"
-              className="block w-full px-[18px] py-[15px] text-left font-mono text-sm text-muted-foreground"
+              className="block w-full px-[18px] py-[15px] text-left text-[15px] text-muted-foreground"
               onClick={() => setSheetOpen(false)}
             >
               Cancel

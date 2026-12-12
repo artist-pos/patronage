@@ -339,7 +339,7 @@ export function ActivationsColumn({ activationTypes: initial, isAdmin, hideHeade
         <div className="space-y-0">
           {HOW_IT_WORKS.map((step, i) => (
             <div key={i} className="flex gap-4 border-t border-border py-3.5">
-              <span className="font-mono text-xs text-muted-foreground pt-0.5 shrink-0 w-6">
+              <span className="text-xs text-muted-foreground pt-0.5 shrink-0 w-6">
                 {String(i + 1).padStart(2, "0")}
               </span>
               <p className="text-sm leading-relaxed">{step}</p>

@@ -27,13 +27,13 @@ export default async function StudioSupportPage() {
   return (
     <div className="space-y-6 max-w-2xl">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold">Ways to Support Me</h2>
+        <h2 className="text-base font-medium">Ways to Support Me</h2>
         <p className="text-xs text-muted-foreground">
           Set up the ways patrons can support your practice. Payments are coming soon — configure tiers now to capture early interest.
         </p>
       </div>
       {profileRow?.stripe_connect_status !== "enabled" && (
-        <div className="border border-amber-200 bg-amber-50 rounded-lg p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div className="border border-[#a45a06] bg-[#FBF4EA] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
           <div className="space-y-0.5">
             <p className="text-sm font-medium text-amber-900">Connect Stripe to start receiving payments</p>
             <p className="text-xs text-amber-800">
@@ -42,7 +42,7 @@ export default async function StudioSupportPage() {
           </div>
           <a
             href="/studio/connect"
-            className="text-sm bg-black text-white px-4 py-2 rounded-lg hover:opacity-80 transition-opacity whitespace-nowrap text-center"
+            className="text-sm bg-black text-white px-4 py-2 hover:opacity-80 transition-opacity whitespace-nowrap text-center"
           >
             Connect Stripe
           </a>

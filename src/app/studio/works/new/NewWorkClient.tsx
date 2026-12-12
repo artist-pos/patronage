@@ -661,7 +661,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
   // Sale mode always uses image picker — type picker not shown
   const primaryMediaSection = mode === "sale" ? (
     <section className="space-y-3">
-      <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Image</h2>
+      <h2 className="t-section-label">Image</h2>
       <label className="flex items-center gap-3 cursor-pointer">
         <span className="text-sm border border-black px-3 py-1.5 hover:bg-muted/40 transition-colors whitespace-nowrap">
           {imageFile ? "Change file" : "Browse…"}
@@ -850,7 +850,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
 
       {/* ── Identity ── */}
       <section className="space-y-4">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Identity</h2>
+        <h2 className="t-section-label">Identity</h2>
         <div className="grid grid-cols-2 gap-4">
           <div className="col-span-2 space-y-1.5">
             <label className={labelCls}>Title</label>
@@ -877,7 +877,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
 
       {/* ── Medium ── */}
       <section className="space-y-4">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Medium</h2>
+        <h2 className="t-section-label">Medium</h2>
         <div className="space-y-2">
           <label className={labelCls}>Category <span className="ml-1 text-xs text-muted-foreground font-normal">(select all that apply)</span></label>
           <div className="flex flex-wrap gap-x-4 gap-y-2">
@@ -919,7 +919,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
       {contentType === "image" && (
         <div className="space-y-3">
           {!imagePreview ? (
-            <label className="flex flex-col items-center justify-center w-full min-h-[280px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 rounded-lg">
+            <label className="flex flex-col items-center justify-center w-full min-h-[280px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 ">
               <ImageIcon className="w-10 h-10 text-stone-300" />
               <span className="text-base text-muted-foreground">Tap to add your work</span>
               <span className="text-xs text-muted-foreground">JPEG, PNG, WebP</span>
@@ -928,8 +928,8 @@ export function NewWorkClient({ profileId, mode }: Props) {
             </label>
           ) : (
             <div className="relative group">
-              <img src={imagePreview} alt="" className="w-full max-h-[400px] object-contain bg-muted rounded-lg" />
-              <label className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/70 text-white text-xs cursor-pointer hover:bg-black/90 transition-colors rounded">
+              <img src={imagePreview} alt="" className="w-full max-h-[400px] object-contain bg-muted " />
+              <label className="absolute bottom-3 right-3 px-3 py-1.5 bg-black/70 text-white text-xs cursor-pointer hover:bg-black/90 transition-colors ">
                 Change image
                 <input type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
                   onChange={(e) => { setImageFile(e.target.files?.[0] ?? null); setError(null); }} />
@@ -942,7 +942,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
       {/* Non-image content type inputs */}
       {contentType === "video" && (
         <div className="space-y-3">
-          <label className="flex flex-col items-center justify-center w-full min-h-[200px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 rounded-lg">
+          <label className="flex flex-col items-center justify-center w-full min-h-[200px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 ">
             <Play className="w-10 h-10 text-stone-300" />
             {videoFile
               ? <span className="text-base font-medium text-foreground">{videoFile.name}</span>
@@ -964,7 +964,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
       )}
       {contentType === "audio" && (
         <div className="space-y-3">
-          <label className="flex flex-col items-center justify-center w-full min-h-[200px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 rounded-lg">
+          <label className="flex flex-col items-center justify-center w-full min-h-[200px] border-2 border-dashed border-stone-300 cursor-pointer hover:border-stone-400 hover:bg-muted/40 transition-colors gap-3 ">
             <Music className="w-10 h-10 text-stone-300" />
             {audioFile
               ? <span className="text-base font-medium text-foreground">{audioFile.name}</span>
@@ -1162,7 +1162,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
   const editionsSection = (
     <section className="border-t border-border pt-6 space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Editions</h2>
+        <h2 className="t-section-label">Editions</h2>
         {mode !== "sale" && (
           <button type="button" onClick={() => setCalcOpen((o) => !o)}
             className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors">
@@ -1346,7 +1346,7 @@ export function NewWorkClient({ profileId, mode }: Props) {
         <div className="flex flex-col lg:flex-row lg:items-start gap-12">
           <div className="flex-1 min-w-0">{metaForm}{editionsSection}</div>
           <aside className="lg:w-80 xl:w-96 lg:sticky lg:top-8 border border-border p-6 space-y-5 bg-background">
-            <h2 className="text-xs font-medium uppercase tracking-widest text-muted-foreground">Sale details</h2>
+            <h2 className="t-section-label">Sale details</h2>
             <div className="space-y-4">
               <div className="space-y-1.5">
                 <label className={labelCls}>Buyer name <span className="text-destructive">*</span></label>

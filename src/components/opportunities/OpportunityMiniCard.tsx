@@ -70,7 +70,7 @@ export function OpportunityMiniCard({ opp }: { opp: Opportunity }) {
             {opp.country}
           </span>
           {opp.funding_range && (
-            <span className="text-xs font-mono font-bold">
+            <span className="text-xs font-bold">
               {opp.funding_range}
             </span>
           )}

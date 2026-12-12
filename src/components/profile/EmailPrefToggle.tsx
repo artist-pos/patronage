@@ -34,32 +34,26 @@ export function EmailPrefToggle({ initial, title, onCopy, offCopy, onToast, offT
   }
 
   return (
-    <div className="flex items-center justify-between gap-4">
-      <div className="space-y-0.5">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{enabled ? onCopy : offCopy}</p>
-        {toast && <p className="mt-1 text-xs text-muted-foreground">{toast}</p>}
+    <div className="flex items-start justify-between gap-6 border-t border-border py-4">
+      <div className="min-w-0">
+        <p className="text-[15px] leading-[22px]">{title}</p>
+        <p className="mt-0.5 max-w-[560px] text-[13px] leading-[19px] text-[color:var(--ink3)]">{enabled ? onCopy : offCopy}</p>
+        {toast && <p className="mt-1 text-[13px] text-[color:var(--brand)]">{toast}</p>}
       </div>
       <button
         type="button"
-        role="switch"
+        role="checkbox"
         aria-checked={enabled}
         aria-label={title}
         onClick={toggle}
         disabled={saving}
-        className={[
-          "relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-black focus-visible:ring-offset-2",
-          "disabled:cursor-not-allowed disabled:opacity-50",
-          enabled ? "bg-black" : "bg-stone-200",
-        ].join(" ")}
+        className={`mt-0.5 flex h-[18px] w-[18px] shrink-0 cursor-pointer items-center justify-center border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-foreground focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 ${enabled ? "border-foreground bg-foreground text-white" : "border-[#A8A29E] bg-white"}`}
       >
-        <span
-          className={[
-            "pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm transition-transform",
-            enabled ? "translate-x-5" : "translate-x-0",
-          ].join(" ")}
-        />
+        {enabled && (
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden>
+            <path d="M5 12l5 5L20 7" />
+          </svg>
+        )}
       </button>
     </div>
   );

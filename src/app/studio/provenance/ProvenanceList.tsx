@@ -61,10 +61,10 @@ function ProvenanceRow({ work: initial }: { work: TransferredWork }) {
   }
 
   return (
-    <div className="border border-stone-200 rounded-xl overflow-hidden">
+    <div className="border border-stone-200 overflow-hidden">
       <div className="flex items-start gap-4 p-4">
         {/* Thumbnail */}
-        <div className="w-14 h-14 rounded-lg bg-stone-100 flex-shrink-0 overflow-hidden">
+        <div className="w-14 h-14 bg-stone-100 flex-shrink-0 overflow-hidden">
           {work.url ? (
             <img src={work.url} alt={work.title ?? "Work"} className="w-full h-full object-cover" />
           ) : (
@@ -111,7 +111,7 @@ function ProvenanceRow({ work: initial }: { work: TransferredWork }) {
               href={`/provenance/${work.ledger_id}`}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-block text-xs font-mono text-stone-400 hover:text-stone-700 transition-colors"
+              className="inline-block text-xs text-stone-400 hover:text-stone-700 transition-colors"
             >
               {work.ledger_id}
             </a>
@@ -166,14 +166,14 @@ function ProvenanceRow({ work: initial }: { work: TransferredWork }) {
             onChange={e => setNote(e.target.value)}
             placeholder="e.g. This work was created during a period of sustained studio practice in 2024…"
             rows={2}
-            className="w-full px-3 py-2.5 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900 resize-none overflow-hidden"
+            className="w-full px-3 py-2.5 border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900 resize-none overflow-hidden"
             onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
           />
           <div className="flex items-center gap-3">
             <button
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save statement"}
             </button>
@@ -191,7 +191,7 @@ export function ProvenanceList({ works }: Props) {
     <>
       <div className="flex items-center justify-between mb-6">
         <div className="space-y-0.5">
-          <h2 className="text-base font-semibold">Sold &amp; transferred works</h2>
+          <h2 className="text-base font-medium">Sold &amp; transferred works</h2>
           <p className="text-xs text-stone-500">
             {works.length === 0
               ? "No transfers recorded yet."
@@ -200,7 +200,7 @@ export function ProvenanceList({ works }: Props) {
         </div>
         <Link
           href="/studio/works/new?mode=sale"
-          className="flex items-center gap-1.5 px-4 py-2 border border-stone-200 rounded-lg text-xs font-medium text-stone-700 hover:bg-stone-50 transition-colors"
+          className="flex items-center gap-1.5 px-4 py-2 border border-stone-200 text-xs font-medium text-stone-700 hover:bg-stone-50 transition-colors"
         >
           <svg className="w-3.5 h-3.5" viewBox="0 0 20 20" fill="currentColor">
             <path fillRule="evenodd" d="M10 5a1 1 0 011 1v3h3a1 1 0 110 2h-3v3a1 1 0 11-2 0v-3H6a1 1 0 110-2h3V6a1 1 0 011-1z" clipRule="evenodd" />

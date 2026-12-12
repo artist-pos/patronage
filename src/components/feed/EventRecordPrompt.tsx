@@ -50,7 +50,7 @@ export function EventRecordPrompt({ updateId, saves }: Props) {
           <div className="flex flex-wrap items-center gap-1.5">
             <button type="button" disabled={pending} onClick={(e) => { e.stopPropagation(); answer("Solo"); }} className="btn btn-primary btn-sm">Solo</button>
             <button type="button" disabled={pending} onClick={(e) => { e.stopPropagation(); answer("Group"); }} className="btn btn-outline btn-sm">Group</button>
-            <button type="button" disabled={pending} onClick={(e) => { e.stopPropagation(); answer("dismiss"); }} className="px-1.5 py-1 font-mono text-[11px] text-[color:var(--fg-muted)] hover:text-foreground">Not this one</button>
+            <button type="button" disabled={pending} onClick={(e) => { e.stopPropagation(); answer("dismiss"); }} className="px-1.5 py-1 text-[11px] text-[color:var(--fg-muted)] hover:text-foreground">Not this one</button>
           </div>
           {error && <p role="alert" className="mt-2 text-[color:var(--urgent)]">{error}</p>}
         </>

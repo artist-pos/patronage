@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { SuccessLayout } from "@/components/commerce/SuccessLayout";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { formatCents } from "@/lib/commerce-fee";
 import type { Metadata } from "next";
@@ -27,6 +27,7 @@ export default async function ResaleSuccessPage({ searchParams }: Props) {
     pricePaidLabel: string;
     ledgerId: string | null;
     claimUrl: string | null;
+    imageUrl: string | null;
   } | null = null;
 
   if (sessionId) {
@@ -41,7 +42,7 @@ export default async function ResaleSuccessPage({ searchParams }: Props) {
       const [{ data: artwork }, { data: linkRow }] = await Promise.all([
         admin
           .from("artworks")
-          .select("title, ledger_id, attributed_artist_text, attributed_artist_id")
+          .select("title, ledger_id, url, attributed_artist_text, attributed_artist_id")
           .eq("id", resale.artwork_id)
           .maybeSingle(),
         admin
@@ -75,61 +76,31 @@ export default async function ResaleSuccessPage({ searchParams }: Props) {
         pricePaidLabel: formatCents(resale.buyer_paid_total_cents, resale.currency),
         ledgerId: artwork?.ledger_id ?? null,
         claimUrl: linkRow?.claim_token ? `/claim/${linkRow.claim_token}` : null,
+        imageUrl: artwork?.url ?? null,
       };
     }
   }
 
+  const S = resaleSummary;
   return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-16">
-      <div className="max-w-xl space-y-6">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-widest text-emerald-700">Payment received</p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {resaleSummary
-              ? `Thanks — ${resaleSummary.workTitle} is yours`
-              : "Thanks for your payment"}
-          </h1>
-          {resaleSummary && (
-            <p className="text-sm text-muted-foreground">
-              by {resaleSummary.artistName} · {resaleSummary.pricePaidLabel}
-            </p>
-          )}
-        </div>
-
-        {resaleSummary?.paid === false && (
-          <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
-            We&rsquo;re still confirming your payment with Stripe. Refresh in a
-            moment to see your provenance details.
-          </div>
-        )}
-
-        {resaleSummary?.paid && (
-          <div className="space-y-3">
-            <p className="text-sm">
-              Your certificate of authenticity has been emailed to you. The
-              ownership ledger has been updated.
-            </p>
-            <div className="flex flex-wrap gap-3">
-              {resaleSummary.ledgerId && (
-                <Link
-                  href={`/provenance/${resaleSummary.ledgerId}`}
-                  className="text-sm bg-foreground text-background rounded-lg px-4 py-2 hover:opacity-90 transition-opacity"
-                >
-                  View provenance
-                </Link>
-              )}
-              {resaleSummary.claimUrl && (
-                <Link
-                  href={resaleSummary.claimUrl}
-                  className="text-sm border border-stone-200 rounded-lg px-4 py-2 hover:bg-stone-50 transition-colors"
-                >
-                  Claim your Patronage account
-                </Link>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-    </div>
+    <SuccessLayout
+      status="Payment received"
+      confirming={S?.paid === false}
+      title={S ? `Thanks — ${S.workTitle} is yours` : "Thanks for your payment"}
+      byline={S ? `by ${S.artistName} · ${S.pricePaidLabel}` : null}
+      waitText="We’re still confirming your payment with Stripe. Refresh in a moment to see your provenance details."
+      imageUrl={S?.imageUrl}
+      imageAlt={S ? `${S.workTitle} by ${S.artistName}` : ""}
+      actions={
+        S?.paid
+          ? [
+              ...(S.ledgerId ? [{ href: `/provenance/${S.ledgerId}`, label: "View provenance" }] : []),
+              ...(S.claimUrl ? [{ href: S.claimUrl, label: "Claim your Patronage account" }] : []),
+            ]
+          : []
+      }
+    >
+      {S?.paid && <p className="mt-6 text-base leading-6">Your certificate of authenticity has been emailed to you. The ownership ledger has been updated.</p>}
+    </SuccessLayout>
   );
 }

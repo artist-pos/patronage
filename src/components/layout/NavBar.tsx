@@ -12,7 +12,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { NotificationBell } from "@/components/layout/NotificationBell";
-import { NAV_LINKS } from "./HeaderNav";
+import { navLinksFor, isActivePath } from "./HeaderNav";
 
 interface NavBarProps {
   isLoggedIn: boolean;
@@ -24,12 +24,17 @@ interface NavBarProps {
   role?: string | null;
 }
 
+// Redesign primary button, as a link (same tier as <Button>, sized for the header).
+const JOIN_CLS =
+  "relative isolate inline-flex h-9 items-center justify-center overflow-hidden border border-brand bg-brand px-4 text-[14px] font-medium text-white transition-colors before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-foreground before:transition-transform before:duration-[280ms] before:content-[''] hover:border-foreground hover:before:scale-x-100 active:translate-y-px";
+
 export function NavBar({ isLoggedIn, username, userId, unreadCount, unreadNotifications, signOut, role }: NavBarProps) {
   const isArtist = role === "artist" || role === "owner";
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
 
   const workspaceLabel = isArtist ? "Studio" : "Dashboard";
+  const links = navLinksFor(role, isLoggedIn);
 
   // Close drawer on navigation
   useEffect(() => setOpen(false), [pathname]);
@@ -37,17 +42,18 @@ export function NavBar({ isLoggedIn, username, userId, unreadCount, unreadNotifi
   return (
     <>
       {/* ── Desktop right column ──────────────────────── */}
-      <div className="hidden shrink-0 items-center gap-3 whitespace-nowrap text-sm sm:flex lg:gap-4">
+      <div className="hidden shrink-0 items-center gap-4 whitespace-nowrap sm:flex">
         {isLoggedIn && userId && (
           <NotificationBell userId={userId} initialUnreadCount={unreadNotifications} />
         )}
         {isLoggedIn ? (
           <DropdownMenu>
-            <DropdownMenuTrigger className="flex max-w-[140px] items-center gap-1 text-[13px] text-muted-foreground hover:text-foreground transition-colors outline-none cursor-pointer lg:max-w-[200px]">
-              <span className="truncate">{username ?? "My Account"}</span>
+            <DropdownMenuTrigger className="flex max-w-[160px] cursor-pointer items-center gap-1.5 text-[14px] text-[#57534E] outline-none transition-colors hover:text-foreground lg:max-w-[220px]">
+              <span className="truncate">{username ?? "My account"}</span>
+              {unreadCount > 0 && <span aria-label="Unread messages" className="h-1.5 w-1.5 shrink-0 bg-brand" />}
               <ChevronDown className="h-3.5 w-3.5 shrink-0" />
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-48 border border-border">
+            <DropdownMenuContent align="end" className="w-52">
               {username && (
                 <DropdownMenuItem asChild>
                   <Link href={`/${username}`}>Profile</Link>
@@ -62,110 +68,104 @@ export function NavBar({ isLoggedIn, username, userId, unreadCount, unreadNotifi
               <DropdownMenuItem asChild>
                 <Link href="/messages" className="flex items-center gap-2">
                   Messages
-                  {unreadCount > 0 && (
-                    <span className="w-1.5 h-1.5 bg-black rounded-full" />
-                  )}
+                  {unreadCount > 0 && <span className="h-1.5 w-1.5 bg-brand" />}
                 </Link>
               </DropdownMenuItem>
               <DropdownMenuSeparator />
-              <DropdownMenuItem onSelect={() => signOut()}>
-                Sign Out
-              </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => signOut()}>Sign out</DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
         ) : (
-          <div className="flex items-center gap-3 lg:gap-4">
-            <Link
-              href="/auth/login"
-              className="text-[13px] text-muted-foreground hover:text-foreground transition-colors"
-            >
+          <div className="flex items-center gap-4">
+            <Link href="/auth/login" className="text-[14px] text-foreground transition-colors hover:text-[#57534E] lg:text-[15px]">
               Sign in
             </Link>
-            <Link
-              href="/auth/signup"
-              className="bg-brand px-3 py-[7px] text-[13px] font-medium text-white transition-opacity hover:opacity-85 lg:px-4"
-            >
-              Get started
+            <Link href="/auth/signup" className={JOIN_CLS}>
+              Join free
             </Link>
           </div>
         )}
       </div>
 
-      {/* ── Mobile icons row (notifications + hamburger) ─────── */}
-      <div className="sm:hidden flex items-center gap-2">
+      {/* ── Mobile icons row (notifications + menu) ─────── */}
+      <div className="flex items-center gap-1 sm:hidden">
         {isLoggedIn && userId && (
           <NotificationBell userId={userId} initialUnreadCount={unreadNotifications} />
         )}
         <button
-          className="flex flex-col items-center justify-center gap-[5px] w-10 h-10 shrink-0"
+          type="button"
+          className="h-10 px-1 text-[15px] text-foreground"
           onClick={() => setOpen((o) => !o)}
-          aria-label="Toggle menu"
+          aria-expanded={open}
+          aria-controls="mobile-menu"
         >
-          <span className={`block w-5 h-px bg-foreground transition-transform origin-center ${open ? "translate-y-[7px] rotate-45" : ""}`} />
-          <span className={`block w-5 h-px bg-foreground transition-opacity ${open ? "opacity-0" : ""}`} />
-          <span className={`block w-5 h-px bg-foreground transition-transform origin-center ${open ? "-translate-y-[7px] -rotate-45" : ""}`} />
+          {open ? "Close" : "Menu"}
         </button>
       </div>
 
-      {/* ── Mobile drawer — full-width panel with backdrop ───── */}
+      {/* ── Mobile drawer (R11 NavMobile): big ruled rows, actions pinned at the foot ── */}
       {open && (
         <>
+          {/* Explicit height: the header's backdrop-filter makes it the containing
+              block for fixed children, so inset-0 would stop at the header. */}
+          <div className="fixed inset-x-0 top-[52px] z-40 h-[100dvh] bg-black/40 sm:hidden" onClick={() => setOpen(false)} />
           <div
-            className="sm:hidden fixed inset-0 top-[52px] z-40 bg-black/40"
-            onClick={() => setOpen(false)}
-          />
-          <div className="sm:hidden fixed inset-x-0 top-[52px] z-50 bg-background border-b border-border px-6 py-5 flex flex-col gap-4 text-sm max-h-[calc(100vh-52px)] overflow-y-auto">
-            {NAV_LINKS.map((l) => (
-              <Link
-                key={l.href}
-                href={l.href}
-                onClick={() => setOpen(false)}
-                className="text-foreground font-medium hover:text-muted-foreground transition-colors"
-              >
-                {l.label}
-              </Link>
-            ))}
-            <div className="border-t border-border pt-4 flex flex-col gap-3">
-              {isLoggedIn ? (
-                <>
-                  {username && (
-                    <Link href={`/${username}`} onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                      Profile
-                    </Link>
-                  )}
-                  <Link href="/studio" onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                    {workspaceLabel}
-                  </Link>
-                  <Link href="/boards" onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                    Boards
-                  </Link>
+            id="mobile-menu"
+            className="fixed inset-x-0 top-[52px] z-50 flex max-h-[calc(100dvh-52px)] flex-col overflow-y-auto border-b border-border bg-background sm:hidden"
+          >
+            <nav aria-label="Primary">
+              {links.map((l) => {
+                const active = isActivePath(pathname, l.href);
+                return (
                   <Link
-                    href="/messages"
-                    onClick={() => setOpen(false)}
-                    className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+                    key={l.href}
+                    href={l.href}
+                    aria-current={active ? "page" : undefined}
+                    className="flex items-center justify-between border-b border-border px-4 py-[15px] text-[19px] tracking-[-0.01em] text-foreground"
                   >
-                    Messages
-                    {unreadCount > 0 && <span className="w-1.5 h-1.5 bg-black rounded-full" />}
+                    {l.label}
+                    {active && <span aria-hidden className="h-1.5 w-1.5 bg-foreground" />}
                   </Link>
-                  <div className="border-t border-border pt-3">
-                    <form action={signOut}>
-                      <button type="submit" className="text-muted-foreground hover:text-foreground transition-colors">
-                        Sign out
-                      </button>
-                    </form>
-                  </div>
-                </>
-              ) : (
-                <>
-                  <Link href="/auth/login" onClick={() => setOpen(false)} className="text-muted-foreground hover:text-foreground transition-colors">
-                    Sign in
+                );
+              })}
+            </nav>
+
+            {isLoggedIn ? (
+              <div className="flex flex-col">
+                {username && (
+                  <Link href={`/${username}`} className="border-b border-border px-4 py-3 text-[15px] text-[#57534E]">
+                    Profile
                   </Link>
-                  <Link href="/auth/signup" onClick={() => setOpen(false)} className="bg-brand text-white text-center text-[13px] font-medium px-4 py-2 hover:opacity-85 transition-opacity">
-                    Get started
-                  </Link>
-                </>
-              )}
-            </div>
+                )}
+                <Link href="/studio" className="border-b border-border px-4 py-3 text-[15px] text-[#57534E]">
+                  {workspaceLabel}
+                </Link>
+                <Link href="/boards" className="border-b border-border px-4 py-3 text-[15px] text-[#57534E]">
+                  Boards
+                </Link>
+                <Link href="/messages" className="flex items-center gap-2 border-b border-border px-4 py-3 text-[15px] text-[#57534E]">
+                  Messages
+                  {unreadCount > 0 && <span className="h-1.5 w-1.5 bg-brand" />}
+                </Link>
+                <form action={signOut} className="px-4 py-3">
+                  <button type="submit" className="text-[15px] text-[#57534E]">
+                    Sign out
+                  </button>
+                </form>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 gap-2.5 border-t border-border bg-background p-4">
+                <Link
+                  href="/auth/login"
+                  className="flex h-11 items-center justify-center border border-border-mid bg-white text-[15px] text-foreground"
+                >
+                  Sign in
+                </Link>
+                <Link href="/auth/signup" className={`${JOIN_CLS} h-11 text-[15px]`}>
+                  Join free
+                </Link>
+              </div>
+            )}
           </div>
         </>
       )}

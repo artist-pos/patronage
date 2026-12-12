@@ -13,7 +13,7 @@ interface Props {
  */
 export function StubMatchSuggestions({ stubs }: Props) {
   return (
-    <section className="mb-8 border border-amber-200 bg-amber-50 rounded-xl p-5 space-y-3">
+    <section className="mb-8 border border-[#a45a06] bg-[#FBF4EA] p-5 space-y-3">
       <p className="text-sm font-medium text-amber-900">
         We found {stubs.length} unclaimed record{stubs.length === 1 ? "" : "s"} that might be you
       </p>
@@ -26,7 +26,7 @@ export function StubMatchSuggestions({ stubs }: Props) {
         {stubs.map((stub) => (
           <li
             key={stub.id}
-            className="flex items-center justify-between gap-3 bg-white rounded-md px-3 py-2 border border-amber-100"
+            className="flex items-center justify-between gap-3 bg-white px-3 py-2 border border-amber-100"
           >
             <div className="text-sm">
               <span className="font-medium">{stub.name}</span>

@@ -4,7 +4,9 @@ import { createClient } from "@/lib/supabase/server";
 import { claimEmailInvitation } from "@/app/profile/collective-actions";
 import type { Metadata } from "next";
 
-export const metadata: Metadata = { title: "Accept Invitation" };
+// An invitation link: every ?token= variant is the same page, and none of them
+// is a search result.
+export const metadata: Metadata = { title: "Accept Invitation", robots: { index: false, follow: false } };
 
 interface Props {
   searchParams: Promise<{ token?: string }>;

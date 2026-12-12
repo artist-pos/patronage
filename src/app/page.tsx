@@ -1,11 +1,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FeedCard } from "@/components/feed/FeedCard";
-import { getCachedHomeData, getCachedVerifiedHandles } from "@/lib/home-data";
+import { getCachedHomeData, getCachedVerifiedHandles, getCachedHomeGallery, getCachedHomePinboardOn, placeLabel } from "@/lib/home-data";
+import { ArtistCarousel, type CarouselArtist } from "@/components/home/ArtistCarousel";
+import { HomePinboard } from "@/components/home/HomePinboard";
+import { HowItWorks, type StageOpp } from "@/components/home/HowItWorks";
+import { HomeGallery, type CommissionArtist } from "@/components/home/HomeGallery";
+import { getSpaceNotes, getAppreciatedNoteIds, readDeviceId, voterKey, type SpaceNote } from "@/lib/space-board";
 import { RotatingHandle } from "@/components/home/RotatingHandle";
 import { RollingHeadline } from "@/components/home/RollingHeadline";
 import { getServerUser } from "@/lib/supabase/get-server-user";
-import { OppRow, ArtistFeature, ArtistCompact, DISCIPLINES } from "@/components/home/HomeParts";
+import { OppRow, DISCIPLINES } from "@/components/home/HomeParts";
 import type { ProjectUpdateWithArtist } from "@/types/database";
 
 export const metadata: Metadata = {
@@ -23,12 +28,10 @@ export const metadata: Metadata = {
   },
 };
 
-// Buttons on this page all speak in the sans voice, one height, so rows line
-// up. (.btn-outline / .btn-ghost in globals are the mono "interface" voice.)
-const BTN =
-  "inline-flex h-11 w-full items-center justify-center gap-1.5 rounded-lg px-5 text-[14px] font-medium tracking-[-0.01em] transition-colors";
-const BTN_PRIMARY = `${BTN} bg-brand text-white hover:opacity-90`;
-const BTN_OUTLINE = `${BTN} border border-foreground text-foreground hover:bg-foreground/5`;
+// Buttons on this page: the system's primary (emerald, ink wipes in on hover)
+// and secondary tiers, one height so rows line up.
+const BTN = "btn w-full !min-h-[44px] px-5 text-[14px]";
+const BTN_PRIMARY = `${BTN} btn-primary`;
 // Hero: the primary button sits at its natural width beside quiet text links.
 const BTN_PRIMARY_AUTO = BTN_PRIMARY.replace("w-full", "w-auto");
 const TEXT_LINK =
@@ -50,7 +53,7 @@ const PHOTO = {
   statN: "text-foreground",
   statL: "text-[color:var(--fg-muted)]",
   credit: "text-[color:var(--fg-muted)] hover:text-foreground",
-  label: "text-[#B23A2E]",
+  label: "text-[color:var(--red)]",
 } as const;
 const PHOTO_CREDIT = { title: "lived and loved before sunrise", artist: "心怡 Xinyi Zhang", href: "/ceciliazhang0329" };
 
@@ -63,121 +66,93 @@ const HERO = {
   profileLead: "Build your profile once. Use it across applications.",
 } as const;
 
-const STEPS = [
-  {
-    title: "Build your profile",
-    body: "Add your bio, CV and three works. It lives at patronage.nz/yourname.",
-  },
-  {
-    title: "Find an opportunity",
-    body: "Grants, residencies, commissions and open calls, matched to your discipline and emailed to you weekly.",
-  },
-  {
-    title: "Apply",
-    body: "Send your profile with an application, or apply directly through Patronage when an organisation runs its opportunity here.",
-  },
-  {
-    title: "Keep building",
-    body: "Add new work, exhibitions and awards as your career moves.",
-  },
-];
-
-const AUDIENCES = [
-  {
-    label: "For artists",
-    title: "Build your profile once.",
-    body: "Find opportunities, apply with the work that fits, and be found by organisations and supporters.",
-    cta: { text: "Build your profile", href: "/auth/signup?role=artist", primary: true },
-  },
-  {
-    label: "For organisations",
-    title: "Find artists. Run the opportunity.",
-    body: "Publish an opportunity, receive applications and manage selection in one place.",
-    cta: { text: "For organisations", href: "/partners", primary: false },
-  },
-  {
-    label: "For supporters",
-    title: "Follow the work. Back the artist.",
-    body: "Follow artists, discover new work, and support what they make.",
-    cta: { text: "Support an artist", href: "/patrons", primary: false },
-  },
-];
-
-function Tick() {
-  return (
-    <svg viewBox="0 0 16 16" width="14" height="14" fill="none" aria-hidden className="shrink-0 text-foreground">
-      <path d="M3 8.5l3.2 3.2L13 4.8" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
-function Row({ children, done = true }: { children: React.ReactNode; done?: boolean }) {
-  return (
-    <li className="flex items-center gap-3 py-2 text-[15px]">
-      {done ? <Tick /> : <span className="h-3.5 w-3.5 shrink-0 rounded-full border border-dashed border-[color:var(--fg-subtle)]" />}
-      <span className={done ? "" : "text-[color:var(--fg-muted)]"}>{children}</span>
-    </li>
-  );
-}
-
-// What a Patronage application looks like — the profile fills it, the artist
-// only writes the project-specific answers. Two white tiles on the feed
-// surface (design system: figure-ground, no borders).
-function ProfileToApplication() {
-  return (
-    <div aria-label="How a profile fills an application" className="flex h-full flex-col gap-2">
-      <div className="flex-1 bg-white p-6">
-        <p className="t-kicker mb-1">Your profile</p>
-        <p className="mb-3 font-mono text-[13px] text-foreground">patronage.nz/yourname</p>
-        <ul>
-          <Row>Bio and artist statement</Row>
-          <Row>CV, exhibitions and press</Row>
-          <Row>Portfolio: three works</Row>
-        </ul>
-      </div>
-
-      <div className="flex items-center gap-2.5 px-1 py-1 text-[13px] text-[color:var(--fg-muted)]">
-        <svg viewBox="0 0 16 24" width="12" height="18" fill="none" aria-hidden>
-          <path d="M8 2v18M2 14l6 6 6-6" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-        Send the link with any application
-      </div>
-
-      <div className="flex-1 bg-white p-6">
-        <p className="t-kicker mb-4">Any application</p>
-        <ul>
-          <Row>Your portfolio link, pasted in</Row>
-          <Row>Your CV and work, one click away</Row>
-          <Row done={false}>Answers to the project questions</Row>
-        </ul>
-      </div>
-    </div>
-  );
-}
-
 export default async function Home() {
   const photo = PHOTO;
   const hero = HERO;
 
   const today = new Date().toISOString().split("T")[0];
-  const [{ user }, data, verifiedHandles] = await Promise.all([
+  const [{ user, supabase }, data, verifiedHandles, gallery, pinboardOn] = await Promise.all([
     getServerUser(),
     getCachedHomeData(today),
     getCachedVerifiedHandles(),
+    getCachedHomeGallery(),
+    getCachedHomePinboardOn(),
   ]);
+  const role = user
+    ? ((await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle()).data?.role as string | undefined)
+    : undefined;
+  const isAdmin = role === "admin" || role === "owner";
   // Copy before the {url} token is split into sentences, each on its own line;
   // the token becomes the profile URL, always the last line.
   const bodyParts = hero.body.split("{url}");
   const sentences = bodyParts[0].trim().split(/(?<=\.)\s+/);
-  const { opportunities, oppCount, artistCount, partnerCount, recentArtists, artists, spotlightArtist, updates } = data;
+  const { opportunities, oppCount, artistCount, partnerCount, carousel, spotlightArtist, updates } = data;
 
+  // Carousel: the admin-set spotlight first, then named artists with an image.
   // Real names only — bare handles read as bot signups to a first-time visitor.
-  // The admin-set spotlight artist fronts the section, as on the live homepage.
-  const named = [...artists, ...recentArtists].filter(
+  const carouselPool = [...(spotlightArtist ? [spotlightArtist] : []), ...carousel].filter(
     (a, i, all) => a.full_name?.trim() && all.findIndex((b) => b.id === a.id) === i
   );
-  const featureArtist = spotlightArtist ?? named[0] ?? null;
-  const compactArtists = named.filter((a) => a.id !== featureArtist?.id).slice(0, 3);
+  const carouselArtists: CarouselArtist[] = carouselPool.slice(0, 6).map((a) => {
+    const p = a as typeof a & { city?: string | null; open_for_commissions?: boolean | null };
+    const med = (a.medium as unknown as string[] | string | null) ?? null;
+    return {
+      id: a.id,
+      username: a.username,
+      name: a.full_name!.trim(),
+      place: placeLabel(p.city, a.country as string | null),
+      disc: Array.isArray(med) ? med.slice(0, 2).join(", ") || null : med,
+      line: a.bio?.split(/(?<=[.!?])\s/)[0] ?? null,
+      img: a.featured_image_url ?? a.avatar_url ?? null,
+      avatar: a.avatar_url ?? null,
+      open: !!p.open_for_commissions,
+      spotlight: a.id === spotlightArtist?.id,
+    };
+  });
+
+  // How it works: the stage shows a real artist with available work.
+  const stageSrc = gallery.find((g) => g.works.length >= 3 && g.banner) ?? gallery[0] ?? null;
+  const stageArtist = stageSrc
+    ? { name: stageSrc.name, username: stageSrc.username, place: stageSrc.place, disc: stageSrc.disc, banner: stageSrc.banner, avatar: stageSrc.avatar, open: stageSrc.open, works: stageSrc.works }
+    : null;
+  const dayMs = 86_400_000;
+  const stageOpps: StageOpp[] = opportunities.slice(0, 6).map((o) => {
+    const days = o.deadline ? Math.ceil((new Date(o.deadline).getTime() - Date.now()) / dayMs) : null;
+    return {
+      id: o.id,
+      title: o.title,
+      org: o.organiser ?? "",
+      amount: (o as { funding_range?: string | null }).funding_range ?? null,
+      left: days == null ? "Ongoing" : days <= 0 ? "Today" : days === 1 ? "Tomorrow" : `${days} days`,
+      urgent: days != null && days <= 1,
+      img: o.featured_image_url ?? null,
+    };
+  });
+
+  // Gallery, Commission tab: artists open for commissions, with their terms.
+  const commissionArtists: CommissionArtist[] = carouselPool
+    .filter((a) => (a as { open_for_commissions?: boolean | null }).open_for_commissions)
+    .slice(0, 3)
+    .map((a) => ({
+      id: a.id,
+      username: a.username,
+      name: a.full_name!.trim(),
+      img: a.featured_image_url ?? a.avatar_url ?? null,
+      what: Array.isArray(a.medium) ? (a.medium as string[]).slice(0, 2).join(", ") || null : null,
+      terms: null,
+    }));
+
+  // Here Together: the six newest notes, never sorted by count.
+  let pinNotes: SpaceNote[] = [];
+  let pinMine: string[] = [];
+  let pinTotal = 0;
+  if (pinboardOn) {
+    const notes = (await getSpaceNotes(supabase, false)).filter((n) => !n.hidden);
+    pinTotal = notes.length;
+    const six = notes.slice(0, 6);
+    pinMine = await getAppreciatedNoteIds(voterKey(user?.id ?? null, await readDeviceId()), six.map((n) => n.id));
+    pinNotes = six;
+  }
 
   const visibleUpdates = (user ? updates : updates.filter((u) => !u.admin_hidden)).slice(0, 10);
   const cols: ProjectUpdateWithArtist[][] = [[], [], [], [], []];
@@ -204,7 +179,7 @@ export default async function Home() {
           style unmounts when you navigate away. */}
       <style>{`html{scroll-behavior:smooth}@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}body>header,header.sticky{background-color:rgb(250 250 249 / 0.75)!important;border-bottom-color:rgb(255 255 255 / 0.35)!important}`}</style>
       {/* ══ HERO — the idea left, the proof right ══ */}
-      <section className={`relative isolate -mt-[53px] overflow-hidden lg:flex lg:min-h-[100svh] lg:flex-col lg:justify-center ${photo.base}`}>
+      <section className={`relative isolate -mt-[53px] sm:-mt-[61px] overflow-hidden lg:flex lg:min-h-[100svh] lg:flex-col lg:justify-center ${photo.base}`}>
         {/* Decorative photo; the frosted panels sit over it. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
@@ -253,7 +228,7 @@ export default async function Home() {
                         strokeLinecap="round"
                       />
                     </svg>
-                    <p className="min-w-0 truncate font-mono text-[12.5px] text-foreground sm:text-[14px]">
+                    <p className="min-w-0 truncate text-[13px] text-foreground sm:text-[14px]">
                       patronage.nz/
                       <RotatingHandle handles={verifiedHandles} />
                     </p>
@@ -313,7 +288,7 @@ export default async function Home() {
           <dl className="mt-16 grid lg:mt-10 grid-cols-2 gap-x-6 gap-y-6 sm:flex sm:gap-x-12">
             {stats.map(([n, label]) => (
               <div key={label}>
-                <dt className={`font-mono text-[28px] font-semibold leading-none tracking-[-0.02em] ${photo.statN}`}>{n}</dt>
+                <dt className={`text-[30px] leading-none tracking-[-0.025em] ${photo.statN}`}>{n}</dt>
                 <dd className={`mt-2 text-[13px] ${photo.statL}`}>{label}</dd>
               </div>
             ))}
@@ -324,8 +299,8 @@ export default async function Home() {
           {/* Same urgency cues as the live homepage: red marker, red label,
               red countdowns on every row, and the green "browse all" bar. */}
           <div className="mb-6 flex h-6 items-center justify-between">
-            <span className={`flex items-center gap-2 text-[13px] font-semibold uppercase tracking-[0.05em] ${photo.label}`}>
-              <span className="h-[7px] w-[7px] shrink-0 bg-[#B23A2E]" />
+            <span className={`flex items-center gap-2 text-[11px] font-medium uppercase tracking-[0.08em] ${photo.label}`}>
+              <span className="h-1.5 w-1.5 shrink-0 bg-[color:var(--red)]" />
               Closing soon
             </span>
             <Link
@@ -335,7 +310,7 @@ export default async function Home() {
               All {oppCount}+
             </Link>
           </div>
-          <div className="border-t-2 border-[#B23A2E]">
+          <div className="border-t border-foreground/15">
             <div className="flex flex-col pt-2">
               {opportunities.slice(0, 6).map((opp) => (
                 <OppRow key={opp.id} opp={opp} variant="glass" />
@@ -343,7 +318,7 @@ export default async function Home() {
             </div>
             <Link
               href="/opportunities"
-              className="mt-3 flex items-center justify-between rounded-lg bg-brand px-5 py-3.5 text-white transition-opacity hover:opacity-90"
+              className="btn btn-primary mt-3 w-full !justify-between !px-5 !py-3.5 text-left"
             >
               <span>
                 <span className="block text-[14px] font-medium">Browse all opportunities</span>
@@ -363,7 +338,7 @@ export default async function Home() {
             <span key={dup} className="flex items-center" aria-hidden={dup === 1}>
               {DISCIPLINES.map((d) => (
                 <span key={`${dup}-${d}`} className="flex items-center">
-                  <span className="whitespace-nowrap px-4 font-mono text-xs text-[color:var(--fg-muted)]">{d}</span>
+                  <span className="whitespace-nowrap px-4 text-[12px] text-[color:var(--fg-muted)]">{d}</span>
                   <span className="px-1 text-border">·</span>
                 </span>
               ))}
@@ -372,99 +347,17 @@ export default async function Home() {
         </div>
       </div>
 
-      {/* ══ ARTISTS — featured artist left, three more right, as tinted tiles on white ══ */}
-      {featureArtist && (
-        <section className="bg-white">
-          <div className="mx-auto max-w-[1600px] px-6 py-20 sm:px-12 lg:py-28">
-            <div className="mb-10 flex items-end justify-between gap-6">
-              <div>
-                <p className="t-section-label mb-3">Artists on Patronage</p>
-                {/* The invitation only makes sense to someone who hasn't joined yet. */}
-                <h2 className="t-display text-[36px] sm:text-[44px]">
-                  {user ? `A community of ${artistCount} artists.` : `Join a community of ${artistCount} artists.`}
-                </h2>
-              </div>
-              <Link
-                href="/artists"
-                className="shrink-0 text-[13px] text-[color:var(--fg-muted)] transition-colors hover:text-foreground"
-              >
-                All artists
-              </Link>
-            </div>
-            <div className="grid grid-cols-1 gap-x-20 gap-y-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-stretch">
-              <div className="relative min-h-[420px] min-w-0">
-                <ArtistFeature a={featureArtist} spotlit={!!spotlightArtist} bare />
-              </div>
-              <div className="flex min-w-0 flex-col gap-2">
-                {compactArtists.map((a) => (
-                  <div key={a.id} className="flex min-w-0 flex-1 bg-feed-bg">
-                    <ArtistCompact a={a} />
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
+      {/* ══ ARTISTS — carousel: one artist large, three up next ══ */}
+      <ArtistCarousel
+        artists={carouselArtists}
+        heading={user ? `A community of ${artistCount} artists.` : `Join a community of ${artistCount} artists.`}
+      />
 
-      {/* Explainers are for newcomers; signed-in visitors go straight from
-          the live opportunities and artists to the studio feed. */}
-      {!user && (
-        <>
-      {/* ══ HOW IT WORKS — white tiles on the feed surface, 8px apart ══ */}
-      <section id="how-it-works" className="scroll-mt-16 bg-feed-bg">
-        <div className="mx-auto max-w-[1600px] px-6 py-20 sm:px-12 lg:py-28">
-          <p className="t-section-label mb-3">How it works</p>
-          <h2 className="t-display max-w-[640px] text-[36px] sm:text-[44px]">One profile. Many opportunities.</h2>
-          <p className="t-body mt-4 max-w-[540px] text-[color:var(--fg-muted)]">
-            Your profile holds the material you repeatedly need, so each application starts from
-            what you&rsquo;ve already built.
-          </p>
+      {/* ══ HERE TOGETHER — the pinboard question, admin can take it off home ══ */}
+      {pinboardOn && pinNotes.length > 0 && <HomePinboard notes={pinNotes} appreciatedIds={pinMine} total={pinTotal} isAdmin={isAdmin} />}
 
-          <div className="mt-12 grid grid-cols-1 gap-x-20 gap-y-2 lg:grid-cols-[minmax(0,5fr)_minmax(0,4fr)] lg:items-stretch">
-            <ol className="flex flex-col gap-2">
-              {STEPS.map((step, i) => (
-                <li key={step.title} className="grid flex-1 grid-cols-[40px_1fr] items-start bg-white p-6">
-                  <span className="pt-1 font-mono text-xs text-[color:var(--fg-subtle)]">
-                    {String(i + 1).padStart(2, "0")}
-                  </span>
-                  <div>
-                    <h3 className="t-heading">{step.title}</h3>
-                    <p className="t-body-sm mt-1.5 max-w-[480px]">{step.body}</p>
-                  </div>
-                </li>
-              ))}
-            </ol>
-            <ProfileToApplication />
-          </div>
-        </div>
-      </section>
-
-      {/* ══ WHO IT'S FOR — type and space only ══ */}
-      <section>
-        <div className="mx-auto max-w-[1600px] px-6 py-20 sm:px-12 lg:py-28">
-          <p className="t-section-label mb-3">Who it&rsquo;s for</p>
-          <h2 className="t-display max-w-[640px] text-[36px] sm:text-[44px]">What changes for you.</h2>
-
-          <div className="mt-14 grid grid-cols-1 gap-x-16 gap-y-14 md:grid-cols-3">
-            {AUDIENCES.map((a) => (
-              <div key={a.label} className="flex flex-col">
-                <p className="text-[13px] font-medium text-[color:var(--fg-muted)]">{a.label}</p>
-                <h3 className="t-heading mt-3">{a.title}</h3>
-                <p className="t-body-sm mt-2 flex-1">{a.body}</p>
-                <div className="mt-8">
-                  <Link href={a.cta.href} className={a.cta.primary ? BTN_PRIMARY : BTN_OUTLINE}>
-                    {a.cta.text} <span aria-hidden>→</span>
-                  </Link>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-        </>
-      )}
+      {/* Explainers are for newcomers; signed-in visitors skip them. */}
+      {!user && <HowItWorks artist={stageArtist} opps={stageOpps} oppCount={oppCount} />}
 
       {/* ══ STUDIO FEED — the feed surface itself ══ */}
       {visibleUpdates.length > 0 && (
@@ -502,23 +395,75 @@ export default async function Home() {
         </section>
       )}
 
+      {/* ══ GALLERY — buy straight from the studio ══ */}
+      {(gallery.length > 0 || commissionArtists.length > 0) && <HomeGallery artists={gallery} commission={commissionArtists} />}
+
       {!user && (
         <>
-      {/* ══ CLOSE ══ */}
-      <section>
-        <div className="mx-auto flex max-w-[1600px] flex-col items-start gap-8 px-6 py-20 sm:px-12 lg:flex-row lg:items-center lg:justify-between lg:py-28">
-          <h2 className="t-display max-w-[560px] text-[36px] sm:text-[48px]">Start with one opportunity.</h2>
-          <div className="grid w-full grid-cols-1 gap-3 sm:grid-cols-2 lg:w-[460px]">
-            <Link href="/opportunities" className={BTN_PRIMARY}>
-              Browse opportunities <span aria-hidden>→</span>
-            </Link>
-            <Link href="/auth/signup?role=artist" className={BTN_OUTLINE}>
-              Build your profile
-            </Link>
+      {/* ══ CLOSE — the dark emerald role section (R11 Landing board). ══ */}
+      <section className="bg-[#0F2E2C] text-[#E7EFEE]">
+        <div className="mx-auto max-w-[1600px] px-6 pb-[104px] pt-24 sm:px-12">
+          <h2 className="text-[38px] leading-[1.1] tracking-[-0.025em] text-white sm:text-[52px] sm:leading-[58px]">Start with one opportunity.</h2>
+          <p className="mb-[52px] mt-3.5 max-w-[560px] text-[17px] leading-[26px] text-[#B7CBC9]">
+            Patronage is free for artists. Three kinds of account, one record of the work between them.
+          </p>
+          <div className="grid grid-cols-1 gap-12 md:grid-cols-3">
+            {[
+              {
+                h: "For artists",
+                items: [
+                  "A profile that is portfolio, CV and storefront",
+                  `${oppCount}+ open opportunities, matched to your discipline`,
+                  "One link to send with any application",
+                  "Sell work, take commissions, accept support",
+                ],
+                cta: { text: "Build your profile", href: "/auth/signup?role=artist", primary: true },
+              },
+              {
+                h: "For organisations",
+                items: [
+                  "List an opportunity free",
+                  "Find artists by discipline and region",
+                  "Show your roster and the artists you’ve selected",
+                  "Followers hear when you post a new call",
+                ],
+                cta: { text: "For organisations", href: "/partners", primary: false },
+              },
+              {
+                h: "For supporters",
+                items: [
+                  "Follow artists and see work as it’s made",
+                  "Buy work with its provenance attached",
+                  "Support a practice, one-off or monthly",
+                  "Keep your collection public or private",
+                ],
+                cta: { text: "Support an artist", href: "/patrons", primary: false },
+              },
+            ].map((col) => (
+              <div key={col.h}>
+                <h3 className="mb-3 text-[22px] leading-7 text-white">{col.h}</h3>
+                <ul className="mb-6">
+                  {col.items.map((it) => (
+                    <li key={it} className="border-t border-[#2B4A48] py-2 text-[14px] leading-[21px] text-[#D4E0DF]">
+                      {it}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  href={col.cta.href}
+                  className={`inline-flex h-9 items-center gap-1.5 border px-3.5 text-[14px] transition-colors ${
+                    col.cta.primary
+                      ? "border-white bg-white font-medium text-[#0F2E2C] hover:border-[#D4E0DF] hover:bg-[#D4E0DF]"
+                      : "border-[#4F6E6C] text-white hover:border-white"
+                  }`}
+                >
+                  {col.cta.text} <span aria-hidden>→</span>
+                </Link>
+              </div>
+            ))}
           </div>
         </div>
-      </section>
-        </>
+      </section>        </>
       )}
     </div>
   );

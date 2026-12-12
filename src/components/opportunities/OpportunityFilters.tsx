@@ -14,28 +14,46 @@ import {
 import { OPP_TYPES, TYPE_LABELS, DISCIPLINES, COUNTRIES, CAREER_STAGE_TAGS } from "@/lib/opportunity-constants";
 import { OPP_SORTS, OPP_SORT_LABELS, type OppSort } from "@/lib/opportunity-sort";
 
-/** One card per job (sort, type, narrow down), matching Explore's sidebar. */
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+/** A labelled group in the sidebar (R11 board: plain label, no card). */
+function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border border-border bg-card p-4">
-      <h2 className="t-section-label mb-3">{title}</h2>
+    <section>
+      <h2 className="mb-2 text-[13px] text-ink3">{title}</h2>
       {children}
     </section>
   );
 }
 
-/**
- * Filter/sort panel, as separate cards — sorting, type, country, discipline, career
- * stage, free entry — rendered as a permanent left sidebar from lg up, and
- * behind a "Filters & Sort" trigger + slide-over below that. Previously this
- * was a horizontal tab row plus a second row of dropdowns, stacked directly
- * under the page's stat numbers with no visual container of its own — it
- * read as leftover chrome rather than one coherent control panel, and the
- * type tabs truncated with no scroll hint on mobile. A sidebar fixes both:
- * everything narrowing the grid lives in one place, and on mobile it's a
- * full-height panel instead of a horizontally-clipped row.
- */
-export function OpportunityFilters() {
+/** A select with its label set inside the box, as on the board. */
+function LabelledSelect({
+  label,
+  value,
+  onChange,
+  allLabel,
+  options,
+}: {
+  label: string;
+  value: string;
+  onChange: (v: string) => void;
+  allLabel: string;
+  options: readonly string[];
+}) {
+  return (
+    <Select value={value} onValueChange={onChange}>
+      <SelectTrigger aria-label={label} className="h-auto data-[size=default]:h-auto w-full flex-col items-start gap-0 rounded-none border-border-mid bg-white px-2.5 py-1.5 text-left shadow-none [&>svg]:absolute [&>svg]:right-2.5 [&>svg]:top-1/2 [&>svg]:-translate-y-1/2 relative">
+        <span className="text-[11px] leading-[14px] text-ink3">{label}</span>
+        <span className="text-[14px] leading-5 text-foreground"><SelectValue /></span>
+      </SelectTrigger>
+      <SelectContent>
+        <SelectItem value="all">{allLabel}</SelectItem>
+        {options.map((o) => (
+          <SelectItem key={o} value={o}>{o}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
+}
+export function OpportunityFilters({ typeCounts, totalCount, sortOnly = false }: { typeCounts?: Record<string, number>; totalCount?: number; sortOnly?: boolean } = {}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -83,128 +101,95 @@ export function OpportunityFilters() {
   }, [mobileOpen]);
 
   const typeRowCls = (active: boolean) =>
-    `block w-full border px-3 py-2.5 min-h-[44px] text-left font-mono text-sm transition-colors ${
+    `flex w-full min-h-[34px] items-center justify-between border-l-2 px-2.5 text-left text-[14px] transition-colors ${
       active
-        ? "border-foreground bg-foreground text-white"
-        : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+        ? "border-foreground bg-white text-foreground"
+        : "border-transparent text-ink2 hover:bg-white hover:text-foreground"
     }`;
+  const count = (n: number | undefined) =>
+    typeof n === "number" ? <span className="text-[12px] tabular-nums text-[color:var(--fg-subtle)]">{n}</span> : null;
 
-  const panel = (
-    <div className="space-y-3">
-      {/* Sort */}
-      <Card title="Sort by">
-        <Select value={currentSort} onValueChange={(v) => updateParam("sort", v === "deadline" ? null : v)}>
-          <SelectTrigger className="w-full font-mono text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {OPP_SORTS.map((s) => (
-              <SelectItem key={s} value={s}>{OPP_SORT_LABELS[s]}</SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </Card>
+  const sortSelect = (
+    <Select value={currentSort} onValueChange={(v) => updateParam("sort", v === "deadline" ? null : v)}>
+      <SelectTrigger aria-label="Sort" className="h-9 w-full rounded-none border-border-mid bg-white text-[14px] shadow-none">
+        <SelectValue />
+      </SelectTrigger>
+      <SelectContent>
+        {OPP_SORTS.map((s) => (
+          <SelectItem key={s} value={s}>{OPP_SORT_LABELS[s]}</SelectItem>
+        ))}
+      </SelectContent>
+    </Select>
+  );
 
-      {/* Type */}
-      <Card title="Type">
-        <div className="flex flex-col gap-1">
-          <button type="button" onClick={() => updateParam("type", null)} className={typeRowCls(!currentType)}>
-            All
+  const panel = (inDrawer: boolean) => (
+    <div className="space-y-6">
+      {/* On desktop the sort sits above the results; the drawer carries it here. */}
+      {inDrawer && <Group title="Sort">{sortSelect}</Group>}
+
+      <Group title="Type">
+        <div className="flex flex-col">
+          <button type="button" onClick={() => updateParam("type", null)} className={typeRowCls(!currentType)} aria-pressed={!currentType}>
+            All {count(totalCount)}
           </button>
           {OPP_TYPES.map((t) => (
-            <button key={t} type="button" onClick={() => toggleType(t)} className={typeRowCls(currentType === t)}>
-              {TYPE_LABELS[t] ?? t}
+            <button key={t} type="button" onClick={() => toggleType(t)} className={typeRowCls(currentType === t)} aria-pressed={currentType === t}>
+              {TYPE_LABELS[t] ?? t} {count(typeCounts?.[t] ?? 0)}
             </button>
           ))}
         </div>
-      </Card>
+      </Group>
 
-      {/* Refinement selects */}
-      <Card title="Narrow down">
-      <div className="space-y-3">
-        <div>
-          <p className="mb-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-            Country
-          </p>
-          <Select value={currentCountry ?? "all"} onValueChange={(v) => updateParam("country", v)}>
-            <SelectTrigger className="w-full font-mono text-xs">
-              <SelectValue placeholder="All countries" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All countries</SelectItem>
-              {COUNTRIES.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <p className="mb-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-            Discipline
-          </p>
-          <Select value={currentDiscipline ?? "all"} onValueChange={(v) => updateParam("discipline", v)}>
-            <SelectTrigger className="w-full font-mono text-xs">
-              <SelectValue placeholder="All disciplines" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All disciplines</SelectItem>
-              {DISCIPLINES.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-
-        <div>
-          <p className="mb-1.5 font-mono text-xs uppercase tracking-[0.08em] text-muted-foreground">
-            Career stage
-          </p>
-          <Select value={currentCareerStage ?? "all"} onValueChange={(v) => updateParam("careerStage", v)}>
-            <SelectTrigger className="w-full font-mono text-xs">
-              <SelectValue placeholder="All career stages" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">All career stages</SelectItem>
-              {CAREER_STAGE_TAGS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Free entry */}
-        <button
-          type="button"
-          onClick={() => updateParam("freeEntry", currentFreeEntry ? null : "1")}
-          className={`w-full border px-3 py-2.5 min-h-[44px] text-left font-mono text-sm transition-colors ${
-            currentFreeEntry
-              ? "border-foreground bg-foreground text-white"
-              : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
-          }`}
-        >
-          Free entry only
-        </button>
+      <div className="border-t border-border pt-5">
+        <Group title="Narrow down">
+          <div className="space-y-2">
+            <LabelledSelect label="Country" value={currentCountry ?? "all"} onChange={(v) => updateParam("country", v)} allLabel="All countries" options={COUNTRIES} />
+            <LabelledSelect label="Discipline" value={currentDiscipline ?? "all"} onChange={(v) => updateParam("discipline", v)} allLabel="All disciplines" options={DISCIPLINES} />
+            <LabelledSelect label="Career stage" value={currentCareerStage ?? "all"} onChange={(v) => updateParam("careerStage", v)} allLabel="All career stages" options={CAREER_STAGE_TAGS} />
+            <label className="flex min-h-[40px] cursor-pointer items-center gap-2.5 text-[14px] text-foreground">
+              <input
+                type="checkbox"
+                checked={currentFreeEntry}
+                onChange={() => updateParam("freeEntry", currentFreeEntry ? null : "1")}
+                className="h-4 w-4 appearance-none border border-border-mid bg-white checked:border-foreground checked:bg-foreground checked:bg-[url('data:image/svg+xml;utf8,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22><path d=%22M4 8.5l2.5 2.5L12 5.5%22 fill=%22none%22 stroke=%22white%22 stroke-width=%221.8%22/></svg>')]"
+              />
+              No entry fee
+            </label>
+          </div>
+        </Group>
       </div>
-      </Card>
 
       {activeCount > 0 && (
         <button
           type="button"
           onClick={clearAll}
-          className="font-mono text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+          className="text-[13px] text-ink3 underline decoration-[color:var(--border-mid)] underline-offset-4 transition-colors hover:text-foreground"
         >
           Clear all filters
         </button>
       )}
     </div>
   );
+  if (sortOnly) {
+    return (
+      <div className="flex items-center gap-2.5">
+        <span className="text-[13px] text-ink3">Sort</span>
+        <div className="w-[190px]">{sortSelect}</div>
+      </div>
+    );
+  }
 
   return (
     <>
       {/* Permanent sidebar from lg up */}
-      <div className="hidden lg:block">{panel}</div>
+      <div className="hidden lg:block">{panel(false)}</div>
 
       {/* Trigger + slide-over below lg */}
       <div className="lg:hidden">
         <button
           type="button"
           onClick={() => setMobileOpen(true)}
-          className="flex items-center gap-2 border border-border px-3.5 py-2.5 min-h-[44px] font-mono text-sm text-foreground transition-colors hover:border-foreground"
+          className="flex h-9 items-center gap-2 border border-border-mid bg-white px-3 text-[14px] text-foreground transition-colors hover:border-foreground"
         >
           <SlidersHorizontal className="h-3.5 w-3.5" />
           Filters &amp; sort
@@ -220,15 +205,15 @@ export function OpportunityFilters() {
             in place the drawer was trapped inside the bar, under the results. */}
         {mobileOpen && createPortal(
           <div
-            className="fixed inset-0 z-50 bg-white/20 backdrop-blur-md"
+            className="fixed inset-0 z-50 bg-black/40"
             onClick={() => setMobileOpen(false)}
           >
             <div
-              className="absolute inset-y-0 left-0 w-[86%] max-w-sm overflow-y-auto border-r border-black bg-background p-6"
+              className="absolute inset-y-0 left-0 w-[86%] max-w-sm overflow-y-auto border-r border-border bg-background p-5"
               onClick={(e) => e.stopPropagation()}
             >
               <div className="mb-6 flex items-center justify-between">
-                <p className="text-lg font-semibold">Filters &amp; sort</p>
+                <p className="text-lg">Filters &amp; sort</p>
                 <button
                   type="button"
                   onClick={() => setMobileOpen(false)}
@@ -238,7 +223,7 @@ export function OpportunityFilters() {
                   <X className="h-5 w-5" />
                 </button>
               </div>
-              {panel}
+              {panel(true)}
             </div>
           </div>,
           document.body

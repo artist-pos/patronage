@@ -109,7 +109,7 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
       <div className="space-y-3 bg-[color:var(--brand-sub)] p-5">
         <label
           htmlFor="roster-search"
-          className="block font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]"
+          className="block text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]"
         >
           Add an artist
         </label>
@@ -137,7 +137,7 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
                   className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[color:var(--tint)]"
                 >
                   <span className="text-[14px]">{c.full_name ?? c.username}</span>
-                  <span className="ml-auto font-mono text-xs text-[color:var(--fg-subtle)]">
+                  <span className="ml-auto text-xs text-[color:var(--fg-subtle)]">
                     {c.city ?? `@${c.username}`}
                   </span>
                 </button>
@@ -224,7 +224,7 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
       {/* ── The list ── */}
       {accepted.length > 0 && (
         <div className="space-y-3">
-          <h2 className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+          <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
             {isAlumni ? "Been through" : "On your page"}
           </h2>
           <ul className="divide-y divide-border border-y border-border">
@@ -237,7 +237,7 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
 
       {waiting.length > 0 && (
         <div className="space-y-3">
-          <h2 className="font-mono text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
+          <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
             Waiting for them to confirm
           </h2>
           <ul className="divide-y divide-border border-y border-border">
@@ -320,7 +320,7 @@ function Row({
       </Link>
 
       {isAlumni && !editing && (
-        <span className="font-mono text-xs text-[color:var(--fg-subtle)]">
+        <span className="text-xs text-[color:var(--fg-subtle)]">
           {years ?? "no years set"}
         </span>
       )}

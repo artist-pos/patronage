@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { BTN2 } from "./board-styles";
 
 export interface ParsedCertificate {
   title: string | null;
@@ -34,7 +35,7 @@ export function OcrScanInput({ onParsed }: Props) {
       onParsed(parseCertificateText(data.text));
     } catch (err) {
       console.error(err);
-      setError("Couldn't read that image. Try again or fill the form manually.");
+      setError("Couldn't read that image. Fill in the details by hand.");
     } finally {
       setBusy(false);
       if (inputRef.current) inputRef.current.value = "";
@@ -42,26 +43,24 @@ export function OcrScanInput({ onParsed }: Props) {
   }
 
   return (
-    <div className="border border-dashed border-stone-200 rounded-lg p-4 space-y-2">
-      <p className="text-sm font-medium">Scan a paper certificate</p>
-      <p className="text-xs text-muted-foreground">
-        We&rsquo;ll read what we can and pre-fill the form. Review the details
-        before saving — OCR isn&rsquo;t perfect.
-      </p>
-      <input
-        ref={inputRef}
-        type="file"
-        accept="image/*"
-        capture="environment"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          if (file) handleFile(file);
-        }}
-        disabled={busy}
-        className="text-xs"
-      />
-      {busy && <p className="text-xs text-muted-foreground">Reading image…</p>}
-      {error && <p className="text-xs text-red-600">{error}</p>}
+    <div>
+      <label className={`${BTN2} w-full cursor-pointer ${busy ? "pointer-events-none opacity-60" : ""}`}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true"><path d="M3 8V3h5M16 3h5v5M21 16v5h-5M8 21H3v-5M7 12h10" /></svg>
+        {busy ? "Reading…" : "Scan a label or invoice"}
+        <input
+          ref={inputRef}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            if (file) handleFile(file);
+          }}
+          disabled={busy}
+          className="sr-only"
+        />
+      </label>
+      {error && <p className="mt-1.5 text-xs text-[#B42318]">{error}</p>}
     </div>
   );
 }

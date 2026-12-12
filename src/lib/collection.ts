@@ -16,6 +16,8 @@ export interface CollectionEntry {
     username: string | null;
     full_name: string | null;
   } | null;
+  /** The holder's own attribution claim status for this work, when there is one (private collection only). */
+  claimStatus?: string | null;
 }
 
 /**
@@ -65,6 +67,14 @@ export async function getCollection(holderId: string): Promise<CollectionEntry[]
     for (const p of profiles ?? []) profilesById.set(p.id, p);
   }
 
+  // The holder's own attribution claims, for the status line under each tile.
+  const { data: claims } = await supabase
+    .from("holder_attribution_claims")
+    .select("artwork_id, status")
+    .eq("holder_id", holderId)
+    .in("artwork_id", artworkIds);
+  const claimByArtwork = new Map<string, string>((claims ?? []).map((c) => [c.artwork_id, c.status]));
+
   const entries: CollectionEntry[] = [];
   for (const m of memberships) {
     const artwork = artworkById.get(m.artwork_id);
@@ -81,6 +91,7 @@ export async function getCollection(holderId: string): Promise<CollectionEntry[]
       membership: m as CollectionMembership,
       artwork,
       attributedArtist,
+      claimStatus: claimByArtwork.get(artwork.id) ?? null,
     });
   }
   return entries;

@@ -199,7 +199,7 @@ export function PortfolioDetailModal({ img, onClose, onPrev, onNext, hasPrev, ha
           {/* Writing */}
           {ct === "text" && (
             <div className="absolute inset-0 overflow-y-auto p-8 bg-stone-50">
-              <pre className="font-mono text-sm text-stone-800 leading-relaxed whitespace-pre-wrap">
+              <pre className="text-sm text-stone-800 leading-relaxed whitespace-pre-wrap">
                 {img.text_content}
               </pre>
             </div>

@@ -163,7 +163,7 @@ export function NotesSection({
   if (notes.length === 0 && !canPost && !isArtist) {
     if (notesOff || currentUserId) return null;
     return (
-      <p className="font-mono text-xs text-[color:var(--fg-muted)]">
+      <p className="text-xs text-[color:var(--fg-muted)]">
         <Link href="/auth/login" className="underline underline-offset-2 hover:text-foreground">Sign in</Link> to leave a note.
       </p>
     );
@@ -200,7 +200,7 @@ export function NotesSection({
               <Image src={note.sender_avatar_url} alt="" fill className="object-cover" sizes="24px" />
             </span>
           ) : (
-            <span className="flex h-6 w-6 items-center justify-center bg-muted font-mono text-[10px] font-semibold">
+            <span className="flex h-6 w-6 items-center justify-center bg-muted text-[10px] font-semibold">
               {note.sender_name.charAt(0).toUpperCase()}
             </span>
           )}
@@ -211,15 +211,15 @@ export function NotesSection({
               {note.sender_name}
             </Link>
             {byArtist && <span className="tag">artist</span>}
-            <span className="font-mono text-[11px] text-[color:var(--fg-subtle)]">{timeAgo(note.created_at)}</span>
+            <span className="text-[11px] text-[color:var(--fg-subtle)]">{timeAgo(note.created_at)}</span>
           </div>
           <p className={`mt-0.5 text-sm leading-[1.55] ${note.is_visible ? "" : "italic text-[color:var(--fg-subtle)]"}`}>
             {note.content}
           </p>
           {!note.is_visible && (
-            <p className="mt-1 font-mono text-[11px] text-[color:var(--fg-muted)]">Hidden. Only you can see it.</p>
+            <p className="mt-1 text-[11px] text-[color:var(--fg-muted)]">Hidden. Only you can see it.</p>
           )}
-          <div className="mt-1.5 flex flex-wrap gap-x-4 font-mono text-[11px] text-[color:var(--fg-subtle)]">
+          <div className="mt-1.5 flex flex-wrap gap-x-4 text-[11px] text-[color:var(--fg-subtle)]">
             {canPost && note.is_visible && !note.id.startsWith("temp-") && (
               <button type="button" onClick={() => setReplyTo(isReply ? note.parent_id ?? note.id : note.id)} className="hover:text-foreground">
                 Reply
@@ -246,7 +246,7 @@ export function NotesSection({
     <section id="notes" className="space-y-3">
       <div className="flex items-center justify-between gap-4">
         <p className="t-section-label">Notes</p>
-        <div className="flex items-center gap-4 font-mono text-[11px] text-[color:var(--fg-muted)]">
+        <div className="flex items-center gap-4 text-[11px] text-[color:var(--fg-muted)]">
           {currentUserId && !notesOff && (
             <button type="button" onClick={toggleMute} className="hover:text-foreground">
               {muted ? "Unmute" : "Mute"}
@@ -311,7 +311,7 @@ export function NotesSection({
       )}
 
       {status && (
-        <p role="status" className="font-mono text-[11px] text-[color:var(--fg-muted)]">{status}</p>
+        <p role="status" className="text-[11px] text-[color:var(--fg-muted)]">{status}</p>
       )}
     </section>
   );
@@ -361,7 +361,7 @@ function NoteForm({
       />
       {error && <p role="alert" className="text-[13px] text-[color:var(--urgent)]">{error}</p>}
       <div className="flex items-center justify-between gap-3">
-        <span className="font-mono text-[11px] text-[color:var(--fg-subtle)]">
+        <span className="text-[11px] text-[color:var(--fg-subtle)]">
           {hint ?? `${text.length}/${MAX}`}
         </span>
         <div className="flex items-center gap-2">

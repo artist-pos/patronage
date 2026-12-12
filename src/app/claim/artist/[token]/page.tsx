@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { ClaimArtistButton } from "@/components/claim/ClaimArtistButton";
 import type { Metadata } from "next";
+import { CLAIM_LAB, CLAIM_PRIMARY, CLAIM_SECONDARY, ClaimNotice, ClaimQuestions, ClaimShell } from "@/components/claim/ClaimLayout";
 
 interface Props {
   params: Promise<{ token: string }>;
@@ -35,81 +36,68 @@ export default async function ArtistClaimPage({ params }: Props) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
-  return (
-    <div className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12">
-      <div className="max-w-2xl space-y-6">
-        <div className="space-y-2">
-          <p className="text-xs uppercase tracking-widest text-stone-400">
-            Claim invitation
-          </p>
-          <h1 className="text-2xl font-semibold tracking-tight">
-            {stub.name}, are you on Patronage?
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            A collector has registered {(artworks ?? []).length} work
-            {(artworks ?? []).length === 1 ? "" : "s"} attributed to you. If
-            this is you, claim your records to review and confirm or decline
-            each one.
-          </p>
-        </div>
+  const works = artworks ?? [];
 
-        {stub.claimed_by_profile_id ? (
-          <div className="border border-stone-200 rounded-lg p-6 bg-stone-50 text-sm">
-            This claim has already been resolved.{" "}
-            <Link href="/" className="underline">Go to Patronage</Link>
-          </div>
-        ) : !user ? (
-          <div className="border border-stone-200 rounded-lg p-6 bg-stone-50 space-y-3">
-            <p className="text-sm font-medium">Sign in or create an account first</p>
-            <p className="text-sm text-muted-foreground">
-              We need to verify your email matches the one this invitation was
-              sent to.
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Link
-                href={`/auth/login?next=/claim/artist/${token}`}
-                className="text-sm bg-foreground text-background rounded-lg px-4 py-2 hover:opacity-90 transition-opacity"
-              >
-                Sign in
-              </Link>
-              <Link
-                href={`/auth/signup?next=/claim/artist/${token}`}
-                className="text-sm border border-stone-200 rounded-lg px-4 py-2 hover:bg-stone-50 transition-colors"
-              >
-                Create account
-              </Link>
+  if (stub.claimed_by_profile_id) {
+    return (
+      <ClaimNotice label="Already claimed" link={{ href: "/", label: "Go to Patronage" }}>
+        This claim has already been resolved.
+      </ClaimNotice>
+    );
+  }
+
+  return (
+    <ClaimShell
+      eyebrow="Claim invitation"
+      title={`${stub.name}, are you on Patronage?`}
+      intro={
+        <p>
+          A collector has registered {works.length} work{works.length === 1 ? "" : "s"} attributed to you. If this is
+          you, claim your records to review and confirm or decline each one.
+        </p>
+      }
+      asideWidth={420}
+      aside={
+        works.length > 0 ? (
+          <div>
+            <div className={`${CLAIM_LAB} mb-2.5`}>Works pending your review</div>
+            <div className={works.length > 1 ? "grid grid-cols-2 gap-3" : ""}>
+              {works.map((art) => (
+                <div key={art.id}>
+                  <div className={`flex items-center justify-center bg-[#F0EEEA] p-5 ${works.length > 1 ? "h-[180px]" : "h-[320px]"}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={art.url} alt={art.title ?? ""} className="block max-h-full max-w-full" />
+                  </div>
+                  <div className="mt-2.5 truncate text-[15px]">{art.title ?? "Untitled"}</div>
+                  <div className="text-[13px] text-[color:var(--ink3)]">
+                    {[art.year, "registered by its holder"].filter(Boolean).join(" · ")}
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
-        ) : (
+        ) : null
+      }
+    >
+      {!user ? (
+        <>
+          <div className="mt-6 border-l-2 border-foreground py-1 pl-4">
+            <div className="text-[15px]">Sign in or create an account first</div>
+            <div className="mt-1 text-[13px] text-[color:var(--ink3)]">
+              We need to verify your email matches the one this invitation was sent to.
+            </div>
+          </div>
+          <div className="mt-[18px] flex flex-wrap gap-2">
+            <Link href={`/auth/signup?next=/claim/artist/${token}`} className={CLAIM_PRIMARY}>Create account</Link>
+            <Link href={`/auth/login?next=/claim/artist/${token}`} className={CLAIM_SECONDARY}>Sign in</Link>
+          </div>
+        </>
+      ) : (
+        <div className="mt-6">
           <ClaimArtistButton token={token} />
-        )}
-
-        {(artworks ?? []).length > 0 && (
-          <section className="space-y-3">
-            <h2 className="text-xs uppercase tracking-widest text-stone-500">
-              Works pending your review
-            </h2>
-            <ul className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-              {(artworks ?? []).map((art) => (
-                <li key={art.id} className="space-y-2">
-                  <div className="aspect-square bg-stone-100 rounded-md overflow-hidden">
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={art.url}
-                      alt={art.title ?? ""}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
-                  <p className="text-xs truncate">{art.title ?? "Untitled"}</p>
-                  {art.year && (
-                    <p className="text-xs text-muted-foreground">{art.year}</p>
-                  )}
-                </li>
-              ))}
-            </ul>
-          </section>
-        )}
-      </div>
-    </div>
+        </div>
+      )}
+      <ClaimQuestions />
+    </ClaimShell>
   );
 }

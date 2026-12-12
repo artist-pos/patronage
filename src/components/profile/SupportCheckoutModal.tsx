@@ -144,17 +144,17 @@ export function SupportCheckoutModal({ tier, artistName, prefilledEmail, onClose
           <div className="border border-border px-3 py-2.5 space-y-1 text-xs">
             <div className="flex justify-between">
               <span className="text-muted-foreground">{tier.title}</span>
-              <span className="font-mono">{formatCents(fees.subjectPriceCents)}</span>
+              <span className="">{formatCents(fees.subjectPriceCents)}</span>
             </div>
             <div className="flex justify-between">
               <span className="text-muted-foreground">Processing fee (2.9% + 30c)</span>
-              <span className="font-mono">{formatCents(fees.stripeFeeCents)}</span>
+              <span className="">{formatCents(fees.stripeFeeCents)}</span>
             </div>
             <div className="flex justify-between border-t border-border pt-1 mt-1">
               <span className="font-medium">
                 Total{isRecurring ? " / month" : ""}
               </span>
-              <span className="font-mono font-medium">
+              <span className="font-medium">
                 {formatCents(fees.buyerPaidTotalCents)}
               </span>
             </div>

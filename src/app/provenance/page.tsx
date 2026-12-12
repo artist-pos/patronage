@@ -4,6 +4,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Verify provenance",
   description: "Verify a Patronage provenance record by scanning the QR code or entering the ledger ID.",
+  alternates: { canonical: "/provenance" },
 };
 
 export default function ProvenanceLandingPage() {
@@ -28,7 +29,7 @@ export default function ProvenanceLandingPage() {
         <p className="text-xs text-stone-400 mt-12 leading-relaxed">
           Patronage certificates of authenticity record an artwork’s creation and
           every subsequent transfer of ownership. Each certificate carries a
-          unique ledger ID in the format <span className="font-mono">PTRN-YYYY-XXXX-XXXX</span>.
+          unique ledger ID in the format <span className="">PTRN-YYYY-XXXX-XXXX</span>.
         </p>
       </div>
     </main>

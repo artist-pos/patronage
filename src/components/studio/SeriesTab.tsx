@@ -62,7 +62,7 @@ export function SeriesTab({ series: initialSeries }: Props) {
       )}
 
       {series.length === 0 ? (
-        <div className="border border-dashed border-border rounded-lg px-6 py-12 text-center space-y-3">
+        <div className="border border-dashed border-border px-6 py-12 text-center space-y-3">
           <p className="text-sm text-muted-foreground">No series yet.</p>
           <Link
             href="/studio/series/new"

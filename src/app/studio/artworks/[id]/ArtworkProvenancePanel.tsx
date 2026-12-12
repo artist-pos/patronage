@@ -128,14 +128,14 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
           onChange={e => setNote(e.target.value)}
           placeholder="e.g. This work was created during a period of sustained studio practice in 2024…"
           rows={2}
-          className="w-full px-3 py-2.5 border border-stone-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 resize-none overflow-hidden"
+          className="w-full px-3 py-2.5 border border-stone-200 text-sm focus:outline-none focus:ring-2 focus:ring-stone-900 resize-none overflow-hidden"
           onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
         />
         <div className="flex items-center gap-3">
           <button
             onClick={saveNote}
             disabled={savingNote}
-            className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+            className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
           >
             {savingNote ? "Saving…" : "Save note"}
           </button>
@@ -166,14 +166,14 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
         </div>
 
         {isTransferred ? (
-          <div className="flex items-center gap-2 text-sm text-stone-500 bg-stone-50 border border-stone-200 rounded-lg px-4 py-3">
+          <div className="flex items-center gap-2 text-sm text-stone-500 bg-stone-50 border border-stone-200 px-4 py-3">
             <svg className="w-4 h-4 text-emerald-500 flex-shrink-0" viewBox="0 0 20 20" fill="currentColor">
               <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
             </svg>
             This work has been transferred. The certificate of authenticity has been sent.
           </div>
         ) : showTransfer ? (
-          <form onSubmit={handleTransfer} className="space-y-4 bg-stone-50 border border-stone-200 rounded-xl p-5">
+          <form onSubmit={handleTransfer} className="space-y-4 bg-stone-50 border border-stone-200 p-5">
             <div className="grid grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-medium text-stone-600 mb-1.5">Buyer name</label>
@@ -183,7 +183,7 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
                   value={transferName}
                   onChange={e => setTransferName(e.target.value)}
                   placeholder="Full name"
-                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
+                  className="w-full px-3 py-2 border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
                 />
               </div>
               <div>
@@ -194,7 +194,7 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
                   value={transferEmail}
                   onChange={e => setTransferEmail(e.target.value)}
                   placeholder="buyer@example.com"
-                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
+                  className="w-full px-3 py-2 border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
                 />
               </div>
             </div>
@@ -210,7 +210,7 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
                   value={transferPrice}
                   onChange={e => setTransferPrice(e.target.value)}
                   placeholder="0.00"
-                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
+                  className="w-full px-3 py-2 border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
                 />
               </div>
               <div>
@@ -222,18 +222,18 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
                   value={transferNotes}
                   onChange={e => setTransferNotes(e.target.value)}
                   placeholder="Private ledger note"
-                  className="w-full px-3 py-2 border border-stone-200 rounded-lg text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
+                  className="w-full px-3 py-2 border border-stone-200 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-stone-900"
                 />
               </div>
             </div>
             {transferError && (
-              <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{transferError}</p>
+              <p className="text-sm text-red-600 bg-red-50 px-3 py-2">{transferError}</p>
             )}
             <div className="flex items-center gap-3">
               <button
                 type="submit"
                 disabled={transferring}
-                className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+                className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
               >
                 {transferring ? "Transferring…" : "Confirm transfer"}
               </button>
@@ -249,7 +249,7 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
         ) : (
           <button
             onClick={() => setShowTransfer(true)}
-            className="px-4 py-2.5 border border-stone-200 text-stone-700 text-sm rounded-lg hover:bg-stone-50 transition-colors"
+            className="px-4 py-2.5 border border-stone-200 text-stone-700 text-sm hover:bg-stone-50 transition-colors"
           >
             Transfer ownership…
           </button>
@@ -269,9 +269,9 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
             Someone has submitted a claim saying they own this work. Approve to transfer ownership, or decline if the claim is invalid.
           </p>
           {resolveError && (
-            <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{resolveError}</p>
+            <p className="text-sm text-red-600 bg-red-50 px-3 py-2">{resolveError}</p>
           )}
-          <div className="divide-y divide-stone-100 border border-stone-200 rounded-xl overflow-hidden">
+          <div className="divide-y divide-stone-100 border border-stone-200 overflow-hidden">
             {claims.map(claim => (
               <div key={claim.id} className="p-4 flex items-start justify-between gap-4">
                 <div>
@@ -283,14 +283,14 @@ export function ArtworkProvenancePanel({ artwork, pendingClaims: initialClaims, 
                   <button
                     onClick={() => handleClaim(claim.id, "approve")}
                     disabled={resolvingId === claim.id}
-                    className="px-3 py-1.5 bg-stone-900 text-white text-xs rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+                    className="px-3 py-1.5 bg-stone-900 text-white text-xs hover:bg-stone-700 transition-colors disabled:opacity-50"
                   >
                     Approve
                   </button>
                   <button
                     onClick={() => handleClaim(claim.id, "decline")}
                     disabled={resolvingId === claim.id}
-                    className="px-3 py-1.5 border border-stone-200 text-stone-600 text-xs rounded-lg hover:bg-stone-50 transition-colors disabled:opacity-50"
+                    className="px-3 py-1.5 border border-stone-200 text-stone-600 text-xs hover:bg-stone-50 transition-colors disabled:opacity-50"
                   >
                     Decline
                   </button>

@@ -47,7 +47,7 @@ export function FeatureRows() {
           >
             {/* Text side */}
             <div className="space-y-5">
-              <p className="font-mono text-xs text-stone-400">{f.code}</p>
+              <p className="text-xs text-stone-400">{f.code}</p>
               <h3 className="text-2xl font-semibold tracking-tight leading-snug">{f.headline}</h3>
               <p className="text-sm text-stone-500 leading-relaxed max-w-md">{f.body}</p>
             </div>

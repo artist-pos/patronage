@@ -13,6 +13,7 @@ export const metadata: Metadata = {
   title: "Support artists",
   description:
     "Buy work and back artists directly. Most of what you spend goes straight to the artist.",
+  alternates: { canonical: "/patrons" },
 };
 
 // ── Types for the joined rows we read ───────────────────────────────

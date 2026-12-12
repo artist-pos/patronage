@@ -142,14 +142,14 @@ export default async function WorkEditorPage({ params }: PageProps) {
           />
         )}
         <div className="flex-1 min-w-0">
-          <h1 className="text-xl font-semibold">{displayTitle}</h1>
+          <h1 className="text-[20px] font-normal leading-[26px]">{displayTitle}</h1>
           <p className="text-sm text-muted-foreground mt-0.5">
             {[work.medium, work.year, work.dimensions].filter(Boolean).join(" · ")}
           </p>
           {work.ledger_id && (
             <Link
               href={`/provenance/${work.ledger_id}`}
-              className="inline-flex items-center gap-1 mt-1 text-xs font-mono text-muted-foreground hover:text-foreground transition-colors"
+              className="inline-flex items-center gap-1 mt-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
               {work.ledger_id}
             </Link>

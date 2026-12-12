@@ -372,7 +372,7 @@ function Tile({
             <p className="text-xs text-muted-foreground leading-snug line-clamp-2">{du.caption}</p>
           )}
           {isOwner && (
-            <p className="text-[9px] font-mono text-muted-foreground mt-0.5">
+            <p className="text-[9px] text-muted-foreground mt-0.5">
               {formatTimestamp(u.created_at)}
             </p>
           )}

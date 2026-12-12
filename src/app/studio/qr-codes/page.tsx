@@ -64,7 +64,7 @@ export default async function StudioQrCodesPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div className="space-y-1">
-          <h2 className="text-base font-semibold">QR Codes</h2>
+          <h2 className="text-base font-medium">QR Codes</h2>
           <p className="text-sm text-muted-foreground">
             QR codes for public art, exhibitions, and activations.
           </p>
@@ -86,7 +86,7 @@ export default async function StudioQrCodesPage() {
               <div className="space-y-0.5 min-w-0">
                 <p className="text-sm font-medium text-emerald-900">
                   You&apos;ve been selected for{" "}
-                  <span className="font-semibold">{sel.opportunity?.title ?? "an opportunity"}</span>.
+                  <span className="font-medium">{sel.opportunity?.title ?? "an opportunity"}</span>.
                 </p>
                 <p className="text-xs text-emerald-700">Create a QR code page to share your work with the public.</p>
               </div>

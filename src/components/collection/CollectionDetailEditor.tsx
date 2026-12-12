@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import {
   togglePublic,
   updateMembership,
@@ -8,10 +10,13 @@ import {
 } from "@/app/dashboard/collection/actions";
 import { assignToGroup } from "@/app/dashboard/collection/group-actions";
 import { SourceDocsUploader } from "./SourceDocsUploader";
+import { ClaimStatusBanner } from "./ClaimStatusBanner";
+import { BOX, BOX_H2, BOX_H2_NOTE, BTN2, FL, FLD, FLD_AREA, chipCls } from "./board-styles";
 import type {
   ArtworkSourceDocument,
   CollectionSourceType,
   CollectionGroup,
+  HolderAttributionClaim,
 } from "@/types/database";
 import type { CollectionEntry } from "@/lib/collection";
 
@@ -32,22 +37,38 @@ interface Props {
   entry: CollectionEntry;
   sourceDocs: DocWithUrl[];
   groups: CollectionGroup[];
+  claim?: HolderAttributionClaim | null;
+  backHref?: string;
 }
 
-export function CollectionDetailEditor({ entry, sourceDocs, groups }: Props) {
-  const [isPublic, setIsPublic] = useState(entry.membership.is_public);
-  const [isEditing, setIsEditing] = useState(false);
+function autoGrow(e: React.FormEvent<HTMLTextAreaElement>) {
+  const t = e.currentTarget;
+  t.style.height = "auto";
+  t.style.height = t.scrollHeight + "px";
+}
 
-  const [artworkDraft, setArtworkDraft] = useState({
+function LockIcon() {
+  return (
+    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
+      <rect x="3" y="7" width="10" height="7.5" />
+      <path d="M5.5 7V4.8a2.5 2.5 0 0 1 5 0V7" />
+    </svg>
+  );
+}
+
+export function CollectionDetailEditor({ entry, sourceDocs, groups, claim, backHref = "/dashboard/collection" }: Props) {
+  const router = useRouter();
+  const [isPublic, setIsPublic] = useState(entry.membership.is_public);
+
+  const initialArtwork = {
     title: entry.artwork.title ?? "",
     year: entry.artwork.year ? String(entry.artwork.year) : "",
     medium: entry.artwork.medium ?? "",
     dimensions: entry.artwork.dimensions ?? "",
     edition: entry.artwork.edition ?? "",
     description: entry.artwork.description ?? "",
-  });
-
-  const [acquisitionDraft, setAcquisitionDraft] = useState({
+  };
+  const initialAcquisition = {
     dateAcquiredText: entry.membership.date_acquired_text ?? "",
     sourceType: (entry.membership.source_type ?? "") as CollectionSourceType | "",
     sourceName: entry.membership.source_name ?? "",
@@ -58,15 +79,20 @@ export function CollectionDetailEditor({ entry, sourceDocs, groups }: Props) {
     showLocationPublicly: entry.membership.show_location_publicly,
     certificateStatement: entry.membership.certificate_statement ?? "",
     groupId: entry.membership.group_id ?? "",
-  });
+  };
 
+  const [artworkDraft, setArtworkDraft] = useState(initialArtwork);
+  const [acquisitionDraft, setAcquisitionDraft] = useState(initialAcquisition);
   const [savedAt, setSavedAt] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const [isPublicPending, startPublicTransition] = useTransition();
 
-  const thumb = entry.artwork.url;
   const artistName = entry.attributedArtist?.full_name ?? "Unknown artist";
+  const ledgerId = (entry.artwork as { ledger_id?: string | null }).ledger_id ?? null;
+  const dirty =
+    JSON.stringify(artworkDraft) !== JSON.stringify(initialArtwork) ||
+    JSON.stringify(acquisitionDraft) !== JSON.stringify(initialAcquisition);
 
   function handleTogglePublic() {
     const next = !isPublic;
@@ -78,29 +104,10 @@ export function CollectionDetailEditor({ entry, sourceDocs, groups }: Props) {
     });
   }
 
-  function handleCancel() {
-    setArtworkDraft({
-      title: entry.artwork.title ?? "",
-      year: entry.artwork.year ? String(entry.artwork.year) : "",
-      medium: entry.artwork.medium ?? "",
-      dimensions: entry.artwork.dimensions ?? "",
-      edition: entry.artwork.edition ?? "",
-      description: entry.artwork.description ?? "",
-    });
-    setAcquisitionDraft({
-      dateAcquiredText: entry.membership.date_acquired_text ?? "",
-      sourceType: (entry.membership.source_type ?? "") as CollectionSourceType | "",
-      sourceName: entry.membership.source_name ?? "",
-      pricePaidAmount: entry.membership.price_paid_amount != null
-        ? String(entry.membership.price_paid_amount) : "",
-      pricePaidCurrency: entry.membership.price_paid_currency ?? "NZD",
-      locationText: entry.membership.location_text ?? "",
-      showLocationPublicly: entry.membership.show_location_publicly,
-      certificateStatement: entry.membership.certificate_statement ?? "",
-      groupId: entry.membership.group_id ?? "",
-    });
+  function handleDiscard() {
+    setArtworkDraft(initialArtwork);
+    setAcquisitionDraft(initialAcquisition);
     setError(null);
-    setIsEditing(false);
   }
 
   function handleSave() {
@@ -141,248 +148,264 @@ export function CollectionDetailEditor({ entry, sourceDocs, groups }: Props) {
 
       setSavedAt(Date.now());
       setTimeout(() => setSavedAt(null), 2500);
-      setIsEditing(false);
+      router.refresh();
     });
   }
 
-  const inputCls = "w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400";
-  const valueCls = "text-sm text-foreground";
-  const emptyValueCls = "text-sm text-muted-foreground italic";
-
-  function Value({ v }: { v: string | null | undefined }) {
-    return v ? <p className={valueCls}>{v}</p> : <p className={emptyValueCls}>—</p>;
-  }
-
-  const currentGroup = groups.find(g => g.id === entry.membership.group_id);
+  const setA = (patch: Partial<typeof artworkDraft>) => setArtworkDraft(d => ({ ...d, ...patch }));
+  const setQ = (patch: Partial<typeof acquisitionDraft>) => setAcquisitionDraft(d => ({ ...d, ...patch }));
 
   return (
-    <div className="grid grid-cols-1 md:grid-cols-[320px_1fr] gap-8 items-start">
-      {/* Left: image + actions */}
-      <div className="space-y-3">
-        <div className="aspect-square overflow-hidden rounded-md bg-stone-100">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
-            src={thumb}
-            alt={entry.artwork.title ?? artistName}
-            className="w-full h-full object-cover"
-          />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleTogglePublic}
-          disabled={isPublicPending}
-          className={`w-full text-sm rounded-lg px-3 py-2 border transition-colors ${
-            isPublic
-              ? "bg-stone-900 text-white border-stone-900"
-              : "bg-white text-stone-700 border-stone-200 hover:border-stone-400"
-          }`}
-        >
-          {isPublic ? "Public" : "Private"} — click to {isPublic ? "hide" : "publish"}
-        </button>
-
-        <a
-          href={`/api/provenance/certificate?artworkId=${entry.artwork.id}`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="block w-full text-sm rounded-lg px-3 py-2 border border-stone-200 text-stone-700 hover:bg-stone-50 transition-colors text-center"
-        >
-          Download certificate
-        </a>
-
-        <a
-          href={`/dashboard/collection/${entry.membership.id}/transfer`}
-          className="block w-full text-sm rounded-lg px-3 py-2 bg-foreground text-background hover:opacity-90 transition-opacity text-center"
-        >
-          Transfer this work
-        </a>
+    <div>
+      <div className="text-xs text-[color:var(--ink3)]">
+        <Link href={backHref} className="hover:text-foreground">← Collection</Link>
       </div>
 
-      {/* Right: details */}
-      <div className="space-y-8">
-        {/* Header row */}
-        <div className="flex items-center justify-between">
-          <div />
-          {!isEditing ? (
-            <button
-              type="button"
-              onClick={() => setIsEditing(true)}
-              className="text-sm border border-stone-200 rounded-lg px-4 py-2 hover:bg-stone-50 transition-colors"
-            >
-              Edit
-            </button>
-          ) : (
-            <div className="flex items-center gap-3">
-              {savedAt && <span className="text-xs text-emerald-700">Saved.</span>}
-              {error && <span className="text-xs text-red-600">{error}</span>}
-              <button
-                type="button"
-                onClick={handleCancel}
-                disabled={isPending}
-                className="text-sm text-muted-foreground hover:text-foreground transition-colors px-3 py-2"
+      <div className="mt-3.5 grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_560px] lg:gap-12">
+        {/* Artwork */}
+        <div className="lg:sticky lg:top-20">
+          <div className="flex h-[360px] items-center justify-center bg-[#F0EEEA] p-6 sm:h-[560px] sm:p-10">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src={entry.artwork.url}
+              alt={`${entry.artwork.title ?? "Untitled"} by ${artistName}`}
+              className="block max-h-full max-w-full"
+            />
+          </div>
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs text-[color:var(--ink3)]">
+            <span>{ledgerId ?? ""}</span>
+            <span className="flex flex-wrap items-center gap-4">
+              <a
+                href={`/api/provenance/certificate?artworkId=${entry.artwork.id}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="border-b border-[color:var(--fg-subtle)] text-foreground hover:border-foreground"
               >
-                Cancel
-              </button>
-              <button
-                type="button"
-                onClick={handleSave}
-                disabled={isPending}
-                className="text-sm bg-foreground text-background rounded-lg px-4 py-2 hover:opacity-90 transition-opacity disabled:opacity-60"
-              >
-                {isPending ? "Saving…" : "Save changes"}
-              </button>
-            </div>
-          )}
+                Download certificate
+              </a>
+              {ledgerId && (
+                <Link
+                  href={`/provenance/${ledgerId}`}
+                  className="border-b border-[color:var(--fg-subtle)] text-foreground hover:border-foreground"
+                >
+                  View the record
+                </Link>
+              )}
+            </span>
+          </div>
         </div>
 
-        {/* Artwork details */}
-        <Section title="Artwork details">
-          <Row>
-            <Field label="Title">
-              {isEditing
-                ? <input className={inputCls} value={artworkDraft.title} onChange={e => setArtworkDraft(d => ({ ...d, title: e.target.value }))} placeholder="Untitled" />
-                : <Value v={artworkDraft.title} />}
-            </Field>
-            <Field label="Year">
-              {isEditing
-                ? <input className={inputCls} value={artworkDraft.year} onChange={e => setArtworkDraft(d => ({ ...d, year: e.target.value.replace(/\D/g, "") }))} placeholder={String(new Date().getFullYear())} />
-                : <Value v={artworkDraft.year} />}
-            </Field>
-          </Row>
-          <Row>
-            <Field label="Medium">
-              {isEditing
-                ? <input className={inputCls} value={artworkDraft.medium} onChange={e => setArtworkDraft(d => ({ ...d, medium: e.target.value }))} placeholder="Oil on canvas" />
-                : <Value v={artworkDraft.medium} />}
-            </Field>
-            <Field label="Dimensions">
-              {isEditing
-                ? <input className={inputCls} value={artworkDraft.dimensions} onChange={e => setArtworkDraft(d => ({ ...d, dimensions: e.target.value }))} placeholder="60 × 90 cm" />
-                : <Value v={artworkDraft.dimensions} />}
-            </Field>
-          </Row>
-          <Field label="Edition">
-            {isEditing
-              ? <input className={inputCls} value={artworkDraft.edition} onChange={e => setArtworkDraft(d => ({ ...d, edition: e.target.value }))} placeholder="1/10" />
-              : <Value v={artworkDraft.edition} />}
-          </Field>
-          <Field label="Description">
-            {isEditing
-              ? <textarea className={`${inputCls} resize-none overflow-hidden`} rows={2} value={artworkDraft.description} onChange={e => setArtworkDraft(d => ({ ...d, description: e.target.value }))} onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }} />
-              : <Value v={artworkDraft.description} />}
-          </Field>
-        </Section>
+        {/* Details */}
+        <div>
+          <div className="flex items-start justify-between gap-4">
+            <div>
+              <h1 className="text-[28px] font-normal leading-[34px] tracking-[-0.01em]">
+                {entry.artwork.title ?? "Untitled"}
+              </h1>
+              <div className="mt-1 text-[color:var(--ink2)]">
+                {artistName}{entry.artwork.year ? `, ${entry.artwork.year}` : ""}
+              </div>
+            </div>
+            <div className="flex shrink-0 border border-[#D6D3D1]" role="group" aria-label="Visibility">
+              <button
+                type="button"
+                onClick={() => !isPublic || handleTogglePublic()}
+                disabled={isPublicPending}
+                aria-pressed={!isPublic}
+                className={`h-8 px-3 text-xs ${!isPublic ? "bg-foreground text-white" : "bg-white text-[color:var(--ink2)] hover:text-foreground"}`}
+              >
+                Private
+              </button>
+              <button
+                type="button"
+                onClick={() => isPublic || handleTogglePublic()}
+                disabled={isPublicPending}
+                aria-pressed={isPublic}
+                className={`h-8 px-3 text-xs ${isPublic ? "bg-foreground text-white" : "bg-white text-[color:var(--ink2)] hover:text-foreground"}`}
+              >
+                Public
+              </button>
+            </div>
+          </div>
 
-        {/* Collection */}
-        <Section title="Collection" description="Assign this work to a named collection group.">
-          {isEditing ? (
-            <select
-              value={acquisitionDraft.groupId}
-              onChange={e => setAcquisitionDraft(d => ({ ...d, groupId: e.target.value }))}
-              className={inputCls}
-            >
-              <option value="">Ungrouped</option>
-              {groups.map(g => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </select>
-          ) : (
-            <Value v={currentGroup?.name ?? "Ungrouped"} />
+          {claim && (
+            <div className="mt-[18px]">
+              <ClaimStatusBanner claim={claim} artistName={artistName} />
+            </div>
           )}
-        </Section>
 
-        {/* Acquisition */}
-        <Section title="Acquisition (private)" description="Stays private — never published.">
-          <Field label="Date acquired">
-            {isEditing
-              ? <input className={inputCls} value={acquisitionDraft.dateAcquiredText} onChange={e => setAcquisitionDraft(d => ({ ...d, dateAcquiredText: e.target.value }))} placeholder="March 2019" />
-              : <Value v={acquisitionDraft.dateAcquiredText} />}
-          </Field>
-          <Row>
-            <Field label="Source">
-              {isEditing ? (
-                <select value={acquisitionDraft.sourceType} onChange={e => setAcquisitionDraft(d => ({ ...d, sourceType: e.target.value as CollectionSourceType | "" }))} className={inputCls}>
-                  <option value="">—</option>
-                  {SOURCE_OPTIONS.map(opt => <option key={opt.value} value={opt.value}>{opt.label}</option>)}
-                </select>
-              ) : (
-                <Value v={SOURCE_OPTIONS.find(o => o.value === acquisitionDraft.sourceType)?.label} />
-              )}
-            </Field>
-            <Field label="Source name">
-              {isEditing
-                ? <input className={inputCls} value={acquisitionDraft.sourceName} onChange={e => setAcquisitionDraft(d => ({ ...d, sourceName: e.target.value }))} />
-                : <Value v={acquisitionDraft.sourceName} />}
-            </Field>
-          </Row>
-          <Row>
-            <Field label="Price paid">
-              {isEditing
-                ? <input className={inputCls} value={acquisitionDraft.pricePaidAmount} onChange={e => setAcquisitionDraft(d => ({ ...d, pricePaidAmount: e.target.value.replace(/[^\d.]/g, "") }))} inputMode="decimal" />
-                : <Value v={acquisitionDraft.pricePaidAmount ? `${acquisitionDraft.pricePaidCurrency} ${acquisitionDraft.pricePaidAmount}` : null} />}
-            </Field>
-            {isEditing && (
-              <Field label="Currency">
-                <select value={acquisitionDraft.pricePaidCurrency} onChange={e => setAcquisitionDraft(d => ({ ...d, pricePaidCurrency: e.target.value }))} className={inputCls}>
-                  {["NZD","AUD","USD","EUR","GBP"].map(c => <option key={c} value={c}>{c}</option>)}
-                </select>
-              </Field>
-            )}
-          </Row>
-          <Field label="Location">
-            {isEditing ? (
-              <>
-                <input className={inputCls} value={acquisitionDraft.locationText} onChange={e => setAcquisitionDraft(d => ({ ...d, locationText: e.target.value }))} placeholder="Living room, Auckland" />
-                <label className="mt-2 flex items-center gap-2 text-xs text-muted-foreground">
-                  <input type="checkbox" checked={acquisitionDraft.showLocationPublicly} onChange={e => setAcquisitionDraft(d => ({ ...d, showLocationPublicly: e.target.checked }))} />
-                  Display city-level location publicly when this work is published
+          <div className="mt-[18px] space-y-3">
+            <div className={BOX}>
+              <h2 className={BOX_H2}>Artwork details</h2>
+              <label className="mb-3.5 block">
+                <span className={FL}>Title</span>
+                <input className={FLD} value={artworkDraft.title} onChange={e => setA({ title: e.target.value })} placeholder="Untitled" />
+              </label>
+              <div className="mb-3.5">
+                <span className={FL}>Artist</span>
+                <div className={`${FLD} flex items-center`}>
+                  {artistName}
+                  {entry.attributedArtist?.username && (
+                    <span className="ml-2 text-xs text-[color:var(--ink3)]">· on Patronage</span>
+                  )}
+                </div>
+              </div>
+              <div className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <label className="block">
+                  <span className={FL}>Medium</span>
+                  <input className={FLD} value={artworkDraft.medium} onChange={e => setA({ medium: e.target.value })} placeholder="Oil on canvas" />
                 </label>
-              </>
-            ) : (
-              <Value v={acquisitionDraft.locationText} />
+                <label className="block">
+                  <span className={FL}>Year</span>
+                  <input className={FLD} value={artworkDraft.year} onChange={e => setA({ year: e.target.value.replace(/\D/g, "") })} placeholder={String(new Date().getFullYear())} inputMode="numeric" />
+                </label>
+                <label className="block">
+                  <span className={FL}>Dimensions</span>
+                  <input className={FLD} value={artworkDraft.dimensions} onChange={e => setA({ dimensions: e.target.value })} placeholder="600 × 900 mm" />
+                </label>
+              </div>
+              <label className="mb-3.5 block">
+                <span className={FL}>Edition</span>
+                <input className={FLD} value={artworkDraft.edition} onChange={e => setA({ edition: e.target.value })} placeholder="1/10 or AP or Unique" />
+              </label>
+              <label className="mb-3.5 block">
+                <span className={FL}>Description</span>
+                <textarea className={FLD_AREA} rows={2} value={artworkDraft.description} onChange={e => setA({ description: e.target.value })} onInput={autoGrow} placeholder="One-line description" />
+              </label>
+              <label className="block">
+                <span className={FL}>Collection</span>
+                <select className={FLD} value={acquisitionDraft.groupId} onChange={e => setQ({ groupId: e.target.value })}>
+                  <option value="">Ungrouped</option>
+                  {groups.map(g => <option key={g.id} value={g.id}>{g.name}</option>)}
+                </select>
+              </label>
+            </div>
+
+            <div className={BOX}>
+              <h2 className={BOX_H2}>
+                <span className="inline-flex items-center gap-1.5"><LockIcon />Acquisition</span>
+                <span className={BOX_H2_NOTE}>Private. Never published.</span>
+              </h2>
+              <div className="mb-3.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <label className="block">
+                  <span className={FL}>Date acquired</span>
+                  <input className={FLD} value={acquisitionDraft.dateAcquiredText} onChange={e => setQ({ dateAcquiredText: e.target.value })} placeholder="March 2019" />
+                </label>
+                <label className="block">
+                  <span className={FL}>Source name</span>
+                  <input className={FLD} value={acquisitionDraft.sourceName} onChange={e => setQ({ sourceName: e.target.value })} placeholder="Bartley + Co Art Gallery" />
+                </label>
+              </div>
+              <div className="mb-3.5">
+                <span className={FL}>How you acquired it</span>
+                <div className="flex flex-wrap gap-1.5">
+                  {SOURCE_OPTIONS.map(o => (
+                    <button
+                      key={o.value}
+                      type="button"
+                      aria-pressed={acquisitionDraft.sourceType === o.value}
+                      onClick={() => setQ({ sourceType: acquisitionDraft.sourceType === o.value ? "" : o.value })}
+                      className={chipCls(acquisitionDraft.sourceType === o.value)}
+                    >
+                      {o.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div>
+                  <span className={FL}>Price paid</span>
+                  <div className="flex">
+                    <select
+                      aria-label="Currency"
+                      className={`${FLD} w-[76px] shrink-0 border-r-0`}
+                      value={acquisitionDraft.pricePaidCurrency}
+                      onChange={e => setQ({ pricePaidCurrency: e.target.value })}
+                    >
+                      {["NZD", "AUD", "USD", "EUR", "GBP"].map(c => <option key={c} value={c}>{c}</option>)}
+                    </select>
+                    <input
+                      aria-label="Price paid"
+                      className={FLD}
+                      value={acquisitionDraft.pricePaidAmount}
+                      onChange={e => setQ({ pricePaidAmount: e.target.value.replace(/[^\d.]/g, "") })}
+                      inputMode="decimal"
+                      placeholder="3500"
+                    />
+                  </div>
+                </div>
+                <label className="block">
+                  <span className={FL}>Location</span>
+                  <input className={FLD} value={acquisitionDraft.locationText} onChange={e => setQ({ locationText: e.target.value })} placeholder="Living room, Auckland" />
+                </label>
+              </div>
+              <label className="mt-3 flex cursor-pointer items-center gap-2.5 text-xs text-[color:var(--ink2)]">
+                <input
+                  type="checkbox"
+                  className="peer sr-only"
+                  checked={acquisitionDraft.showLocationPublicly}
+                  onChange={e => setQ({ showLocationPublicly: e.target.checked })}
+                />
+                <span
+                  aria-hidden="true"
+                  className={`flex h-[18px] w-[18px] shrink-0 items-center justify-center border peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 ${
+                    acquisitionDraft.showLocationPublicly ? "border-foreground bg-foreground text-white" : "border-[#A8A29E] bg-white"
+                  }`}
+                >
+                  {acquisitionDraft.showLocationPublicly && (
+                    <svg width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+                  )}
+                </span>
+                Show the city publicly when this work is public
+              </label>
+            </div>
+
+            <div className={BOX}>
+              <h2 className={BOX_H2}>
+                Certificate statement
+                <span className={BOX_H2_NOTE}>Shown on the public certificate</span>
+              </h2>
+              <textarea
+                className={FLD_AREA}
+                rows={2}
+                value={acquisitionDraft.certificateStatement}
+                onChange={e => setQ({ certificateStatement: e.target.value })}
+                onInput={autoGrow}
+                placeholder="Optional"
+              />
+            </div>
+
+            <div className={BOX}>
+              <h2 className={BOX_H2}>
+                Source documents
+                <span className={BOX_H2_NOTE}>Invoices, original certificates, receipts</span>
+              </h2>
+              <SourceDocsUploader artworkId={entry.artwork.id} initialDocs={sourceDocs} />
+            </div>
+          </div>
+
+          <div className="mt-4 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={isPending || !dirty}
+              className="btn btn-primary disabled:opacity-50"
+            >
+              {isPending ? "Saving…" : "Save changes"}
+            </button>
+            <Link href={`/dashboard/collection/${entry.membership.id}/transfer`} className={BTN2}>
+              Transfer this work
+            </Link>
+            {dirty && !isPending && (
+              <button type="button" onClick={handleDiscard} className="px-2 text-sm text-[color:var(--ink3)] hover:text-foreground">
+                Discard changes
+              </button>
             )}
-          </Field>
-        </Section>
-
-        {/* Certificate statement */}
-        <Section title="Certificate statement" description="Optional note displayed on the public certificate.">
-          {isEditing
-            ? <textarea className={`${inputCls} resize-none overflow-hidden`} rows={2} value={acquisitionDraft.certificateStatement} onChange={e => setAcquisitionDraft(d => ({ ...d, certificateStatement: e.target.value }))} onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }} />
-            : <Value v={acquisitionDraft.certificateStatement} />}
-        </Section>
-
-        {/* Source documents — always visible */}
-        <Section title="Source documents" description="Gallery invoices, original certificates, receipts.">
-          <SourceDocsUploader artworkId={entry.artwork.id} initialDocs={sourceDocs} />
-        </Section>
+            {savedAt && <span className="text-xs text-[color:var(--brand)]">Saved.</span>}
+            {error && <span className="text-xs text-[#B42318]">{error}</span>}
+          </div>
+        </div>
       </div>
     </div>
   );
-}
-
-// ── Layout helpers ────────────────────────────────────────────────────────────
-
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
-  return (
-    <section className="space-y-4">
-      <div>
-        <h2 className="text-sm font-semibold uppercase tracking-widest text-stone-500">{title}</h2>
-        {description && <p className="text-xs text-muted-foreground mt-1">{description}</p>}
-      </div>
-      <div className="space-y-4">{children}</div>
-    </section>
-  );
-}
-
-function Field({ label, children }: { label: string; children: React.ReactNode }) {
-  return (
-    <label className="block space-y-1">
-      <span className="text-xs text-muted-foreground">{label}</span>
-      {children}
-    </label>
-  );
-}
-
-function Row({ children }: { children: React.ReactNode }) {
-  return <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">{children}</div>;
 }

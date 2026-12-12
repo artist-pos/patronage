@@ -57,7 +57,7 @@ export function OutcomeForm({ opportunityId, opportunityHref, initial }: Props) 
           Your answers are added to the figures other artists see, once enough people have reported that no one can be
           identified. {tip.trim() ? "Your tip will appear, without your name, after a quick check." : ""}
         </p>
-        <Link href={opportunityHref} className="inline-block font-mono text-xs underline underline-offset-2">
+        <Link href={opportunityHref} className="inline-block text-xs underline underline-offset-2">
           Back to the opportunity
         </Link>
       </div>
@@ -116,7 +116,7 @@ export function OutcomeForm({ opportunityId, opportunityHref, initial }: Props) 
           rows={3}
           className="w-full border border-border bg-background p-3 text-sm outline-none focus:border-foreground"
         />
-        <span className="block text-right font-mono text-[10px] text-[color:var(--fg-subtle)]">{tip.length}/280</span>
+        <span className="block text-right text-[10px] text-[color:var(--fg-subtle)]">{tip.length}/280</span>
       </label>
 
       <label className="block space-y-2">

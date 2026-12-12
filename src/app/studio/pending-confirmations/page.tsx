@@ -35,7 +35,7 @@ export default async function PendingConfirmationsPage() {
         >
           ← Back to works
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight">Someone says they own your work</h1>
+        <h1 className="text-[28px] font-normal leading-[34px] tracking-[-0.01em]">Someone says they own your work</h1>
         <p className="text-sm text-muted-foreground max-w-2xl">
           Other people on Patronage have registered works they say you made.
           Confirm the ones that are yours, decline anything you don&rsquo;t
@@ -49,7 +49,7 @@ export default async function PendingConfirmationsPage() {
       )}
 
       {confirmations.length === 0 ? (
-        <div className="border border-dashed border-stone-200 rounded-xl px-8 py-16 text-center">
+        <div className="border border-dashed border-stone-200 px-8 py-16 text-center">
           <p className="text-sm text-muted-foreground">
             Nothing waiting on you. When a collector registers a work of
             yours, it&rsquo;ll show up here.

@@ -24,7 +24,7 @@ export function NoticeRegionSelect({ regions, value }: { regions: { id: string; 
 
   return (
     <Select value={value ?? "all"} onValueChange={set}>
-      <SelectTrigger className="h-9 w-full min-w-[160px] font-mono text-xs sm:w-auto" aria-label="Region">
+      <SelectTrigger className="h-9 w-full min-w-[160px] text-xs sm:w-auto" aria-label="Region">
         <SelectValue placeholder="Anywhere" />
       </SelectTrigger>
       <SelectContent>

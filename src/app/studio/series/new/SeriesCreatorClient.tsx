@@ -188,7 +188,7 @@ function SortableStubCard({
             <select
               value={stub.currency}
               onChange={(e) => onChange({ currency: e.target.value as "NZD" | "AUD" })}
-              className="text-xs border border-border rounded px-1.5 py-0.5 bg-white focus:outline-none"
+              className="text-xs border border-border px-1.5 py-0.5 bg-white focus:outline-none"
             >
               <option value="NZD">NZD</option>
               <option value="AUD">AUD</option>
@@ -393,7 +393,7 @@ export function SeriesCreatorClient({ profileId }: Props) {
         <Link href="/studio/works?wt=series" className="text-xs text-muted-foreground hover:text-foreground transition-colors">
           ← Works / Series
         </Link>
-        <h1 className="text-xl font-semibold">Create Series</h1>
+        <h1 className="text-[20px] font-normal leading-[26px]">Create Series</h1>
       </div>
 
       {/* Hero image */}
@@ -519,7 +519,7 @@ export function SeriesCreatorClient({ profileId }: Props) {
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40" onClick={() => setPickerOpen(false)}>
           <div className="bg-background w-full max-w-lg max-h-[80vh] overflow-y-auto m-4 p-6 space-y-4" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between">
-              <h2 className="text-sm font-semibold">Add from catalogue</h2>
+              <h2 className="text-sm font-medium">Add from catalogue</h2>
               <button onClick={() => setPickerOpen(false)} className="text-muted-foreground hover:text-foreground"><X size={16} /></button>
             </div>
             {pickerLoading ? (

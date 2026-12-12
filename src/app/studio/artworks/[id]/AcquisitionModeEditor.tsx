@@ -55,7 +55,7 @@ export function AcquisitionModeEditor({ artworkId, initialMode }: Props) {
   const currentLabel = OPTIONS.find((o) => o.value === mode)?.label ?? mode;
 
   return (
-    <section className="border border-stone-200 rounded-xl">
+    <section className="border border-stone-200 ">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -84,7 +84,7 @@ export function AcquisitionModeEditor({ artworkId, initialMode }: Props) {
             {OPTIONS.map((opt) => (
               <label
                 key={opt.value}
-                className={`flex items-start gap-3 p-3 rounded-lg border cursor-pointer transition-colors ${
+                className={`flex items-start gap-3 p-3 border cursor-pointer transition-colors ${
                   mode === opt.value
                     ? "border-stone-900 bg-stone-50"
                     : "border-stone-200 hover:border-stone-400"
@@ -113,7 +113,7 @@ export function AcquisitionModeEditor({ artworkId, initialMode }: Props) {
               type="button"
               onClick={handleSave}
               disabled={saving}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save"}
             </button>

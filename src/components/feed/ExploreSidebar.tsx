@@ -92,7 +92,7 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
                 role="radio"
                 aria-checked={audience === v}
                 onClick={() => setParam("audience", v)}
-                className={`py-2 font-mono text-[11px] transition-colors ${i > 0 ? "border-l border-foreground" : ""} ${audience === v ? "bg-foreground text-white" : "hover:bg-muted"}`}
+                className={`py-2 text-[11px] transition-colors ${i > 0 ? "border-l border-foreground" : ""} ${audience === v ? "bg-foreground text-white" : "hover:bg-muted"}`}
               >
                 {l}
               </button>
@@ -123,7 +123,7 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
         <div>
           <span className={label}>Discipline</span>
           <Select value={discipline ?? "all"} onValueChange={(v) => setParam("discipline", v)}>
-            <SelectTrigger className="w-full font-mono text-xs" aria-label="Discipline">
+            <SelectTrigger className="w-full text-xs" aria-label="Discipline">
               <SelectValue placeholder="Any discipline" />
             </SelectTrigger>
             <SelectContent>
@@ -135,7 +135,7 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
         <div>
           <span className={label}>Region</span>
           <Select value={region ?? "all"} onValueChange={(v) => setParam("region", v)}>
-            <SelectTrigger className="w-full font-mono text-xs" aria-label="Region">
+            <SelectTrigger className="w-full text-xs" aria-label="Region">
               <SelectValue placeholder="Anywhere" />
             </SelectTrigger>
             <SelectContent>
@@ -151,7 +151,7 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
         <button
           type="button"
           onClick={() => router.push(pathname, { scroll: false })}
-          className="font-mono text-xs text-[color:var(--fg-muted)] underline underline-offset-2 transition-colors hover:text-foreground"
+          className="text-xs text-[color:var(--fg-muted)] underline underline-offset-2 transition-colors hover:text-foreground"
         >
           Clear filters
         </button>

@@ -11,7 +11,6 @@ import { ArtistSpotlightHero } from "@/components/artists/ArtistSpotlightHero";
 import { AdminSpotlightMenu } from "@/components/artists/AdminSpotlightMenu";
 import { computeBadges } from "@/lib/badges";
 import { DISCIPLINE_OPTIONS } from "@/lib/disciplines";
-import { getAvatarGradient } from "@/lib/defaults";
 import { ArtistDirectorySignupTrigger } from "@/components/artists/ArtistDirectorySignupTrigger";
 import type { CountryEnum, CareerStageEnum, DisciplineEnum, ProfileWithImage } from "@/types/database";
 
@@ -25,75 +24,52 @@ interface PageProps {
   searchParams: Promise<{ country?: string; stage?: string; discipline?: string; commissions?: string }>;
 }
 
-// Work-first card: who, where, what they make, and three works shown large.
+// Directory card (R11 Artists board, built on the production portrait card):
+// the artist's work large in a 4:5 frame, then name, place, commission status
+// and up to two discipline tags. Plain <img>: variable-ratio artwork.
 function WorkCard({ artist, works }: { artist: ProfileWithImage; works: WorkPreview[] }) {
   const name = artist.full_name ?? artist.username;
   const place = [artist.city, artist.country].filter(Boolean).join(", ");
-  const disciplines = (artist.medium ?? []).slice(0, 3);
-  const gradient = getAvatarGradient(artist.username);
+  const disciplines = (artist.medium ?? []).slice(0, 2);
+  const cover = works[0];
   return (
-    <Link href={`/${artist.username}`} className="pin group block h-full bg-card p-3.5">
-      <div className="mb-3 flex items-center gap-2.5">
-        {artist.avatar_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={artist.avatar_url}
-            alt=""
-            loading="lazy"
-            decoding="async"
-            className="h-9 w-9 shrink-0 object-cover"
-          />
-        ) : (
-          <div
-            aria-hidden
-            className="flex h-9 w-9 shrink-0 items-center justify-center text-[13px] font-semibold text-white/90"
-            style={{ background: `linear-gradient(135deg, ${gradient.from} 0%, ${gradient.to} 100%)` }}
-          >
-            {name.charAt(0).toUpperCase()}
+    <Link href={`/${artist.username}`} className="group flex h-full flex-col border border-border bg-white transition-colors hover:border-border-mid">
+      <div className="relative aspect-[4/5] overflow-hidden bg-[#F0EFEC]">
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={cover.src}
+          alt={cover.title ?? `Work by ${name}`}
+          loading="lazy"
+          decoding="async"
+          className="absolute inset-0 h-full w-full object-cover"
+        />
+      </div>
+      <div className="px-3.5 pb-3.5 pt-3">
+        <p className="truncate text-[17px] leading-tight tracking-[-0.01em] group-hover:underline group-hover:decoration-[color:var(--border-mid)] group-hover:underline-offset-4">{name}</p>
+        {(place || artist.open_for_commissions) && (
+          <div className="mt-1 flex min-w-0 items-center gap-2.5 text-[13px]">
+            {place && <span className="truncate text-ink3">{place}</span>}
+            {artist.open_for_commissions && (
+              <span className="flex shrink-0 items-center gap-1.5 text-brand">
+                <span className="h-1.5 w-1.5 bg-brand" />
+                Open for commissions
+              </span>
+            )}
           </div>
         )}
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-[15px] font-semibold tracking-[-0.015em]">{name}</p>
-          {place && <p className="truncate text-[12px] text-[color:var(--fg-muted)]">{place}</p>}
-        </div>
-        {artist.open_for_commissions && (
-          <span className="shrink-0 text-xs text-[color:var(--success)]" title="Open for commissions">
-            ● Open
-          </span>
+        {disciplines.length > 0 && (
+          <div className="mt-2.5 flex flex-wrap gap-1">
+            {disciplines.map((m) => (
+              <span key={m} className="inline-flex h-[22px] items-center border border-border px-2 text-[12px] capitalize text-ink2">
+                {m}
+              </span>
+            ))}
+          </div>
         )}
-      </div>
-      {/* Discipline tags — same bordered mono chips as the list rows. */}
-      {disciplines.length > 0 && (
-        <div className="mb-3 flex gap-1 overflow-hidden">
-          {disciplines.map((m) => (
-            <span
-              key={m}
-              className="whitespace-nowrap border border-border px-1.5 py-0.5 font-mono text-xs leading-relaxed text-[color:var(--fg-muted)]"
-            >
-              {m}
-            </span>
-          ))}
-        </div>
-      )}
-      {/* Plain <img>: variable-ratio artwork, cropped to squares for an even row. */}
-      <div className="grid grid-cols-3 gap-1">
-        {works.map((w, i) => (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            key={i}
-            data-pin-img
-            src={w.src}
-            alt={w.title ?? `Work by ${name}`}
-            loading="lazy"
-            decoding="async"
-            className="aspect-square w-full bg-muted object-cover"
-          />
-        ))}
       </div>
     </Link>
   );
 }
-
 export default async function ArtistsPage({ searchParams }: PageProps) {
   const params = await searchParams;
   const country = params.country as CountryEnum | undefined;
@@ -169,7 +145,7 @@ export default async function ArtistsPage({ searchParams }: PageProps) {
             <ArtistCard artist={a} view="list" badges={badgesFor(a)} />
           </div>
           {isAdmin && (
-            <div className="flex items-center border-b border-border bg-card pr-1.5">{spotlightMenu(a)}</div>
+            <div className="flex items-center border-b border-border pr-1.5">{spotlightMenu(a)}</div>
           )}
         </div>
       ))}
@@ -179,15 +155,16 @@ export default async function ArtistsPage({ searchParams }: PageProps) {
   return (
     <div>
       {/* ══ Header — title, count, filters ══ */}
-      <div className="border-b border-border">
-        <div className="mx-auto max-w-[1600px] px-4 pt-7 sm:px-6">
-          <div className="mb-4 flex items-baseline gap-3">
-            <h1 className="text-2xl font-semibold tracking-[-0.025em]">Artists</h1>
-            <span className="font-mono text-xs text-muted-foreground">{artists.length}</span>
+      <div>
+        <div className="mx-auto max-w-[1600px] px-4 pt-8 sm:px-6 sm:pt-10 lg:px-12">
+          <div className="flex flex-wrap items-baseline gap-x-3">
+            <h1 className="text-[40px] leading-[1.05] tracking-[-0.03em] sm:text-[56px]">Artists</h1>
+            <span className="text-[15px] text-[color:var(--fg-subtle)]">{artists.length}</span>
             {activeFilters.length > 0 && (
-              <span className="font-mono text-xs text-muted-foreground">{activeFilters.join(" · ")}</span>
+              <span className="text-[13px] text-ink3">{activeFilters.join(" · ")}</span>
             )}
           </div>
+          <p className="mb-5 mt-3 text-[15px] text-ink2">Artists working across Aotearoa and Australia, in every discipline.</p>
           <Suspense>
             <ArtistFilters />
           </Suspense>
@@ -195,11 +172,11 @@ export default async function ArtistsPage({ searchParams }: PageProps) {
       </div>
 
       {/* ══ Content — white cards on the feed surface ══ */}
-      <div className="min-h-screen bg-feed-bg">
-        <div className="mx-auto max-w-[1600px] space-y-10 px-4 py-6 sm:px-6">
+      <div className="min-h-screen">
+        <div className="mx-auto max-w-[1600px] space-y-14 px-4 py-6 sm:px-6 lg:px-12">
           {spotlightArtist && (
             <div className="relative">
-              <ArtistSpotlightHero artist={spotlightArtist} />
+              <ArtistSpotlightHero artist={spotlightArtist} works={worksPreviews[spotlightArtist.id] ?? []} />
               {isAdmin && <div className="absolute right-2 top-2 z-10">{spotlightMenu(spotlightArtist)}</div>}
             </div>
           )}
@@ -211,11 +188,11 @@ export default async function ArtistsPage({ searchParams }: PageProps) {
           {withWorks.length > 0 && (
             <section className="space-y-3">
               <p className="t-section-label">Directory</p>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+              <div className="grid grid-cols-2 gap-3 lg:grid-cols-3 xl:grid-cols-4 sm:gap-4">
                 {withWorks.map((a) => (
                   <div key={a.id} className="relative">
                     <WorkCard artist={a} works={worksFor(a)!} />
-                    {isAdmin && <div className="absolute right-1.5 top-1.5 z-10 bg-card">{spotlightMenu(a)}</div>}
+                    {isAdmin && <div className="absolute right-1.5 top-1.5 z-10 bg-white">{spotlightMenu(a)}</div>}
                   </div>
                 ))}
               </div>

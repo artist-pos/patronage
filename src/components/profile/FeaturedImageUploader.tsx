@@ -97,7 +97,7 @@ export function FeaturedImageUploader({ profileId }: Props) {
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-xs text-muted-foreground">
               <span>Top</span>
-              <span className="font-mono">{focusY}%</span>
+              <span className="">{focusY}%</span>
               <span>Bottom</span>
             </div>
             <input

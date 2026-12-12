@@ -25,7 +25,7 @@ export function NextStepBanner({ step, onAction, canAct }: Props) {
               className={`flex items-center gap-2 px-4 py-3 text-sm ${current ? "bg-stone-100 font-semibold text-foreground" : done ? "text-stone-700" : "text-stone-500"}`}
             >
               <span
-                className={`flex h-7 w-7 shrink-0 items-center justify-center border font-mono text-sm font-semibold ${done ? "border-brand bg-brand text-brand-foreground" : current ? "border-brand" : "border-stone-400"}`}
+                className={`flex h-7 w-7 shrink-0 items-center justify-center border text-sm font-semibold ${done ? "border-brand bg-brand text-brand-foreground" : current ? "border-brand" : "border-stone-400"}`}
                 aria-hidden
               >
                 {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
@@ -39,7 +39,7 @@ export function NextStepBanner({ step, onAction, canAct }: Props) {
       </ol>
       <div className="flex flex-wrap items-center justify-between gap-4 p-5">
         <div className="min-w-0 max-w-2xl space-y-1">
-          <p className="font-mono text-sm font-semibold uppercase tracking-widest text-stone-600">Next step</p>
+          <p className="text-sm font-semibold uppercase tracking-widest text-stone-600">Next step</p>
           <h2 className="text-xl font-semibold leading-snug tracking-tight">{step.headline}</h2>
           <p className="text-base leading-relaxed text-stone-600">{step.detail}</p>
         </div>

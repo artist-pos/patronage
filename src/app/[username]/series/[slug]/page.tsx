@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return {
     title: `${series.title}, ${artistName}`,
     description: series.description?.slice(0, 155) ?? `${series.title} by ${artistName}.`,
+    alternates: { canonical: `/${username}/series/${slug}` },
     // Under-18s are reachable only by their own link: never indexed.
     ...(profile.is_minor && { robots: { index: false, follow: false } }),
     openGraph: { images: !profile.is_minor && series.hero_image_url ? [{ url: series.hero_image_url }] : [] },

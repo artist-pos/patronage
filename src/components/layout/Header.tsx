@@ -29,11 +29,11 @@ export async function Header() {
   ]);
 
   return (
-    <header className="border-b border-border sticky top-0 z-40 bg-background/90 backdrop-blur-lg">
-      <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 h-[52px] flex items-stretch gap-3 sm:gap-4 lg:gap-6">
+    <header className="border-b border-border sticky top-0 z-40 bg-background/95 backdrop-blur-lg">
+      <div className="relative max-w-[1600px] mx-auto px-4 sm:px-6 lg:px-12 h-[52px] sm:h-[60px] flex items-stretch gap-3 sm:gap-6 lg:gap-9">
 
         {/* ── Logo ── */}
-        <Link href="/" className="flex items-center gap-2 shrink-0 sm:mr-2 text-[15px] font-semibold tracking-tight">
+        <Link href="/" className="flex items-center gap-2 shrink-0 text-[16px] font-medium tracking-[-0.01em]">
           <Image src="/Favicon_Bleed_512.png" alt="Patronage" width={22} height={22} />
           <span className="hidden sm:inline">Patronage</span>
         </Link>
@@ -41,11 +41,11 @@ export async function Header() {
         {/* ── Primary nav (desktop, left-aligned mono, role-aware) ── */}
         <HeaderNav role={profile?.role ?? null} isLoggedIn={!!user} />
 
-        {/* ── Search bar — dead-centre of the header on desktop (inner div is
-               absolutely centred; the outer keeps its flex slot so the
-               account column stays pinned right), in-flow below xl ── */}
-        <div className="flex min-w-0 flex-1 items-center">
-          <div className="flex w-full items-center xl:absolute xl:left-1/2 xl:top-0 xl:h-full xl:max-w-md xl:-translate-x-1/2">
+        {/* ── Search — in the row, pushed right beside the account links. With
+               five primary destinations a dead-centre search collides with
+               the nav at common laptop widths. ── */}
+        <div className="flex min-w-0 flex-1 items-center justify-end">
+          <div className="flex w-full items-center sm:max-w-[200px] lg:max-w-[280px] xl:max-w-[340px]">
             <SearchCommand />
           </div>
         </div>

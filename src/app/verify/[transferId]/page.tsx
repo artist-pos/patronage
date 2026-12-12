@@ -203,7 +203,7 @@ export default async function VerifyPage({ params }: Props) {
 
           <Row
             label="Transfer ID"
-            value={<span className="font-mono text-xs break-all">{record.transferId}</span>}
+            value={<span className="text-xs break-all">{record.transferId}</span>}
           />
         </div>
 

@@ -47,10 +47,10 @@ const COLUMNS: FooterColumn[] = [
   },
 ];
 
-/* v2: column labels in the mono interface voice */
+/* Redesign: column labels share the section-label voice */
 function ColumnLabel({ children }: { children: React.ReactNode }) {
   return (
-    <div className="font-mono text-xs uppercase tracking-[0.08em] text-[color:var(--fg-subtle)]">
+    <div className="text-[11px] font-medium uppercase tracking-[0.08em] text-ink3">
       {children}
     </div>
   );
@@ -61,11 +61,11 @@ function Brand() {
     <div>
       <div className="flex items-center gap-2">
         <Image src="/Favicon_Bleed_512.png" alt="Patronage" width={20} height={20} />
-        <span className="text-[15px] font-semibold tracking-[-0.015em] leading-none">
+        <span className="text-[16px] font-medium tracking-[-0.01em] leading-none">
           Patronage
         </span>
       </div>
-      <p className="mt-2 text-[13px] text-[color:var(--fg-muted)] leading-none">create anyway.</p>
+      <p className="mt-2 text-[13px] text-[color:var(--fg-muted)] leading-none">Create anyway.</p>
       <p className="mt-3.5 max-w-[220px] text-[13px] leading-[1.65] text-[color:var(--fg-muted)]">
         Connecting artists, organisations and opportunity in Aotearoa and beyond.
       </p>
@@ -177,11 +177,10 @@ export function Footer() {
         </div>
 
         {/* ── Bottom bar — mono voice ── */}
-        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-5 font-mono text-xs text-[color:var(--fg-subtle)]">
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-border py-5 text-[13px] text-ink3">
           <span>
             © {new Date().getFullYear()} Patronage{" "}
-            <span className="text-border">·</span>{" "}
-            <span className="italic">create anyway.</span>
+            <span className="text-[color:var(--fg-subtle)]">·</span> Create anyway.
           </span>
           <div className="flex items-center gap-5">
             <Link href="/terms" className="hover:text-foreground transition-colors">

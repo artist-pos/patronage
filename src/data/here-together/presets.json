@@ -1,0 +1,10 @@
+{
+  "_readme": "From the Level 1 layout model (Mix B, balanced). Geometry only: indicative, plans survey-derived to about ±0.3 m. Unit counts are how many studio units are on the floor in each arrangement; 'standing' is a geometric estimate of people on the cleared floor, not an occupant limit.",
+  "presets": [
+    { "key": "everyday", "title": "Studio street", "when": "Tuesday to Thursday", "what": "Artists work in their units, fronts facing a central street. Desks and the commons sit by the north glass.", "units": 18, "seated": 36, "standing": 196, "image": "/here-together/plans/everyday.svg" },
+    { "key": "diagonal", "title": "Diagonal street", "when": "Showpiece weeks", "what": "Single units angle down the street in a herringbone, so it zig-zags. Prettier, but it fits fewer units.", "units": 14, "seated": 36, "standing": 186, "image": "/here-together/plans/diagonal.svg" },
+    { "key": "exhibition", "title": "Exhibition", "when": "The three-week show", "what": "The north rows rotate 180° so their solid backs line the street as gallery wall.", "units": 18, "seated": 22, "standing": 208, "image": "/here-together/plans/exhibition.svg" },
+    { "key": "event", "title": "Event night", "when": "Openings, talks, spectacle", "what": "The north rows park two-deep along the east wall, with a stage in the window and a big clear floor.", "units": 18, "seated": 8, "standing": 204, "image": "/here-together/plans/event.svg" },
+    { "key": "kids", "title": "Kids and parents", "when": "Saturday morning", "what": "Units open to visit, kids' tables and a rug in the commons, and the wet corner running.", "units": 18, "seated": 26, "standing": 197, "image": "/here-together/plans/kids.svg" }
+  ]
+}

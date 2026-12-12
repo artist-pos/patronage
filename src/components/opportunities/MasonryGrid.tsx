@@ -42,7 +42,7 @@ export function MasonryGrid({ opportunities, view = "gallery", priorityOffset = 
   const showSignupModalTrigger = !isAuthenticated && lockedCount === 0 && opportunities.length > SIGNUP_MODAL_TRIGGER_AFTER;
 
   return (
-    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 md:grid-cols-2 2xl:grid-cols-3">
       {opportunities.map((opp, i) => (
         <Fragment key={opp.id}>
           <div className="relative">

@@ -274,6 +274,10 @@ async function completePrimarySale(params: {
       stripe_session_id: params.sessionId,
       stripe_payment_intent: params.paymentIntentId,
       paid_at: paidAt,
+      // Connect sales are destination charges: Stripe has already moved the
+      // artist's share to their connected account, so nothing is owed by us.
+      // Manual sales stay 'owed' until an admin records the payout.
+      ...(sale.payout_method === "stripe_connect" ? { artist_payout_status: "paid" } : {}),
     })
     .eq("id", sale.id);
 }

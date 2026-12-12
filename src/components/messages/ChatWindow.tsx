@@ -42,6 +42,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
   const [addressSubmitting, setAddressSubmitting] = useState<string | null>(null);
   const [addressForms, setAddressForms] = useState<Record<string, Partial<ShippingAddress>>>({});
   const bottomRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   // Stable ref — prevents the realtime subscription tearing down on every render
   const supabaseRef = useRef(createRealtimeClient());
@@ -82,7 +83,9 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
 
   // Scroll to bottom whenever messages change
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    // Scroll the message list itself, never the page, so the header stays in view.
+    const list = listRef.current;
+    if (list) list.scrollTo({ top: list.scrollHeight, behavior: "smooth" });
   }, [messages]);
 
   // Auto-grow textarea as content changes
@@ -212,7 +215,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                 />
               )}
               <div className="p-3 flex-1 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+                <p className="t-section-label mb-1">
                   {isSale ? "Sale Offer" : "Gift Transfer"}
                 </p>
                 <p className="text-sm font-medium truncate">{work?.caption ?? "Untitled"}</p>
@@ -224,9 +227,9 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
 
             {/* Action area */}
             <div className="border-t border-black px-3 py-2 text-xs flex items-center justify-between">
-              <span className="text-muted-foreground font-mono">{formatTime(msg.created_at)}</span>
+              <span className="text-muted-foreground">{formatTime(msg.created_at)}</span>
               {isAccepted ? (
-                <span className="text-xs font-semibold">Transferred ✓</span>
+                <span className="text-xs font-medium">Transferred ✓</span>
               ) : isMe ? (
                 <span className="text-xs text-muted-foreground italic">Pending…</span>
               ) : isSale && meta?.checkout_url ? (
@@ -275,7 +278,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
       return (
         <div key={msg.id} className="flex justify-center w-full">
           <div className="w-full max-w-sm space-y-3">
-            <p className="text-xs text-muted-foreground font-mono text-center py-1">
+            <p className="text-xs text-muted-foreground text-center py-1">
               {who} accepted the transfer{work?.caption ? ` of "${work.caption}"` : ""}
             </p>
 
@@ -285,7 +288,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                 <p className="text-xs text-center text-muted-foreground">Shipping address sent ✓</p>
               ) : (
                 <form onSubmit={handleAddressSubmit} className="border border-black bg-background p-4 space-y-3">
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Shipping Address</p>
+                  <p className="t-section-label">Shipping Address</p>
                   {(["recipientName", "line1", "line2", "city", "postcode", "country"] as const).map((field) => (
                     <input
                       key={field}
@@ -317,7 +320,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
             {/* Artist: show address if submitted */}
             {!isMe && existingAddr && (
               <div className="border border-border p-3 text-xs space-y-0.5">
-                <p className="font-semibold uppercase tracking-widest text-muted-foreground mb-2">Shipping Address</p>
+                <p className="font-medium uppercase tracking-widest text-muted-foreground mb-2">Shipping Address</p>
                 <p>{existingAddr.recipientName}</p>
                 <p>{existingAddr.line1}</p>
                 {existingAddr.line2 && <p>{existingAddr.line2}</p>}
@@ -351,7 +354,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                 />
               )}
               <div className="p-3 flex-1 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+                <p className="t-section-label mb-1">
                   Deletion Request
                 </p>
                 <p className="text-sm font-medium truncate">{work?.caption ?? "Untitled"}</p>
@@ -361,9 +364,9 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
               </div>
             </div>
             <div className="border-t border-black px-3 py-2 text-xs flex items-center justify-between">
-              <span className="text-muted-foreground font-mono">{formatTime(msg.created_at)}</span>
+              <span className="text-muted-foreground">{formatTime(msg.created_at)}</span>
               {isDeletionApproved ? (
-                <span className="text-xs font-semibold">Deleted ✓</span>
+                <span className="text-xs font-medium">Deleted ✓</span>
               ) : isMe ? (
                 <span className="text-xs text-muted-foreground italic">Pending approval…</span>
               ) : (
@@ -388,7 +391,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
     if (msg.message_type === "deletion_accepted") {
       return (
         <div key={msg.id} className="flex justify-center">
-          <p className="text-xs text-muted-foreground font-mono py-1">
+          <p className="text-xs text-muted-foreground py-1">
             Artwork deleted by mutual agreement.
           </p>
         </div>
@@ -416,17 +419,17 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                 />
               )}
               <div className="p-3 flex-1 min-w-0">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+                <p className="t-section-label mb-1">
                   Offer
                 </p>
                 <p className="text-sm font-medium truncate">{work?.caption ?? "Untitled"}</p>
                 {offerDisplay && (
-                  <p className="text-base font-semibold mt-0.5">{offerDisplay}</p>
+                  <p className="text-base font-medium mt-0.5">{offerDisplay}</p>
                 )}
               </div>
             </div>
             <div className="border-t border-black px-3 py-2 text-xs flex items-center justify-between">
-              <span className="text-muted-foreground font-mono">{formatTime(msg.created_at)}</span>
+              <span className="text-muted-foreground">{formatTime(msg.created_at)}</span>
               <span className="text-xs text-muted-foreground italic">
                 {isMe ? "Offer sent" : "Offer received"}
               </span>
@@ -457,7 +460,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
               />
             )}
             <div className="p-3">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground mb-1">
+              <p className="t-section-label mb-1">
                 {meta.type === "blog_post" ? "Patronage Blog" : "Patronage"}
               </p>
               <p className="text-sm font-medium leading-snug">{meta.title}</p>
@@ -466,7 +469,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
               </p>
             </div>
             <div className="border-t border-black px-3 py-2">
-              <span className="text-xs font-mono text-muted-foreground">
+              <span className="text-xs text-muted-foreground">
                 {formatTime(msg.created_at)}
               </span>
             </div>
@@ -479,14 +482,14 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
     return (
       <div key={msg.id} className={`flex ${isMe ? "justify-end" : "justify-start"}`}>
         <div
-          className={`max-w-[72%] px-3 py-2 text-sm ${
+          className={`max-w-[min(460px,85%)] px-3.5 py-2.5 text-[15px] leading-[22px] ${
             isMe
-              ? "bg-black text-white"
-              : "border border-black bg-background"
+              ? "bg-foreground text-white"
+              : "border border-border bg-white"
           }`}
         >
           <p className="break-words whitespace-pre-wrap">{msg.content}</p>
-          <p className={`text-xs font-mono mt-1 ${isMe ? "text-white/50" : "text-muted-foreground"}`}>
+          <p className={`mt-1 text-[11px] ${isMe ? "text-white/50" : "text-[color:var(--fg-subtle)]"}`}>
             {formatTime(msg.created_at)}
           </p>
         </div>
@@ -531,7 +534,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                 style={{ width: 40, height: 40 }}
               />
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">
+                <p className="t-section-label">
                   Enquiry re:
                 </p>
                 <p className="text-xs font-medium truncate">
@@ -543,7 +546,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
                   onClick={() => setOfferModal(true)}
                   className="text-xs border border-black px-2.5 py-1 hover:bg-black hover:text-white transition-colors shrink-0"
                 >
-                  Make an Offer
+                  Make an offer
                 </button>
               )}
             </div>
@@ -563,7 +566,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
       )}
 
       {/* Messages */}
-      <div className="flex-1 overflow-y-auto py-4 space-y-3 min-h-0">
+      <div ref={listRef} className="min-h-0 flex-1 space-y-3.5 overflow-y-auto py-4">
         {regularMessages.length === 0 && (
           <p className="text-xs text-muted-foreground text-center py-8">
             Start a conversation with {otherName}.
@@ -579,7 +582,7 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
       )}
 
       {/* Input row */}
-      <div className="border-t border-black pt-4 space-y-1.5">
+      <div className="border-t border-border py-3">
         <div className="flex gap-2 items-end">
           <textarea
             ref={textareaRef}
@@ -590,8 +593,8 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
             rows={1}
             disabled={sending}
             autoFocus
-            className="flex-1 resize-none overflow-hidden border border-black bg-background px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-black disabled:opacity-50"
-            style={{ minHeight: "2.375rem", maxHeight: "10rem", overflowY: "auto" }}
+            className="flex-1 resize-none overflow-hidden border border-[#D6D3D1] bg-white px-3 py-[10px] text-[15px] leading-[22px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none disabled:opacity-50"
+            style={{ minHeight: "2.75rem", maxHeight: "10rem", overflowY: "auto" }}
           />
           <Button
             onClick={handleSend}
@@ -600,9 +603,6 @@ export function ChatWindow({ conversationId, currentUserId, initialMessages, oth
             Send
           </Button>
         </div>
-        <p className="text-xs text-muted-foreground">
-          Press <kbd className="px-1 py-0.5 border border-border rounded text-xs font-mono">Enter</kbd> to send, <kbd className="px-1 py-0.5 border border-border rounded text-xs font-mono">Shift + Enter</kbd> for a new line
-        </p>
       </div>
     </div>
   );

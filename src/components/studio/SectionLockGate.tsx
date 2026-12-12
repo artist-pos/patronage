@@ -10,7 +10,7 @@ interface Props {
 
 export function SectionLockGate({ featureName, missingFields, message }: Props) {
   return (
-    <div className="border border-dashed border-stone-300 rounded-lg p-8 flex flex-col items-center text-center gap-3">
+    <div className="border border-dashed border-stone-300 p-8 flex flex-col items-center text-center gap-3">
       <Lock className="w-5 h-5 text-muted-foreground" />
       <div className="space-y-1.5 max-w-sm">
         <p className="text-sm font-medium">

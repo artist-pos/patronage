@@ -166,7 +166,7 @@ function ModalThreadPost({
 
       <div className="space-y-3">
         <div className="flex items-center justify-between gap-2 pt-1">
-          <p className="text-xs font-mono text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             {formatTimestamp(post.created_at)}
           </p>
           {canAppreciate && (

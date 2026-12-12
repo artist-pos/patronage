@@ -14,6 +14,9 @@ export async function GET() {
     .select("username, created_at")
     .eq("is_active", true)
     .eq("role", "partner")
+    // A profile flagged under 18 serves noindex, nofollow: submitting it only
+    // produces an indexing error.
+    .not("is_minor", "is", true)
     // Only organisations that have said something about themselves. An empty
     // profile is a thin page, and submitting it does the site no favours.
     .not("bio", "is", null)

@@ -112,7 +112,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
   }
 
   return (
-    <section className="border border-stone-200 rounded-xl">
+    <section className="border border-stone-200 ">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -145,7 +145,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="Untitled"
-              className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+              className="w-full h-10 px-3 border border-stone-200 text-sm"
             />
           </div>
 
@@ -174,7 +174,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
               <select
                 value={surfaceOrSubstrate}
                 onChange={(e) => setSurfaceOrSubstrate(e.target.value)}
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm bg-white"
+                className="w-full h-10 px-3 border border-stone-200 text-sm bg-white"
               >
                 <option value="">— optional —</option>
                 {SURFACE_OPTIONS.filter(Boolean).map((s) => (
@@ -189,7 +189,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
                 value={medium}
                 onChange={(e) => setMedium(e.target.value)}
                 placeholder="e.g. Oil on canvas"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
           </div>
@@ -205,7 +205,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
                 min={1500}
                 max={new Date().getFullYear() + 1}
                 placeholder={String(new Date().getFullYear())}
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
             <div>
@@ -215,7 +215,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
                 value={dimensions}
                 onChange={(e) => setDimensions(e.target.value)}
                 placeholder="e.g. 600 × 400 mm"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
           </div>
@@ -228,7 +228,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
               value={edition}
               onChange={(e) => setEdition(e.target.value)}
               placeholder="e.g. 1/25 or Original"
-              className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+              className="w-full h-10 px-3 border border-stone-200 text-sm"
             />
           </div>
 
@@ -242,7 +242,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
                 onChange={(e) => setEditionNumber(e.target.value)}
                 min={1}
                 placeholder="e.g. 1"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
             <div>
@@ -253,7 +253,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
                 onChange={(e) => setEditionTotal(e.target.value)}
                 min={1}
                 placeholder="e.g. 25"
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+                className="w-full h-10 px-3 border border-stone-200 text-sm"
               />
             </div>
             <div>
@@ -261,7 +261,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
               <select
                 value={editionType}
                 onChange={(e) => setEditionType(e.target.value)}
-                className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm bg-white"
+                className="w-full h-10 px-3 border border-stone-200 text-sm bg-white"
               >
                 <option value="">— optional —</option>
                 {EDITION_TYPES.map((t) => (
@@ -279,7 +279,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
               value={locationText}
               onChange={(e) => setLocationText(e.target.value)}
               placeholder="e.g. Auckland, NZ"
-              className="w-full h-10 px-3 border border-stone-200 rounded-lg text-sm"
+              className="w-full h-10 px-3 border border-stone-200 text-sm"
             />
             <label className="flex items-center gap-2 mt-2 cursor-pointer">
               <input
@@ -298,7 +298,7 @@ export function WorkDetailsEditor({ artworkId, initial }: Props) {
             <button
               type="submit"
               disabled={saving}
-              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+              className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
               {saving ? "Saving…" : "Save details"}
             </button>

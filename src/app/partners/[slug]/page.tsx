@@ -34,7 +34,7 @@ export default async function PartnerProposalPage({ params }: Props) {
         {/* ── Hero ───────────────────────────────────────────────────────── */}
         <section className="space-y-4 pb-12 border-b border-border">
           <p
-            className="font-mono text-xs uppercase tracking-[0.14em]"
+            className="text-xs uppercase tracking-[0.14em]"
             style={{ color: config.accent }}
           >
             {config.eyebrow}
@@ -49,7 +49,7 @@ export default async function PartnerProposalPage({ params }: Props) {
 
         {/* ── PDF Viewer ─────────────────────────────────────────────────── */}
         <section id="proposal" className="space-y-4 pb-12 border-b border-border">
-          <p className="font-mono text-xs uppercase tracking-widest text-stone-400">
+          <p className="text-xs uppercase tracking-widest text-stone-400">
             Programme proposal
           </p>
           <PartnerPdfViewerClient pdfUrl={config.pdfUrl} />
@@ -58,7 +58,7 @@ export default async function PartnerProposalPage({ params }: Props) {
         {/* ── Tranche Calculator ─────────────────────────────────────────── */}
         <section id="calculator" className="space-y-5 pb-12 border-b border-border">
           <div className="space-y-1">
-            <p className="font-mono text-xs uppercase tracking-widest text-stone-400">
+            <p className="text-xs uppercase tracking-widest text-stone-400">
               Tranche calculator
             </p>
             <h2 className="text-2xl font-light tracking-tight">
@@ -88,7 +88,7 @@ export default async function PartnerProposalPage({ params }: Props) {
             </Link>
           </div>
 
-          <div className="flex justify-between font-mono text-xs text-stone-400 pt-4 border-t border-border">
+          <div className="flex justify-between text-xs text-stone-400 pt-4 border-t border-border">
             <span>Patronage · 2026</span>
             <span>Blake Aitken · 027 536 4850</span>
           </div>

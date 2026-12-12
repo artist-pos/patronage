@@ -14,7 +14,7 @@ export function PatronageArticleCard({ articleUrl }: Props) {
         className="flex items-center justify-between px-4 py-3.5 group hover:bg-stone-100 transition-colors"
       >
         <div className="space-y-0.5">
-          <p className="text-[9px] uppercase tracking-widest font-mono text-stone-400">Patronage Blog</p>
+          <p className="text-[9px] uppercase tracking-widest text-stone-400">Patronage Blog</p>
           <p className="text-sm font-medium group-hover:underline underline-offset-2">
             Read the full article
           </p>

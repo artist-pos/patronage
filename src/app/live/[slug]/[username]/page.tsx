@@ -26,6 +26,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   return {
     title: `${title} — ${name}`,
     description: `View ${name}'s campaign on Patronage.`,
+    // QR codes link here with ?work=<id> to highlight one piece: collapse those
+    // onto the one storefront URL.
+    alternates: { canonical: `/live/${slug}/${username}` },
     // Under 18: opens from its link, stays out of search.
     ...(profile?.is_minor && { robots: { index: false, follow: false } }),
   };

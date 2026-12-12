@@ -66,7 +66,7 @@ export default async function StudioExhibitionsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="space-y-1">
-        <h2 className="text-base font-semibold">Online Exhibitions</h2>
+        <h2 className="text-base font-medium">Online Exhibitions</h2>
         <p className="text-sm text-muted-foreground">
           Create private shareable URLs with a curated selection of your works. Share the link directly with collectors and gallerists.
         </p>

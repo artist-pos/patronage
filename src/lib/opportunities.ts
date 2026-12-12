@@ -175,6 +175,26 @@ export const getOpportunityById = cache(async function getOpportunityById(idOrSl
   return data as Opportunity | null;
 });
 
+/**
+ * The current slug of a published listing that used to live at `oldSlug`
+ * (migration 235), or null. Returns null as well if the table is not there yet,
+ * so the page falls through to its normal not-found handling.
+ */
+export const getRedirectedOpportunitySlug = cache(async function getRedirectedOpportunitySlug(
+  oldSlug: string
+): Promise<string | null> {
+  const supabase = createPublicClient();
+  const { data, error } = await supabase
+    .from("opportunity_slug_redirects")
+    .select("opportunity:opportunity_id(slug, status)")
+    .eq("old_slug", oldSlug)
+    .maybeSingle();
+  if (error || !data) return null;
+  const target = data.opportunity as unknown as { slug: string | null; status: string } | null;
+  if (!target?.slug || target.status !== "published" || target.slug === oldSlug) return null;
+  return target.slug;
+});
+
 export async function getArtistScoreMap(artistId: string): Promise<Map<string, number>> {
   const supabase = await createClient();
   const { data } = await supabase

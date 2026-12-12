@@ -36,7 +36,7 @@ export const getRegionalOpportunities = unstable_cache(
     if (!oppType || cityNames.length === 0) return [];
     const supabase = createPublicClient();
     const today = new Date().toISOString().split("T")[0];
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("opportunities")
       .select(CARD_FIELDS)
       .eq("is_active", true)
@@ -47,6 +47,10 @@ export const getRegionalOpportunities = unstable_cache(
       .order("is_featured", { ascending: false })
       .order("deadline", { ascending: true, nullsFirst: false })
       .limit(60);
+    // Throw rather than return []: an empty list makes the page noindex, and
+    // unstable_cache would keep serving that to crawlers for five minutes.
+    // A thrown error is not cached.
+    if (error) throw new Error(`regional opportunities: ${error.message}`);
     return (data ?? []) as unknown as Opportunity[];
   },
   ["regional-opportunities"],
@@ -72,7 +76,7 @@ export const getRegionalHubCounts = unstable_cache(
     const typeSlugByEnum = new Map(REGIONAL_HUB_TYPES.map((slug) => [HUB_TYPE_MAP[slug], slug]));
     const supabase = createPublicClient();
     const today = new Date().toISOString().split("T")[0];
-    const { data } = await supabase
+    const { data, error } = await supabase
       .from("opportunities")
       .select("type, city")
       .eq("is_active", true)
@@ -81,6 +85,7 @@ export const getRegionalHubCounts = unstable_cache(
       .in("city", [...regionByName.keys()])
       .or(`deadline.gte.${today},deadline.is.null`)
       .limit(5000);
+    if (error) throw new Error(`regional hub counts: ${error.message}`);
 
     const counts: RegionalHubCounts = {};
     for (const slug of REGIONAL_HUB_TYPES) counts[slug] = {};

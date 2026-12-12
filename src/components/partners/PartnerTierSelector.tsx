@@ -139,9 +139,9 @@ export function PartnerTierSelector({ isLoggedIn, partnerName, activationTypes, 
                   <p className="text-sm font-semibold">{tier.label}</p>
                   <div className="flex items-baseline gap-1.5 flex-wrap">
                     {"strikePrice" in tier && tier.strikePrice && (
-                      <s className="text-xs text-muted-foreground font-mono">{tier.strikePrice}</s>
+                      <s className="text-xs text-muted-foreground">{tier.strikePrice}</s>
                     )}
-                    <span className="text-xs font-medium font-mono">{tier.price}</span>
+                    <span className="text-xs font-medium">{tier.price}</span>
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground leading-relaxed">{tier.body}</p>
@@ -285,7 +285,7 @@ function PipelineInfoPanel({ pipelineFirstRoundUsed }: { pipelineFirstRoundUsed:
           { step: "05", heading: "Impact reporting", body: "6 and 12-month automated follow-ups collect outcome data. Aggregated into a clean impact report for your organisation." },
         ].map(({ step, heading, body }) => (
           <div key={step} className="flex gap-4 border-t border-border py-4">
-            <span className="font-mono text-xs text-muted-foreground pt-0.5 shrink-0 w-6">{step}</span>
+            <span className="text-xs text-muted-foreground pt-0.5 shrink-0 w-6">{step}</span>
             <div className="space-y-1">
               <p className="text-sm font-semibold">{heading}</p>
               <p className="text-xs text-muted-foreground leading-relaxed">{body}</p>

@@ -106,13 +106,13 @@ async function ArtistHome({ userId }: { userId: string }) {
   return (
     <div className="space-y-10">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Welcome back</h2>
+        <h2 className="text-[20px] font-normal leading-[26px]">Welcome back</h2>
         <p className="text-sm text-muted-foreground">Your studio at a glance.</p>
       </div>
 
       {!profileComplete && missingFields.length > 0 && (
-        <div className="border border-amber-200 bg-amber-50 rounded-lg px-5 py-4 space-y-2">
-          <p className="text-sm font-semibold text-amber-900">Finish setting up your profile</p>
+        <div className="border border-[#a45a06] bg-[#FBF4EA] px-5 py-4 space-y-2">
+          <p className="text-sm font-medium text-amber-900">Finish setting up your profile</p>
           <p className="text-sm text-amber-800">
             Add{" "}
             {missingFields.map((f, i) => (
@@ -142,16 +142,16 @@ async function ArtistHome({ userId }: { userId: string }) {
             href={item.href}
             className="border border-border p-4 space-y-1 hover:border-black transition-colors group"
           >
-            <p className="text-sm font-semibold group-hover:underline underline-offset-2">{item.label}</p>
+            <p className="text-sm font-medium group-hover:underline underline-offset-2">{item.label}</p>
             <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
           </Link>
         ))}
       </div>
 
       {pendingConfirmationCount > 0 && (
-        <div className="flex items-center justify-between border border-amber-200 bg-amber-50 rounded-lg px-4 py-3">
+        <div className="flex items-center justify-between border border-[#a45a06] bg-[#FBF4EA] px-4 py-3">
           <p className="text-sm text-amber-900">
-            <span className="font-semibold">{pendingConfirmationCount}</span> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.
+            <span className="font-medium">{pendingConfirmationCount}</span> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.
           </p>
           <Link href="/studio/pending-confirmations" className="text-sm text-amber-900 underline underline-offset-2 shrink-0 ml-4">
             Review
@@ -162,7 +162,7 @@ async function ArtistHome({ userId }: { userId: string }) {
       {closingSoon.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Closing Soon</p>
+            <p className="t-section-label">Closing Soon</p>
             <Link href="/studio/opportunities?of=closing" className="text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground transition-colors">
               View all
             </Link>
@@ -176,7 +176,7 @@ async function ArtistHome({ userId }: { userId: string }) {
       )}
 
       <section className="space-y-4">
-        <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Analytics</p>
+        <p className="t-section-label">Analytics</p>
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
           <AnalyticsSummaryCard label="Profile Views" value={analyticsStats.profileViews30} period="30d" />
           <AnalyticsSummaryCard label="Followers" value={analyticsStats.followersTotal} />
@@ -187,7 +187,7 @@ async function ArtistHome({ userId }: { userId: string }) {
         <AnalyticsExpandable>
           <div className="space-y-8">
             <div className="space-y-4">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Discovery</p>
+              <p className="t-section-label">Discovery</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <AnalyticsDetailCard
                   label="Profile Views"
@@ -203,7 +203,7 @@ async function ArtistHome({ userId }: { userId: string }) {
             </div>
 
             <div className="space-y-4 border-t border-border pt-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Engagement</p>
+              <p className="t-section-label">Engagement</p>
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
                 <AnalyticsDetailCard label="Artwork Views" value={analyticsStats.artworkViews30} description="Times your portfolio works were opened" period="30d" />
                 <AnalyticsDetailCard label="Followers Gained" value={analyticsStats.followersGained30} description="New followers in the last 30 days" />
@@ -212,7 +212,7 @@ async function ArtistHome({ userId }: { userId: string }) {
             </div>
 
             <div className="space-y-4 border-t border-border pt-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Career Activity</p>
+              <p className="t-section-label">Career Activity</p>
               <div className="grid grid-cols-2 gap-3">
                 <AnalyticsDetailCard label="Applied" value={analyticsStats.opportunitiesApplied} description="Opportunities applied to through Patronage" />
                 <AnalyticsDetailCard label="Saved" value={analyticsStats.opportunitiesSaved} description="Opportunities bookmarked" />
@@ -220,11 +220,11 @@ async function ArtistHome({ userId }: { userId: string }) {
             </div>
 
             <div className="space-y-4 border-t border-border pt-6">
-              <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Audience</p>
+              <p className="t-section-label">Audience</p>
               <div className="flex items-end gap-5">
                 <div className="space-y-0.5">
-                  <p className="text-4xl font-bold tabular-nums">{analyticsStats.followersTotal.toLocaleString()}</p>
-                  <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Total Followers</p>
+                  <p className="text-4xl font-medium tabular-nums">{analyticsStats.followersTotal.toLocaleString()}</p>
+                  <p className="t-section-label">Total Followers</p>
                 </div>
                 {analyticsStats.followersGained30 > 0 && (
                   <p className="text-sm text-green-600 mb-1">+{analyticsStats.followersGained30} this period</p>
@@ -248,7 +248,7 @@ async function PatronHome() {
   return (
     <div className="space-y-10">
       <div className="space-y-1">
-        <h2 className="text-xl font-semibold">Welcome back</h2>
+        <h2 className="text-[20px] font-normal leading-[26px]">Welcome back</h2>
         <p className="text-sm text-muted-foreground">Your dashboard at a glance.</p>
       </div>
 
@@ -265,7 +265,7 @@ async function PatronHome() {
             href={item.href}
             className="border border-border p-4 space-y-1 hover:border-black transition-colors group"
           >
-            <p className="text-sm font-semibold group-hover:underline underline-offset-2">{item.label}</p>
+            <p className="text-sm font-medium group-hover:underline underline-offset-2">{item.label}</p>
             <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
           </Link>
         ))}
@@ -274,7 +274,7 @@ async function PatronHome() {
       {closingSoon.length > 0 && (
         <div className="space-y-3">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground">Closing Soon</p>
+            <p className="t-section-label">Closing Soon</p>
             <Link href="/opportunities" className="text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground transition-colors">
               View all
             </Link>
@@ -299,7 +299,7 @@ function AnalyticsSummaryCard({
 }) {
   return (
     <div className="border border-border p-4 space-y-1">
-      <p className="text-2xl font-bold tabular-nums">{value.toLocaleString()}</p>
+      <p className="text-[28px] font-normal leading-[34px] tracking-[-0.01em] tabular-nums">{value.toLocaleString()}</p>
       <p className="text-xs text-muted-foreground">
         {label}
         {period && <span className="ml-1 opacity-60">· {period}</span>}
@@ -317,14 +317,14 @@ function AnalyticsDetailCard({
   return (
     <div className="border border-black p-5 space-y-2">
       <div className="flex items-start justify-between gap-2">
-        <p className="text-3xl font-bold tabular-nums">{value.toLocaleString()}</p>
+        <p className="text-3xl font-medium tabular-nums">{value.toLocaleString()}</p>
         {diff !== null && diff !== 0 && (
           <span className={`text-xs tabular-nums mt-1.5 ${diff > 0 ? "text-green-600" : "text-muted-foreground"}`}>
             {diff > 0 ? "+" : "−"}{Math.abs(diff).toLocaleString()}
           </span>
         )}
       </div>
-      <p className="text-xs font-semibold uppercase tracking-widest">{label}</p>
+      <p className="text-xs font-medium uppercase tracking-widest">{label}</p>
       <p className="text-xs text-muted-foreground leading-relaxed">
         {description}
         {period && <span className="ml-1 opacity-60">· {period}</span>}

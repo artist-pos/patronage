@@ -45,7 +45,7 @@ function ColorField({
           type="color"
           value={isValid ? value : "#000000"}
           onChange={e => onChange(e.target.value)}
-          className="h-10 w-12 rounded border border-stone-200 cursor-pointer bg-transparent p-0"
+          className="h-10 w-12 border border-stone-200 cursor-pointer bg-transparent p-0"
           aria-label={`${label} colour picker`}
         />
         <input
@@ -53,7 +53,7 @@ function ColorField({
           value={value}
           onChange={e => onChange(e.target.value)}
           spellCheck={false}
-          className={`flex-1 h-10 px-3 rounded-lg border text-xs font-mono uppercase focus:outline-none focus:ring-2 focus:ring-stone-900 ${
+          className={`flex-1 h-10 px-3 border text-xs uppercase focus:outline-none focus:ring-2 focus:ring-stone-900 ${
             isValid ? "border-stone-200" : "border-red-300"
           }`}
           placeholder="#000000"
@@ -107,12 +107,12 @@ function LogoUploader({
     <div>
       {previewUrl ? (
         <div className="flex items-start gap-4">
-          <div className="w-32 h-16 rounded-lg border border-stone-200 bg-stone-50 flex items-center justify-center overflow-hidden">
+          <div className="w-32 h-16 border border-stone-200 bg-stone-50 flex items-center justify-center overflow-hidden">
             <img src={previewUrl} alt="Logo" className="max-w-full max-h-full object-contain" />
           </div>
           <div className="flex flex-col gap-2 pt-1">
             <button type="button" onClick={() => inputRef.current?.click()} disabled={uploading}
-              className="text-xs px-3 py-1.5 border border-stone-200 rounded-lg hover:bg-stone-50 transition-colors text-stone-600 disabled:opacity-50">
+              className="text-xs px-3 py-1.5 border border-stone-200 hover:bg-stone-50 transition-colors text-stone-600 disabled:opacity-50">
               Replace
             </button>
             <button type="button" onClick={() => { setPreviewUrl(null); onUpload(null); }}
@@ -123,7 +123,7 @@ function LogoUploader({
         </div>
       ) : (
         <div
-          className="border-2 border-dashed border-stone-200 rounded-xl p-6 text-center hover:border-stone-300 transition-colors cursor-pointer"
+          className="border-2 border-dashed border-stone-200 p-6 text-center hover:border-stone-300 transition-colors cursor-pointer"
           onDrop={e => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) handleFile(f); }}
           onDragOver={e => e.preventDefault()}
           onClick={() => inputRef.current?.click()}
@@ -246,13 +246,13 @@ export function ProvenanceSettingsForm({
                 key={t.value}
                 type="button"
                 onClick={() => setTheme(t.value)}
-                className={`text-left p-4 rounded-xl border-2 transition-all ${
+                className={`text-left p-4 border-2 transition-all ${
                   theme === t.value
                     ? "border-stone-900 bg-stone-50"
                     : "border-stone-200 hover:border-stone-300"
                 }`}
               >
-                <div className={`h-14 rounded-lg mb-3 flex items-center justify-center text-xs ${
+                <div className={`h-14 mb-3 flex items-center justify-center text-xs ${
                   t.value === "minimal"   ? "bg-stone-50 border border-stone-100 text-stone-400" :
                   t.value === "editorial" ? "bg-amber-50 border border-amber-100 text-amber-400" :
                                             "bg-stone-900 text-stone-500"
@@ -309,7 +309,7 @@ export function ProvenanceSettingsForm({
                   key={p.id}
                   type="button"
                   onClick={() => setFontPair(p.id)}
-                  className={`text-left p-3 rounded-xl border-2 transition-all ${
+                  className={`text-left p-3 border-2 transition-all ${
                     active ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:border-stone-300"
                   }`}
                 >
@@ -341,7 +341,7 @@ export function ProvenanceSettingsForm({
                   key={o}
                   type="button"
                   onClick={() => setOrientation(o)}
-                  className={`flex items-center gap-3 p-3 rounded-xl border-2 transition-all ${
+                  className={`flex items-center gap-3 p-3 border-2 transition-all ${
                     active ? "border-stone-900 bg-stone-50" : "border-stone-200 hover:border-stone-300"
                   }`}
                 >
@@ -364,7 +364,7 @@ export function ProvenanceSettingsForm({
           <button
             onClick={handleSave}
             disabled={saving}
-            className="px-5 py-2.5 bg-stone-900 text-white text-sm font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-50"
+            className="px-5 py-2.5 bg-stone-900 text-white text-sm font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
           >
             {saving ? "Saving…" : "Save settings"}
           </button>
@@ -386,7 +386,7 @@ export function ProvenanceSettingsForm({
         <p className="text-xs font-medium uppercase tracking-widest text-stone-400 mb-4">Live preview</p>
         {preview}
         <p className="text-xs text-stone-400 mt-3 leading-relaxed">
-          <span className="inline-block border border-dashed border-stone-300 rounded px-1 mr-1 text-stone-500">
+          <span className="inline-block border border-dashed border-stone-300 px-1 mr-1 text-stone-500">
             Dashed borders
           </span>
           indicate fields that change per artwork or sale.
@@ -417,7 +417,7 @@ export function ProvenanceSettingsForm({
             </div>
             {preview}
             <p className="text-xs text-stone-400 mt-3 leading-relaxed">
-              <span className="inline-block border border-dashed border-stone-300 rounded px-1 mr-1 text-stone-500">
+              <span className="inline-block border border-dashed border-stone-300 px-1 mr-1 text-stone-500">
                 Dashed borders
               </span>
               indicate fields that change per artwork or sale.

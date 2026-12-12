@@ -12,9 +12,11 @@ import type { CollectionEntry } from "@/lib/collection";
 
 interface Props {
   entries: CollectionEntry[];
+  /** Heading above the grid, e.g. "All works" or a collection name. */
+  label?: string;
 }
 
-export function CollectionGrid({ entries }: Props) {
+export function CollectionGrid({ entries, label = "All works" }: Props) {
   const router = useRouter();
   const [selectMode, setSelectMode] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
@@ -55,58 +57,56 @@ export function CollectionGrid({ entries }: Props) {
     });
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <button
-          type="button"
-          onClick={() => {
-            setSelectMode((m) => !m);
-            setSelected(new Set());
-            setBulkError(null);
-          }}
-          className="text-xs px-3 py-1.5 rounded-md border border-stone-200 hover:bg-stone-50 transition-colors"
-        >
-          {selectMode ? "Done" : "Select"}
-        </button>
+  const small = "text-[13px] text-[color:var(--ink3)] hover:text-foreground disabled:opacity-50";
 
-        {selectMode && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <button
-              type="button"
-              onClick={handleSelectAll}
-              className="text-xs underline text-stone-700"
-            >
-              {allSelected ? "Clear all" : "Select all"}
-            </button>
-            <span className="text-xs text-muted-foreground">
-              {selectedCount} selected
-            </span>
-            <button
-              type="button"
-              onClick={() => handleBulkPublish(true)}
-              disabled={isPending || selectedCount === 0}
-              className="text-xs px-3 py-1.5 rounded-md bg-stone-900 text-white hover:bg-stone-700 transition-colors disabled:opacity-60"
-            >
-              Make public
-            </button>
-            <button
-              type="button"
-              onClick={() => handleBulkPublish(false)}
-              disabled={isPending || selectedCount === 0}
-              className="text-xs px-3 py-1.5 rounded-md border border-stone-200 hover:bg-stone-50 transition-colors disabled:opacity-60"
-            >
-              Make private
-            </button>
-          </div>
-        )}
+  return (
+    <div>
+      <div className="mb-3.5 flex flex-wrap items-center justify-between gap-3">
+        <span className="text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]">{label}</span>
+        <div className="flex flex-wrap items-center gap-3">
+          {selectMode && (
+            <>
+              <button type="button" onClick={handleSelectAll} className={small}>
+                {allSelected ? "Clear all" : "Select all"}
+              </button>
+              <span className="text-[13px] text-[color:var(--ink3)]">{selectedCount} selected</span>
+              <button
+                type="button"
+                onClick={() => handleBulkPublish(true)}
+                disabled={isPending || selectedCount === 0}
+                className="btn btn-primary h-8 px-3 text-[13px] disabled:opacity-60"
+              >
+                Make public
+              </button>
+              <button
+                type="button"
+                onClick={() => handleBulkPublish(false)}
+                disabled={isPending || selectedCount === 0}
+                className="inline-flex h-8 items-center border border-[#D6D3D1] bg-white px-3 text-[13px] text-[color:var(--ink2)] hover:border-foreground hover:text-foreground disabled:opacity-60"
+              >
+                Make private
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            onClick={() => {
+              setSelectMode((m) => !m);
+              setSelected(new Set());
+              setBulkError(null);
+            }}
+            className="text-[14px] text-[color:var(--ink2)] hover:text-foreground"
+          >
+            {selectMode ? "Done" : "Select"}
+          </button>
+        </div>
       </div>
 
       {bulkError && (
-        <p className="text-xs text-red-600 bg-red-50 rounded-md px-3 py-2">{bulkError}</p>
+        <p className="mb-3 border border-[#B42318] bg-[#FDF3F2] px-3 py-2 text-[13px] text-[#B42318]">{bulkError}</p>
       )}
 
-      <ul className="grid grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3">
+      <ul className="flex flex-wrap gap-x-3 gap-y-6">
         {entries.map((entry) => (
           <CollectionTile
             key={entry.membership.id}
@@ -119,6 +119,18 @@ export function CollectionGrid({ entries }: Props) {
       </ul>
     </div>
   );
+}
+
+/** The status line under a tile: who has vouched for this record. */
+function statusFor(entry: CollectionEntry): { label: string; wait: boolean } {
+  if (entry.artwork.source === "self_registered") return { label: "Recorded by artist", wait: false };
+  switch (entry.claimStatus) {
+    case "confirmed": return { label: "Confirmed by artist", wait: false };
+    case "resolved_by_patronage": return { label: "Resolved by Patronage", wait: false };
+    case "declined": return { label: "Disputed", wait: true };
+    case "pending": return { label: "Awaiting artist confirmation", wait: true };
+    default: return { label: "Recorded by you", wait: false };
+  }
 }
 
 interface TileProps {
@@ -163,91 +175,80 @@ function CollectionTile({ entry, selectMode, isSelected, onToggleSelected }: Til
     });
   }
 
-  // In select mode the whole tile becomes a checkbox target so it's hard to
-  // miss. Outside select mode the image acts as a link to the detail page.
+  const status = statusFor(entry);
   const imageEl = (
+    /* Plain <img> per CLAUDE.md: natural width at a fixed row height. */
     /* eslint-disable-next-line @next/next/no-img-element */
     <img
       src={thumb}
-      alt={entry.artwork.title ?? artistName}
-      className="w-full h-full object-cover"
+      alt={`${entry.artwork.title ?? "Untitled"} by ${artistName}`}
+      className="block h-full w-auto max-w-[min(560px,80vw)] object-contain"
       loading="lazy"
     />
   );
 
   return (
-    <li className="group relative">
+    <li className="relative min-w-[120px] max-w-[min(560px,80vw)]">
       {selectMode ? (
         <button
           type="button"
           onClick={onToggleSelected}
-          className={`block w-full aspect-square overflow-hidden rounded-md bg-stone-100 border-2 transition-colors ${
-            isSelected ? "border-stone-900" : "border-transparent hover:border-stone-300"
+          aria-pressed={isSelected}
+          className={`relative block h-[180px] border-2 bg-[color:var(--well)] transition-colors sm:h-[239px] ${
+            isSelected ? "border-foreground" : "border-transparent hover:border-[#D6D3D1]"
           }`}
         >
           {imageEl}
           <span
-            className={`absolute top-2 left-2 w-5 h-5 rounded border flex items-center justify-center text-xs ${
-              isSelected
-                ? "bg-stone-900 text-white border-stone-900"
-                : "bg-white border-stone-300"
+            className={`absolute left-2 top-2 flex h-[18px] w-[18px] items-center justify-center border ${
+              isSelected ? "border-foreground bg-foreground text-white" : "border-[#A8A29E] bg-white"
             }`}
           >
-            {isSelected ? "✓" : ""}
+            {isSelected && (
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" aria-hidden><path d="M5 12l5 5L20 7" /></svg>
+            )}
           </span>
         </button>
       ) : (
         <Link
           href={`/dashboard/collection/${entry.membership.id}`}
-          className="block aspect-square overflow-hidden rounded-md bg-stone-100"
+          className="block h-[180px] bg-[color:var(--well)] sm:h-[239px]"
         >
-          {/* Plain <img> per CLAUDE.md — masonry/grid sizing fights with next/image. */}
           {imageEl}
         </Link>
       )}
 
-      <div className="mt-1.5 space-y-0.5">
-        <p className="text-xs font-medium truncate leading-tight">
-          {entry.artwork.title ?? "Untitled"}
-        </p>
-        <p className="text-xs text-muted-foreground truncate">{artistName}</p>
-      </div>
+      <p className="mt-2 truncate text-[14px] leading-[19px]">{entry.artwork.title ?? "Untitled"}</p>
+      <p className="truncate text-[13px] text-[color:var(--ink3)]">{artistName}</p>
+      <p className={`mt-1 flex items-center gap-1.5 text-[13px] ${status.wait ? "text-[#a45a06]" : "text-[color:var(--ink3)]"}`}>
+        <b className={`inline-block h-1.5 w-1.5 ${status.wait ? "bg-[#a45a06]" : "bg-[color:var(--brand)]"}`} />
+        {status.label}
+      </p>
 
-      <div className="mt-1.5 flex items-center justify-between text-xs gap-1">
+      <div className="mt-1.5 flex items-center gap-3 text-[13px]">
         <button
           type="button"
           onClick={handleTogglePublic}
           disabled={isPending}
-          className={`px-1.5 py-0.5 rounded-full border transition-colors ${
-            isPublic
-              ? "bg-stone-900 text-white border-stone-900"
-              : "bg-white text-stone-600 border-stone-200 hover:border-stone-400"
-          }`}
+          aria-pressed={isPublic}
+          className="text-[color:var(--ink2)] underline-offset-[3px] hover:underline disabled:opacity-50"
         >
           {isPublic ? "Public" : "Private"}
         </button>
-
-        <div className="flex items-center gap-2">
-          <Link
-            href={`/dashboard/collection/${entry.membership.id}`}
-            className="text-stone-500 hover:text-stone-900 transition-colors"
-          >
-            Edit
-          </Link>
-          <button
-            type="button"
-            onClick={handleRemove}
-            disabled={isPending}
-            className="text-stone-400 hover:text-red-600 transition-colors"
-          >
-            Remove
-          </button>
-        </div>
+        <Link href={`/dashboard/collection/${entry.membership.id}`} className="text-[color:var(--ink3)] hover:text-foreground">
+          Edit
+        </Link>
+        <button
+          type="button"
+          onClick={handleRemove}
+          disabled={isPending}
+          className="text-[color:var(--ink3)] hover:text-[#B42318] disabled:opacity-50"
+        >
+          Remove
+        </button>
       </div>
 
-      {error && (
-        <p className="mt-1 text-xs text-red-600">{error}</p>
-      )}
+      {error && <p className="mt-1 text-[13px] text-[#B42318]">{error}</p>}
     </li>
   );
 }

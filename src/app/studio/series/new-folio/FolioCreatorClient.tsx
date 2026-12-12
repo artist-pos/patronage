@@ -148,7 +148,7 @@ export function FolioCreatorClient({ profileId }: { profileId: string }) {
         <Link href="/studio/works?tab=series" className="text-sm text-muted-foreground hover:text-foreground">
           ← Series
         </Link>
-        <h2 className="text-xl font-semibold">Add a school folio</h2>
+        <h2 className="text-[20px] font-normal leading-[26px]">Add a school folio</h2>
         <p className="text-sm text-muted-foreground">
           Photograph the whole folio, then each panel. It becomes a series on your profile, with the whole folio as the
           cover. Folios are never for sale.
@@ -193,7 +193,7 @@ export function FolioCreatorClient({ profileId }: { profileId: string }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">1. The whole folio (cover)</h3>
+        <h3 className="text-sm font-medium">1. The whole folio (cover)</h3>
         <div className="border border-border bg-muted/40 px-4 py-3 text-sm">
           <p className="font-medium">Before you upload, cover or crop out:</p>
           <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
@@ -211,7 +211,7 @@ export function FolioCreatorClient({ profileId }: { profileId: string }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">2. Each panel</h3>
+        <h3 className="text-sm font-medium">2. Each panel</h3>
         <p className="text-sm text-muted-foreground">A tri-fold has three, but add as many as you have.</p>
         <div className="flex flex-wrap gap-3">
           {urlsOf(panels).map((url, i) => (
@@ -222,7 +222,7 @@ export function FolioCreatorClient({ profileId }: { profileId: string }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">3. Detail shots (optional)</h3>
+        <h3 className="text-sm font-medium">3. Detail shots (optional)</h3>
         <div className="flex flex-wrap gap-3">
           {urlsOf(details).map((url, i) => (
             <Thumb key={url} url={url} onRemove={() => setDetails((p) => p.filter((_, j) => j !== i))} />
@@ -232,7 +232,7 @@ export function FolioCreatorClient({ profileId }: { profileId: string }) {
       </section>
 
       <section className="space-y-3">
-        <h3 className="text-sm font-semibold">4. Confirm</h3>
+        <h3 className="text-sm font-medium">4. Confirm</h3>
         <label className="flex cursor-pointer items-start gap-3 text-sm">
           <input
             type="checkbox"

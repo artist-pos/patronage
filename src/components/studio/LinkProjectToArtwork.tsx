@@ -24,7 +24,7 @@ export function LinkProjectToArtwork({ artworkId, projects }: Props) {
   }
 
   return (
-    <section className="border border-stone-200 rounded-xl">
+    <section className="border border-stone-200 ">
       <button
         type="button"
         onClick={() => setOpen((o) => !o)}
@@ -62,7 +62,7 @@ export function LinkProjectToArtwork({ artworkId, projects }: Props) {
               <select
                 value={selected}
                 onChange={(e) => setSelected(e.target.value)}
-                className="w-full border border-stone-300 rounded-lg text-sm px-3 py-2 bg-background outline-none focus:border-stone-500"
+                className="w-full border border-stone-300 text-sm px-3 py-2 bg-background outline-none focus:border-stone-500"
               >
                 <option value="">Select a project…</option>
                 {projects.map((p) => (
@@ -75,7 +75,7 @@ export function LinkProjectToArtwork({ artworkId, projects }: Props) {
               <button
                 onClick={handleSave}
                 disabled={!selected || pending}
-                className="w-full border border-stone-900 rounded-lg text-sm py-2 hover:bg-stone-900 hover:text-white transition-colors disabled:opacity-40"
+                className="w-full border border-stone-900 text-sm py-2 hover:bg-stone-900 hover:text-white transition-colors disabled:opacity-40"
               >
                 {pending ? "Linking…" : "Link project"}
               </button>

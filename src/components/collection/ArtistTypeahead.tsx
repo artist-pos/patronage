@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { searchProfiles } from "@/app/dashboard/collection/actions";
+import { FLD } from "./board-styles";
 
 export interface ArtistSelection {
   text: string;
@@ -66,19 +67,19 @@ export function ArtistTypeahead({ value, onChange }: Props) {
           // Delay so a click on a suggestion can register first.
           setTimeout(() => setShowList(false), 150);
         }}
-        placeholder="Artist name"
-        className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400"
+        placeholder="Start typing a name"
+        className={FLD}
         autoComplete="off"
       />
 
       {value.profileId && (
-        <p className="mt-1 text-xs text-emerald-700">
-          Linked to a Patronage profile.
+        <p className="mt-1 text-xs text-[color:var(--brand)]">
+          On Patronage
         </p>
       )}
 
       {showList && suggestions.length > 0 && (
-        <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-stone-200 rounded-md shadow-sm max-h-64 overflow-y-auto">
+        <ul className="absolute z-10 left-0 right-0 mt-1 bg-white border border-[#D6D3D1] max-h-64 overflow-y-auto">
           {suggestions.map((s) => (
             <li key={s.id}>
               <button
@@ -88,17 +89,17 @@ export function ArtistTypeahead({ value, onChange }: Props) {
                   onChange({ text: s.full_name ?? s.username, profileId: s.id });
                   setShowList(false);
                 }}
-                className="w-full text-left px-3 py-2 hover:bg-stone-50 text-sm flex items-center gap-2"
+                className="w-full text-left px-3 py-2 hover:bg-[color:var(--hover)] text-sm flex items-center gap-2"
               >
                 {s.avatar_url ? (
                   // eslint-disable-next-line @next/next/no-img-element
                   <img
                     src={s.avatar_url}
                     alt=""
-                    className="w-6 h-6 rounded-full object-cover"
+                    className="w-6 h-6 object-cover"
                   />
                 ) : (
-                  <span className="w-6 h-6 rounded-full bg-stone-200" />
+                  <span className="w-6 h-6 bg-[color:var(--well)]" />
                 )}
                 <span className="flex-1 truncate">
                   {s.full_name ?? s.username}

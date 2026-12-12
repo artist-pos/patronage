@@ -35,7 +35,7 @@ export function ProfileStickyBar({ name, children }: Props) {
       <div ref={sentinelRef} aria-hidden className="h-px w-full" />
       <div
         aria-hidden={!show}
-        className={`fixed inset-x-0 top-[52px] z-40 border-b border-border bg-background/95 backdrop-blur-lg transition-all duration-200 ${
+        className={`fixed inset-x-0 top-[52px] sm:top-[60px] z-40 border-b border-border bg-background/95 backdrop-blur-lg transition-all duration-200 ${
           show ? "translate-y-0 opacity-100" : "pointer-events-none -translate-y-2 opacity-0"
         }`}
       >

@@ -11,6 +11,7 @@ import { ChevronDown, Globe, Instagram } from "lucide-react";
 import { RichText } from "@/components/ui/RichText";
 import { ReadMore } from "@/components/ui/ReadMore";
 import { stripRichText } from "@/lib/rich-text";
+import { formatPrice } from "@/lib/format-price";
 import { MessageButton } from "@/components/profile/MessageButton";
 import { ProfileViewLogger } from "@/components/profile/ProfileViewLogger";
 import { TrackedLink } from "@/components/profile/TrackedLink";
@@ -31,7 +32,7 @@ import type { CampaignForProfile } from "@/components/profile/CampaignsSection";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
 import dynamic from "next/dynamic";
 import { ProfileUpdatesSection } from "@/components/profile/ProfileUpdatesSection";
-import { ProfileStickyBar } from "@/components/profile/ProfileStickyBar";
+import { ProfileSectionNav } from "@/components/profile/ProfileSectionNav";
 
 const WorkTab = dynamic(() =>
   import("@/components/profile/tabs/WorkTab").then((m) => ({ default: m.WorkTab }))
@@ -91,10 +92,16 @@ export async function generateMetadata({ params }: Props) {
     };
   }
 
+  // A patron's Settings privacy toggles apply to metadata too — it's what
+  // every visitor and link preview sees. (For a patron, `medium` is taste.)
+  const isPatronMeta = !metaIsArtist && profile.role !== "partner";
+  const metaTaste = isPatronMeta && profile.show_taste === false ? [] : (profile.medium ?? []);
+  const metaCountry = isPatronMeta && profile.show_location === false ? null : profile.country;
+
   // Discipline labels for title
   const disciplineLabels = profile.disciplines?.length
     ? profile.disciplines.map((d) => DISCIPLINE_LABELS[d] ?? d)
-    : (profile.medium ?? []);
+    : metaTaste;
   const disciplineStr = disciplineLabels.join(", ");
   const isOrgMeta = profile.role === "partner";
 
@@ -111,8 +118,8 @@ export async function generateMetadata({ params }: Props) {
       : plainBio
     : isOrgMeta
       ? `${displayName} on Patronage — arts organisation${profile.country ? ` in ${profile.country}` : ""}. Browse the artists and opportunities connected to them.`
-      : disciplineStr && profile.country
-        ? `${displayName} is a ${disciplineStr} based in ${profile.country}. View portfolio, studio updates, and CV on Patronage.`
+      : disciplineStr && metaCountry
+        ? `${displayName} is a ${disciplineStr} based in ${metaCountry}. View portfolio, studio updates, and CV on Patronage.`
         : disciplineStr
           ? `${displayName} is a ${disciplineStr}. View portfolio, studio updates, and CV on Patronage.`
           : `View ${displayName}'s portfolio, studio updates, and CV on Patronage.`;
@@ -718,7 +725,13 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
     (img) => !seriesArtworkIdSet.has(img.id)
   );
 
-  const followingArtists = followsData as ArtistTileData[];
+  // Privacy toggles from Settings (PrivacySection) — visitors only; the owner
+  // always sees their own profile in full. Null means never set → shown.
+  const showFollows = isOwner || (profile.show_follows ?? true);
+  const showTaste = isOwner || (profile.show_taste ?? true);
+  const showLocation = isOwner || (profile.show_location ?? true);
+
+  const followingArtists = showFollows ? (followsData as ArtistTileData[]) : [];
 
   // Patron collection tiles — public works only, prices never shown
   const publicCollectionWorks = !isArtistProfile
@@ -773,7 +786,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
   // Build discipline labels for JSON-LD jobTitle
   const jsonLdDisciplines = profile.disciplines?.length
     ? profile.disciplines.map((d) => DISCIPLINE_LABELS[d] ?? d)
-    : (profile.medium ?? []);
+    : (isArtistProfile || profile.role === "partner" || showTaste ? (profile.medium ?? []) : []);
 
   const profileUrl = `https://patronage.nz/${profile.username}`;
   const sameAs = [
@@ -800,7 +813,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           jobTitle: jsonLdDisciplines.join(", "),
           knowsAbout: jsonLdDisciplines,
         }),
-        ...(!maskPatron && profile.country && {
+        ...(!maskPatron && (isArtistProfile || isOrgProfile || showLocation) && profile.country && {
           address: {
             "@type": "PostalAddress",
             addressCountry: profile.country,
@@ -853,20 +866,33 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
         const disciplineLabels = profile.disciplines?.length
           ? profile.disciplines.map((d) => DISCIPLINE_LABELS[d] ?? d)
           : (profile.medium ?? []);
-        const loc = [
+        const COUNTRY_FULL: Record<string, string> = { NZ: "New Zealand", AUS: "Australia", UK: "United Kingdom", US: "United States", EU: "Europe" };
+        const locLabel = [
           (profile as Profile & { city?: string | null }).city,
-          profile.country,
+          profile.country && profile.country !== "Global" ? COUNTRY_FULL[profile.country] ?? profile.country : null,
         ].filter(Boolean).join(", ");
         const pressItems = bibliography.slice(0, 2);
         const showBlogCard = !!featuredBlogPost && (isOwner || !profile.hide_blog_card);
+        // First sentence of the artist's own commission note, for the intro card.
+        const commissionLead = profile.commission_info
+          ? stripRichText(profile.commission_info).split(/(?<=[.!?])\s/)[0]?.slice(0, 180) ?? null
+          : null;
         // Only split into two columns when the aside actually has content —
         // otherwise a short or line-broken bio sits beside a dead half-page.
-        const hasAside = showBlogCard || pressItems.length > 0;
+        const hasAside = showBlogCard || pressItems.length > 0 || !!profile.open_for_commissions;
         const hasBadges = !!profileBadges && (profileBadges.verified || profileBadges.exhibited || profileBadges.grantRecipient || profileBadges.collected);
+        const profileSections = [
+          { id: "work", label: "Work" },
+          ...(publicAvailableWorks.length > 0 ? [{ id: "available", label: "Available" }] : []),
+          ...(profile.open_for_commissions ? [{ id: "commissions", label: "Commissions" }] : []),
+          { id: "cv", label: "CV" },
+          ...(resolvedCampaigns.length > 0 || studioUpdates.length > 0 ? [{ id: "updates", label: "From the studio" }] : []),
+          ...(showSupport || isOwner ? [{ id: "support", label: "Support" }] : []),
+        ];
         return (
           <>
-            {/* Cover — LCP element; plain <img> via the Supabase render endpoint */}
-            <div className="relative h-[300px] w-full overflow-hidden sm:h-[380px]">
+            {/* Cover — LCP element, unlettered. Identity sits below it on paper. */}
+            <div className="relative h-[200px] w-full overflow-hidden sm:h-[300px]">
               {profile.featured_image_url ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
@@ -878,126 +904,89 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                   style={{ objectPosition: `center ${profile.banner_focus_y ?? 50}%` }}
                 />
               ) : (
-                <div
-                  className="absolute inset-0"
-                  style={{ background: getBannerGradient(profile.username) }}
-                />
+                <div className="absolute inset-0" style={{ background: getBannerGradient(profile.username) }} />
               )}
-              <div
-                className="absolute inset-0"
-                style={{ background: "linear-gradient(to bottom, transparent 0%, rgba(0,0,0,.05) 40%, rgba(0,0,0,.65) 100%)" }}
-              />
-              <div className="absolute bottom-0 left-0 right-0 px-4 pb-8 sm:px-6">
-                <Link
-                  href="/artists"
-                  className="mb-3 inline-block font-mono text-xs tracking-[0.12em] text-white/50 transition-colors hover:text-white/85"
-                >
-                  ← Artists
-                </Link>
-                <div className="flex items-end gap-4 sm:gap-5">
-                  {profile.avatar_url && (
-                    <div className="relative h-16 w-16 shrink-0 overflow-hidden sm:h-24 sm:w-24">
-                      <Image
-                        src={profile.avatar_url}
-                        alt={displayName}
-                        fill
-                        className="object-cover"
-                        sizes="96px"
-                      />
-                    </div>
-                  )}
-                  <div className="min-w-0">
-                    <h1 className="mb-3 text-[40px] font-semibold leading-[0.94] tracking-[-0.045em] text-white sm:text-6xl">
-                      {displayName}
-                    </h1>
-                    <div className="flex flex-wrap items-center gap-x-3.5 gap-y-1 font-mono text-xs text-white/55">
-                      {loc && <span>{loc}</span>}
-                      {loc && disciplineLabels.length > 0 && (
-                        <span aria-hidden className="text-white/25">·</span>
-                      )}
-                      {disciplineLabels.length > 0 && (
-                        <span className="lowercase">{disciplineLabels.join(" · ")}</span>
-                      )}
-                      {profile.open_for_commissions && (
-                        <>
-                          <span aria-hidden className="text-white/25">·</span>
-                          <span className="flex items-center gap-1.5 text-[color:var(--success)]">
-                            <span className="h-[6px] w-[6px] rounded-full bg-success" />
-                            open for commissions
-                          </span>
-                        </>
-                      )}
-                    </div>
-
-                    {/* Gallery representation. Current and commercial, so it
-                        reads immediately rather than sitting on the CV. Each
-                        gallery links back to its own page, which is where a
-                        visitor finds the rest of its artists. */}
-                    {affiliations.representation.length > 0 && (
-                      <p className="mt-2.5 text-[13px] text-white/70">
-                        Represented by{" "}
-                        {affiliations.representation.map((org, i) => (
-                          <span key={org.username}>
-                            {i > 0 && (i === affiliations.representation.length - 1 ? " and " : ", ")}
-                            <Link
-                              href={`/${org.username}`}
-                              className="text-white underline decoration-white/30 underline-offset-[3px] transition-colors hover:decoration-white"
-                            >
-                              {org.name}
-                            </Link>
-                          </span>
-                        ))}
-                      </p>
-                    )}
-                    {affiliations.membership.length > 0 && (
-                      <p className="mt-1.5 text-[13px] text-white/70">
-                        Member of{" "}
-                        {affiliations.membership.map((org, i) => (
-                          <span key={org.username}>
-                            {i > 0 && (i === affiliations.membership.length - 1 ? " and " : ", ")}
-                            <Link
-                              href={`/${org.username}`}
-                              className="text-white underline decoration-white/30 underline-offset-[3px] transition-colors hover:decoration-white"
-                            >
-                              {org.name}
-                            </Link>
-                          </span>
-                        ))}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
             </div>
 
-            {/* Action bar */}
-            <div className="border-b border-border">
-              <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-4 sm:px-6">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {hasBadges ? (
-                    <>
+            {/* Identity: portrait over the cover edge, name, meta, badges; actions right */}
+            <div className="border-b border-border px-4 pb-[26px] sm:px-6 lg:px-12">
+              <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:gap-7">
+                {profile.avatar_url && (
+                  <div className="relative -mt-12 h-24 w-24 shrink-0 overflow-hidden border-4 border-background bg-background sm:-mt-14 sm:h-[120px] sm:w-[120px]">
+                    <Image src={profile.avatar_url} alt={displayName} fill className="object-cover" sizes="120px" />
+                  </div>
+                )}
+                <div className={`min-w-0 flex-1 ${profile.avatar_url ? "lg:pt-5" : "pt-6"}`}>
+                  <Link href="/artists" className="t-section-label mb-1.5 inline-block hover:text-foreground">
+                    ← Artists
+                  </Link>
+                  <h1 className="text-[40px] font-normal leading-[44px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">{displayName}</h1>
+                  <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[14px] text-[color:var(--ink3)]">
+                    {locLabel && <span>{locLabel}</span>}
+                    {locLabel && disciplineLabels.length > 0 && <span aria-hidden>·</span>}
+                    {disciplineLabels.length > 0 && <span>{disciplineLabels.join(" · ")}</span>}
+                    {profile.open_for_commissions && (
+                      <>
+                        <span aria-hidden>·</span>
+                        <a href="#commissions" className="flex items-center gap-[7px] text-[color:var(--brand)]">
+                          <span className="h-[7px] w-[7px] bg-[color:var(--brand)]" />
+                          Open for commissions
+                        </a>
+                      </>
+                    )}
+                    <span className="text-[13px]">@{profile.username}</span>
+                  </div>
+                  {(affiliations.representation.length > 0 || affiliations.membership.length > 0) && (
+                    <p className="mt-1 text-[13px] text-[color:var(--ink3)]">
+                      {affiliations.representation.length > 0 && (
+                        <>
+                          Represented by{" "}
+                          {affiliations.representation.map((org, i) => (
+                            <span key={org.username}>
+                              {i > 0 && (i === affiliations.representation.length - 1 ? " and " : ", ")}
+                              <Link href={`/${org.username}`} className="text-foreground underline decoration-[color:var(--border-mid)] underline-offset-[3px] hover:decoration-foreground">
+                                {org.name}
+                              </Link>
+                            </span>
+                          ))}
+                        </>
+                      )}
+                      {affiliations.representation.length > 0 && affiliations.membership.length > 0 && " · "}
+                      {affiliations.membership.length > 0 && (
+                        <>
+                          Member of{" "}
+                          {affiliations.membership.map((org, i) => (
+                            <span key={org.username}>
+                              {i > 0 && (i === affiliations.membership.length - 1 ? " and " : ", ")}
+                              <Link href={`/${org.username}`} className="text-foreground underline decoration-[color:var(--border-mid)] underline-offset-[3px] hover:decoration-foreground">
+                                {org.name}
+                              </Link>
+                            </span>
+                          ))}
+                        </>
+                      )}
+                    </p>
+                  )}
+                  {hasBadges && (
+                    <div className="mt-2.5 flex flex-wrap items-center gap-3">
                       {profileBadges!.verified && <span className="badge badge-verified">Verified</span>}
                       {profileBadges!.exhibited && <span className="badge badge-exhibited">Exhibited</span>}
-                      {profileBadges!.grantRecipient && <span className="badge badge-grant">Grant Recipient</span>}
+                      {profileBadges!.grantRecipient && <span className="badge badge-grant">Grant recipient</span>}
                       {profileBadges!.collected && <span className="badge badge-exhibited">Collected</span>}
-                    </>
-                  ) : (
-                    <span className="font-mono text-xs text-muted-foreground">@{profile.username}</span>
+                    </div>
                   )}
                 </div>
-                <div className="flex flex-wrap items-center gap-2">
+
+                <div className="flex flex-wrap items-center gap-2 lg:pt-6">
                   {isOwner && (
-                    <Link
-                      href="/studio"
-                      className="flex h-9 items-center border border-border px-3 font-mono text-xs text-muted-foreground transition-colors hover:border-foreground hover:text-foreground"
-                    >
-                      Edit Profile
+                    <Link href="/studio" className="btn btn-outline">
+                      Edit profile
                     </Link>
                   )}
                   {isOwner && (
                     <LazyCreateUpdateModal
                       profileId={profile.id}
-                      label="Post a studio update +"
+                      label="Post a studio update"
                       projects={artistProjects.map((p) => ({ id: p.id, title: p.title }))}
                       regions={ownerRegions}
                       defaultRegionId={profile.region_id}
@@ -1006,37 +995,24 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                   )}
                   {!isOwner && (
                     <>
-                      {!profile.is_minor && (
-                        <FollowButton
-                          followingId={profile.id}
-                          initialIsFollowing={alreadyFollowing}
-                          isAuthenticated={!!user}
-                        />
-                      )}
                       {canMessageProfile ? (
                         <MessageButton otherUserId={profile.id} />
-                      ) : (user && viewerIsArtist && !profile.is_minor) ? (
-                        <span className="text-xs text-muted-foreground max-w-[220px] leading-snug">
+                      ) : user && viewerIsArtist && !profile.is_minor ? (
+                        <span className="max-w-[220px] text-xs leading-snug text-muted-foreground">
                           Message {displayName} once they follow you — share your profile link to connect.
                         </span>
                       ) : null}
                     </>
                   )}
-                  {showSupport && (
-                    <a
-                      href="#support"
-                      className="inline-flex h-9 items-center bg-brand px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
-                    >
-                      Support this artist
-                    </a>
-                  )}
+                  <span aria-hidden className="mx-1 hidden h-[22px] w-px bg-border sm:block" />
                   {profile.website_url && (
                     <TrackedLink
                       href={profile.website_url}
                       profileId={profile.id}
                       username={profile.username}
                       eventType="website_click"
-                      className="flex h-9 w-9 items-center justify-center border border-border transition-colors hover:bg-muted"
+                      className="ui-sq"
+                      aria-label="Website"
                     >
                       <Globe className="h-4 w-4" />
                     </TrackedLink>
@@ -1046,8 +1022,8 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                       href={`https://instagram.com/${profile.instagram_handle}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="flex h-9 w-9 items-center justify-center border border-border transition-colors hover:bg-muted"
-                      title={`@${profile.instagram_handle}`}
+                      className="ui-sq"
+                      aria-label={`Instagram @${profile.instagram_handle}`}
                     >
                       <Instagram className="h-4 w-4" />
                     </a>
@@ -1058,132 +1034,117 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                       profileId={profile.id}
                       username={profile.username}
                       eventType="cv_click"
-                      className="flex h-9 items-center border border-border px-2.5 font-mono text-xs transition-colors hover:bg-muted"
+                      className="ui-sq !w-auto px-2.5 text-[13px]"
+                      aria-label="Download CV"
                     >
                       CV
                     </TrackedLink>
                   )}
-                  {/* Organisations shortlist artists; patrons keep artists to follow up. */}
                   {!isOwner && !profile.is_minor && (
-                    <SaveToBoard
-                      itemType="artist"
-                      itemId={profile.id}
-                      isAuthenticated={!!user}
-                      className="flex h-9 w-9 items-center justify-center border border-border transition-colors hover:bg-muted"
-                    />
+                    <SaveToBoard itemType="artist" itemId={profile.id} isAuthenticated={!!user} className="ui-sq" />
                   )}
-                  <ShareTrigger
-                    variant="icon"
-                    className="flex h-9 w-9 items-center justify-center border border-border transition-colors hover:bg-muted"
-                    payload={sharePayload}
-                  />
+                  <ShareTrigger variant="icon" className="ui-sq" payload={sharePayload} />
                 </div>
               </div>
             </div>
 
-            {/* Sticky mini-header — keeps name + patron actions in reach once
-                the cover and action bar have scrolled away */}
-            <ProfileStickyBar name={displayName}>
+            {/* Section nav — sticky; carries Follow and Support */}
+            <ProfileSectionNav sections={profileSections}>
               {!isOwner && !profile.is_minor && (
-                <FollowButton
-                  followingId={profile.id}
-                  initialIsFollowing={alreadyFollowing}
-                  isAuthenticated={!!user}
-                />
+                <FollowButton followingId={profile.id} initialIsFollowing={alreadyFollowing} isAuthenticated={!!user} />
               )}
               {showSupport && (
-                <a
-                  href="#support"
-                  className="inline-flex h-9 items-center bg-brand px-5 text-[13px] font-medium text-white transition-opacity hover:opacity-85"
-                >
-                  Support
+                <a href="#support" className="btn btn-primary !h-8">
+                  Support {displayName}
                 </a>
               )}
-            </ProfileStickyBar>
+            </ProfileSectionNav>
 
-            {/* Bio + selected press — 2 col desktop */}
+            {/* Intro: bio left; commission, featured and press right */}
             {(profile.bio || hasAside) && (
-              <div className="border-b border-border px-4 py-9 sm:px-6">
-                <div className={`grid items-start gap-10 ${hasAside ? "lg:grid-cols-[3fr_2fr] lg:gap-16" : ""}`}>
+              <div className="border-b border-border px-4 py-10 sm:px-6 lg:px-12">
+                <div className={`grid items-start gap-10 ${hasAside ? "lg:grid-cols-[3fr_2fr] lg:gap-[72px]" : ""}`}>
                   <div>
                     {profile.is_patronage_supported && (
-                      <p className="mb-2 font-mono text-xs tracking-wide text-muted-foreground opacity-70">
-                        With Patronage
-                      </p>
+                      <p className="mb-2 text-[13px] text-[color:var(--ink3)]">With Patronage</p>
                     )}
                     {profile.bio && (
-                      <ReadMore
-                        lines={8}
-                        className="max-w-[62ch] whitespace-pre-wrap text-[17px] leading-[1.72] text-[color:var(--fg-muted)]"
-                      >
+                      <ReadMore lines={6} className="max-w-[62ch] whitespace-pre-wrap text-[17px] leading-[28px] text-[#292524] sm:text-[19px] sm:leading-[31px]">
                         <RichText text={profile.bio} />
                       </ReadMore>
                     )}
                     {publicAvailableWorks.length > 0 && (
-                      <p className="mt-4">
-                        <a
-                          href="#work"
-                          className="font-mono text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
-                        >
+                      <p className="mt-3.5">
+                        <a href="#available" className="text-[13px] text-[color:var(--ink3)] underline underline-offset-[3px] hover:text-foreground">
                           {publicAvailableWorks.length} work{publicAvailableWorks.length !== 1 ? "s" : ""} available
                         </a>
                       </p>
                     )}
                   </div>
                   {hasAside && (
-                  <div className="space-y-7">
-                    {showBlogCard && (
-                      <div className="space-y-1">
-                        {!profile.hide_blog_card && (
-                          <Link
-                            href={`/blog/${featuredBlogPost.slug}`}
-                            className="group flex items-center gap-4 border border-border bg-card px-5 py-4 transition-colors hover:border-foreground"
-                          >
-                            {featuredBlogPost.image_url && (
-                              // eslint-disable-next-line @next/next/no-img-element
-                              <img
-                                src={featuredBlogPost.image_url}
-                                alt=""
-                                className="block w-auto shrink-0"
-                                style={{ height: "48px" }}
-                              />
+                    <div className="flex flex-col gap-5">
+                      {profile.open_for_commissions && (
+                        <aside className="border border-border bg-white p-5">
+                          <div className="flex items-center gap-2 text-[13px] text-[color:var(--brand)]">
+                            <span className="h-[7px] w-[7px] bg-[color:var(--brand)]" />
+                            Currently accepting commissions
+                          </div>
+                          {commissionLead && <div className="mt-2 text-[15px] leading-[22px]">{commissionLead}</div>}
+                          <div className="mt-3.5 flex items-center gap-3">
+                            {!isOwner && !profile.is_minor && (
+                              <MessageButton otherUserId={profile.id} label="Enquire" variant="solid" />
                             )}
-                            <div className="min-w-0 flex-1">
-                              <p className="t-section-label mb-1.5">Featured on Patronage</p>
-                              <p className="line-clamp-2 text-sm font-semibold leading-snug group-hover:underline underline-offset-2">
-                                {featuredBlogPost.title}
-                              </p>
-                            </div>
-                            <span className="shrink-0 text-sm text-[color:var(--fg-subtle)] transition-colors group-hover:text-foreground">→</span>
-                          </Link>
-                        )}
-                        {isOwner && <HideBlogCardToggle hidden={profile.hide_blog_card} />}
-                      </div>
-                    )}
-                    {pressItems.length > 0 && (
-                      <div>
-                        <h2 className="t-section-label mb-5">Selected press</h2>
-                        <div className="flex flex-col gap-5">
-                          {pressItems.map((item, i) => (
-                            <div key={i}>
-                              <div className="mb-1.5 text-base italic leading-[1.35] tracking-[-0.014em]">
-                                {item.link ? (
-                                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="hover:underline underline-offset-2">
-                                    &ldquo;{item.title}&rdquo;
-                                  </a>
-                                ) : (
-                                  <>&ldquo;{item.title}&rdquo;</>
-                                )}
+                            <a href="#commissions" className="text-[13px] underline underline-offset-[3px] text-[color:var(--ink2)] hover:text-foreground">
+                              How it goes
+                            </a>
+                          </div>
+                        </aside>
+                      )}
+                      {showBlogCard && (
+                        <div className="space-y-1">
+                          {!profile.hide_blog_card && (
+                            <Link
+                              href={`/blog/${featuredBlogPost.slug}`}
+                              className="group flex items-center gap-3.5 border border-border bg-white px-4 py-3.5 transition-colors hover:border-foreground"
+                            >
+                              {featuredBlogPost.image_url && (
+                                // eslint-disable-next-line @next/next/no-img-element
+                                <img src={featuredBlogPost.image_url} alt="" className="block w-auto shrink-0" style={{ height: "48px" }} />
+                              )}
+                              <div className="min-w-0 flex-1">
+                                <p className="text-[12px] text-[color:var(--ink3)]">Featured on Patronage</p>
+                                <p className="line-clamp-2 text-[14px] font-medium leading-[19px] underline-offset-2 group-hover:underline">
+                                  {featuredBlogPost.title}
+                                </p>
                               </div>
-                              <div className="font-mono text-xs text-[color:var(--fg-subtle)]">
-                                {[item.publication, item.date].filter(Boolean).join(" · ")}
-                              </div>
-                            </div>
-                          ))}
+                              <span className="shrink-0 text-[color:var(--fg-subtle)] group-hover:text-foreground">→</span>
+                            </Link>
+                          )}
+                          {isOwner && <HideBlogCardToggle hidden={profile.hide_blog_card} />}
                         </div>
-                      </div>
-                    )}
-                  </div>
+                      )}
+                      {pressItems.length > 0 && (
+                        <div>
+                          <h2 className="t-section-label mb-2.5">Selected press</h2>
+                          <div className="flex flex-col gap-3">
+                            {pressItems.map((item, i) => (
+                              <div key={i}>
+                                <div className="text-[16px] italic leading-[22px]">
+                                  {item.link ? (
+                                    <a href={item.link} target="_blank" rel="noopener noreferrer" className="underline-offset-2 hover:underline">
+                                      &ldquo;{item.title}&rdquo;
+                                    </a>
+                                  ) : (
+                                    <>&ldquo;{item.title}&rdquo;</>
+                                  )}
+                                </div>
+                                <div className="text-[12px] text-[color:var(--ink3)]">{[item.publication, item.date].filter(Boolean).join(" · ")}</div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               </div>
@@ -1225,7 +1186,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           isOwner={isOwner}
           canMessage={canMessageProfile}
           messageHint={user && viewerIsArtist && !profile.is_minor && !canMessageProfile
-            ? `Message ${displayName} once they follow you — share your profile link to connect.`
+            ? `Message ${publicDisplayName} once they follow you — share your profile link to connect.`
             : undefined}
           isAuthenticated={!!user}
           alreadyFollowing={alreadyFollowing}
@@ -1233,17 +1194,19 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           collectedWorks={patronCollectedWorks}
           showCollection={showPatronCollection}
           privateSupporter={maskPatron}
+          showTaste={showTaste}
+          showLocation={showLocation}
         />
       ))}
 
-      <div className="px-4 sm:px-6 space-y-8 sm:space-y-10">
+      <div className="px-4 sm:px-6 lg:px-12 space-y-8 sm:space-y-10">
 
         {/* ── Artist profile: single scrolling page (v2 — no tabs) ──
             Order per the design: selected work + highlights → work & archive
             → CV → support. Anchors keep legacy ?tab= deep links usable. */}
         {isArtistProfile && (
           <div>
-            <section id="work" aria-label="Work and archive">
+            <section id="work" aria-label="Work and archive" className="scroll-mt-28">
               <WorkTab
                 portfolioImages={images}
                 availableWorks={publicAvailableWorks}
@@ -1267,8 +1230,104 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
               />
             </section>
 
-            <section id="cv" aria-label="CV" className="border-t border-border">
-              <div className={profile.open_for_commissions ? "grid items-start gap-x-16 lg:grid-cols-[2fr_1fr]" : ""}>
+            {/* AVAILABLE — what can be bought now, with the reasons to buy here */}
+            {publicAvailableWorks.length > 0 && (() => {
+              const priced = publicAvailableWorks.filter((w) => !w.hide_price && !w.is_poa && (w.price_cents ?? 0) > 0);
+              const min = priced.length ? priced.reduce((a, b) => ((a.price_cents ?? 0) <= (b.price_cents ?? 0) ? a : b)) : null;
+              const minLabel = min ? formatPrice(min.price_cents, min.price_currency ?? "NZD", false) : null;
+              const n = publicAvailableWorks.length;
+              const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
+              const countWord = n < words.length ? words[n] : String(n);
+              return (
+                <section id="available" aria-label="Available work" className="scroll-mt-28 border-t border-border py-10">
+                  <div className="mb-[22px] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+                    <div>
+                      <p className="t-section-label mb-1">Available</p>
+                      <h2 className="text-[30px] font-normal leading-[36px] tracking-[-0.025em] sm:text-[40px] sm:leading-[44px]">
+                        {countWord} work{n !== 1 ? "s" : ""}{minLabel ? `, from ${minLabel}` : ""}.
+                      </h2>
+                    </div>
+                    <p className="text-[13px] text-[color:var(--ink3)] sm:text-right">
+                      90% goes to the artist · provenance recorded on sale · paid securely by Stripe
+                    </p>
+                  </div>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-7 md:grid-cols-3 xl:grid-cols-4">
+                    {publicAvailableWorks.map((w) => {
+                      const href = `/${profile.username}/works/${(w as Artwork & { slug?: string | null }).slug ?? w.id}`;
+                      const price = w.hide_price ? null : formatPrice(w.price_cents, w.price_currency ?? "NZD", !!w.is_poa);
+                      const title = w.title?.trim() ? `${w.title.trim()}${w.year ? `, ${w.year}` : ""}` : "Untitled";
+                      const mode = (w as Artwork & { acquisition_mode?: string | null }).acquisition_mode;
+                      const cta = mode === "make_offer" ? "Make an offer" : mode === "enquire_first" ? "Enquire" : "Buy now";
+                      return (
+                        <div key={w.id}>
+                          <Link href={href} className="block">
+                            <div className="flex h-[180px] items-center justify-center bg-[#F0EEEA] p-4 sm:h-[240px] sm:p-5">
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img src={w.thumb_url || w.url} alt={title} className="block max-h-full max-w-full object-contain" />
+                            </div>
+                            <div className="pt-2.5 text-[14px]">{title}</div>
+                            {w.medium && <div className="text-[13px] text-[color:var(--ink3)]">{w.medium}</div>}
+                          </Link>
+                          <div className="mt-2 flex items-center gap-2">
+                            <span className="flex-1 text-[15px]">{price}</span>
+                            {!isOwner && (
+                              <Link href={href} className="btn btn-primary !h-8 !px-3 text-[13px]">{cta}</Link>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              );
+            })()}
+
+            {/* COMMISSIONS — the artist's own terms, and how a commission goes here */}
+            {profile.open_for_commissions && (
+              <section id="commissions" aria-label="Commissions" className="scroll-mt-28 border-t border-border py-10">
+                <div className="grid grid-cols-1 gap-10 lg:grid-cols-2 lg:gap-[72px]">
+                  <div>
+                    <p className="t-section-label mb-1 flex items-center gap-1.5 !text-[color:var(--brand)]">
+                      <span className="h-[7px] w-[7px] bg-[color:var(--brand)]" />
+                      Currently accepting commissions
+                    </p>
+                    <h2 className="text-[30px] font-normal leading-[36px] tracking-[-0.025em] sm:text-[40px] sm:leading-[44px]">
+                      Work made for you.
+                    </h2>
+                    {profile.commission_info && (
+                      <div className="mt-4 max-w-[56ch] whitespace-pre-wrap text-[16px] leading-[26px] text-[color:var(--ink2)]">
+                        <RichText text={profile.commission_info} />
+                      </div>
+                    )}
+                    {!isOwner && !profile.is_minor && (
+                      <div className="mt-6 flex gap-2">
+                        <MessageButton otherUserId={profile.id} label="Enquire about a commission" variant="solid" />
+                      </div>
+                    )}
+                    {isOwner && <p className="mt-6 text-[13px] text-[color:var(--ink3)]">Visitors see an Enquire button here.</p>}
+                  </div>
+                  <div>
+                    <p className="t-section-label mb-2">How a commission goes</p>
+                    <ol>
+                      {[
+                        "Enquire from this profile or a work",
+                        "Agree a price in messages, as an offer you accept",
+                        "Follow it being made, update by update",
+                        "Pay, and it joins your collection with its record",
+                      ].map((s, k) => (
+                        <li key={s} className="grid grid-cols-[32px_1fr] border-t border-border py-3 last:border-b">
+                          <span className="text-[13px] text-[color:var(--ink3)]">{k + 1}</span>
+                          {s}
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                </div>
+              </section>
+            )}
+
+            <section id="cv" aria-label="CV" className="scroll-mt-28 border-t border-border">
+              <div className="grid items-start gap-x-[72px] lg:grid-cols-[minmax(0,1fr)_340px]">
                 <CvTab
                   exhibitions={exhibitions}
                   bibliography={bibliography}
@@ -1283,37 +1342,54 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                   education={profile.education ?? []}
                   schools={affiliations.education}
                 />
-                {profile.open_for_commissions && (
-                  <aside className="mb-8 space-y-3 bg-[color:var(--tint)] p-5 lg:mt-14">
-                    <p className="flex items-center gap-2 font-mono text-xs text-[color:var(--success)]">
-                      <span className="h-[7px] w-[7px] shrink-0 rounded-full bg-success" />
-                      Currently accepting commissions
-                    </p>
-                    {profile.commission_info && (
-                      <details className="group">
-                        <summary className="flex cursor-pointer list-none items-center gap-1.5 text-sm font-medium [&::-webkit-details-marker]:hidden">
-                          Commission details
-                          <ChevronDown className="h-3.5 w-3.5 transition-transform group-open:rotate-180" />
-                        </summary>
-                        <p className="mt-2 whitespace-pre-wrap text-sm leading-relaxed text-[color:var(--fg-muted)]">
-                          <RichText text={profile.commission_info} />
-                        </p>
-                      </details>
-                    )}
-                    {!isOwner && !profile.is_minor && <MessageButton otherUserId={profile.id} label="Enquire" variant="solid" />}
-                    {isOwner && (
-                      <p className="text-xs text-muted-foreground">
-                        Patrons see an Enquire button here.
-                      </p>
-                    )}
-                  </aside>
-                )}
+                {/* Track record — counts the visitor can jump to */}
+                {(() => {
+                  const years = exhibitions.map((e) => e.year).filter((y): y is number => typeof y === "number" && y > 1900);
+                  const since = years.length ? Math.min(...years) : null;
+                  const nEx = exhibitions.length;
+                  const nThreads = artistProjects.length;
+                  const nAvail = publicAvailableWorks.length;
+                  if (nEx + nThreads + nAvail === 0) return null;
+                  return (
+                    <aside className="mb-8 border border-border bg-white p-5 lg:sticky lg:top-[124px] lg:mt-11">
+                      <h3 className="t-section-label mb-2.5">Track record</h3>
+                      {nEx > 0 && (
+                        <div className="text-[22px] leading-7 tracking-[-0.01em]">
+                          {nEx} exhibition{nEx !== 1 ? "s" : ""}{since ? ` since ${since}` : ""}.
+                        </div>
+                      )}
+                      <div className="mt-4 grid grid-cols-3 border-t border-foreground">
+                        {[
+                          [nEx, nEx === 1 ? "exhibition" : "exhibitions", "#cv"],
+                          [nThreads, nThreads === 1 ? "studio thread" : "studio threads", "#updates"],
+                          [nAvail, "available", "#available"],
+                        ].map(([v, l, h]) => (
+                          <a key={l as string} href={h as string} className="block pt-3 hover:underline">
+                            <b className="block text-[22px] font-normal">{v}</b>
+                            <span className="text-[12px] text-[color:var(--ink3)]">{l}</span>
+                          </a>
+                        ))}
+                      </div>
+                      {profile.cv_url && (
+                        <TrackedLink
+                          href={profile.cv_url}
+                          profileId={profile.id}
+                          username={profile.username}
+                          eventType="cv_click"
+                          className="btn btn-outline mt-[18px] w-full"
+                        >
+                          Download CV (PDF)
+                        </TrackedLink>
+                      )}
+                    </aside>
+                  );
+                })()}
               </div>
             </section>
 
             {/* Campaigns + studio updates — real feed cards, not a micro-rail */}
             {(resolvedCampaigns.length > 0 || studioUpdates.length > 0) && (
-              <section id="updates" aria-label="Studio updates" className="border-t border-border">
+              <section id="updates" aria-label="Studio updates" className="scroll-mt-28 border-t border-border">
                 <ProfileUpdatesSection
                   campaigns={resolvedCampaigns}
                   updates={studioUpdates}
@@ -1326,7 +1402,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
             )}
 
             {(showSupport || isOwner) && (
-              <section id="support" aria-label="Support" className="border-t border-border">
+              <section id="support" aria-label="Support" className="scroll-mt-28 border-t border-border">
                 <SupportTab
                   supportEnabled={profile.support_enabled}
                   isOwner={isOwner}

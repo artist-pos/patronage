@@ -6,6 +6,7 @@ import type { HolderAttributionClaim } from "@/types/database";
 
 interface Props {
   claim: HolderAttributionClaim;
+  artistName?: string;
 }
 
 /**
@@ -13,29 +14,27 @@ interface Props {
  * a distinct visual + CTA: pending shows progress, confirmed celebrates,
  * declined exposes the appeal flow, resolved/unknown sit quietly.
  */
-export function ClaimStatusBanner({ claim }: Props) {
+export function ClaimStatusBanner({ claim, artistName }: Props) {
   if (claim.status === "pending") {
     return (
       <Banner tone="amber" title="Awaiting artist confirmation">
-        We&rsquo;ve let the artist know you&rsquo;ve registered this work. The
-        public trust tier stays at &ldquo;Recorded by holder&rdquo; until they
-        confirm.
+        {artistName ?? "The artist"} was asked on{" "}
+        {new Date(claim.created_at).toLocaleDateString("en-NZ", { day: "numeric", month: "long", year: "numeric" })}.
       </Banner>
     );
   }
 
   if (claim.status === "confirmed") {
     return (
-      <Banner tone="emerald" title="Confirmed by the artist">
-        The artist has confirmed your record. Trust tier promoted to
-        &ldquo;Confirmed by artist&rdquo;.
+      <Banner tone="ok" title="Confirmed by artist">
+        {artistName ?? "The artist"} confirmed this record.
       </Banner>
     );
   }
 
   if (claim.status === "resolved_by_patronage") {
     return (
-      <Banner tone="blue" title="Resolved by Patronage">
+      <Banner tone="ok" title="Resolved by Patronage">
         Patronage has adjudicated a dispute on this record.
         {claim.decline_reason ? ` Note: ${claim.decline_reason}` : ""}
       </Banner>
@@ -59,7 +58,7 @@ function DeclinedSection({ claim }: { claim: HolderAttributionClaim }) {
 
   if (submitted) {
     return (
-      <Banner tone="blue" title="Appeal submitted">
+      <Banner tone="ok" title="Appeal submitted">
         Patronage will review your appeal and resolve the dispute. You&rsquo;ll
         get an email when there&rsquo;s an update.
       </Banner>
@@ -94,14 +93,14 @@ function DeclinedSection({ claim }: { claim: HolderAttributionClaim }) {
         review.
       </p>
       {claim.decline_reason && (
-        <p className="mt-2 italic">Artist&rsquo;s note: {claim.decline_reason}</p>
+        <p className="mt-1">Artist&rsquo;s note: {claim.decline_reason}</p>
       )}
 
       {!showForm ? (
         <button
           type="button"
           onClick={() => setShowForm(true)}
-          className="mt-3 text-xs underline text-stone-700 hover:text-stone-900"
+          className="mt-2 border-b border-foreground text-xs text-foreground"
         >
           Appeal this decline
         </button>
@@ -117,7 +116,7 @@ function DeclinedSection({ claim }: { claim: HolderAttributionClaim }) {
               rows={2}
               maxLength={2000}
               required
-              className="w-full border border-stone-200 rounded-md px-3 py-2 text-sm focus:outline-none focus:border-stone-400 resize-none overflow-hidden"
+              className="w-full border border-[#D6D3D1] bg-white px-2.5 py-2 text-sm focus:outline-none focus:border-foreground resize-none overflow-hidden"
               onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
             />
           </label>
@@ -132,19 +131,19 @@ function DeclinedSection({ claim }: { claim: HolderAttributionClaim }) {
               className="text-xs"
             />
           </label>
-          {error && <p className="text-xs text-red-600">{error}</p>}
+          {error && <p className="text-xs text-[#B42318]">{error}</p>}
           <div className="flex gap-2">
             <button
               type="submit"
               disabled={isPending}
-              className="text-xs px-3 py-1.5 rounded-md bg-stone-900 text-white hover:bg-stone-700 transition-colors disabled:opacity-60"
+              className="btn btn-primary h-9 px-3 text-xs disabled:opacity-60"
             >
               {isPending ? "Submitting…" : "Submit appeal"}
             </button>
             <button
               type="button"
               onClick={() => setShowForm(false)}
-              className="text-xs px-3 py-1.5 rounded-md border border-stone-200 hover:bg-stone-50 transition-colors"
+              className="h-9 border border-[#D6D3D1] bg-white px-3 text-xs hover:border-foreground"
             >
               Cancel
             </button>
@@ -155,11 +154,10 @@ function DeclinedSection({ claim }: { claim: HolderAttributionClaim }) {
   );
 }
 
-const TONE_STYLES: Record<"amber" | "emerald" | "blue" | "red", string> = {
-  amber:   "bg-amber-50 border-amber-200 text-amber-900",
-  emerald: "bg-emerald-50 border-emerald-200 text-emerald-900",
-  blue:    "bg-blue-50 border-blue-200 text-blue-900",
-  red:     "bg-red-50 border-red-200 text-red-900",
+const TONE_STYLES: Record<"amber" | "ok" | "red", string> = {
+  amber: "border-[#a45a06] bg-[#FBF4EA]",
+  ok:    "border-foreground bg-[#F5F4F1]",
+  red:   "border-[#B42318] bg-[#FDF3F2]",
 };
 
 function Banner({
@@ -172,9 +170,9 @@ function Banner({
   children: React.ReactNode;
 }) {
   return (
-    <div className={`mb-6 rounded-lg border px-4 py-3 text-sm ${TONE_STYLES[tone]}`}>
-      <p className="font-medium mb-1">{title}</p>
-      <div className="text-sm">{children}</div>
+    <div className={`border-l-2 px-3.5 py-3 text-sm leading-5 ${TONE_STYLES[tone]}`}>
+      <p className="font-medium">{title}</p>
+      <div className="text-xs leading-5 text-[color:var(--ink2)]">{children}</div>
     </div>
   );
 }

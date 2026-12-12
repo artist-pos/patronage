@@ -4,44 +4,48 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 // Single source of truth for the primary nav destinations. NavBar's mobile
-// drawer imports this too.
+// drawer imports this too. Gallery is Explore's "For sale" view at /works.
 export const NAV_LINKS = [
   { href: "/feed", label: "Explore" },
   { href: "/opportunities", label: "Opportunities" },
   { href: "/artists", label: "Artists" },
+  { href: "/works", label: "Gallery" },
 ];
 
+/** Partners shows to signed-out visitors and to partner accounts only. */
+export function navLinksFor(role: string | null | undefined, isLoggedIn: boolean) {
+  const showPartners = !isLoggedIn || role === "partner";
+  return [...NAV_LINKS, ...(showPartners ? [{ href: "/partners", label: "Partners" }] : [])];
+}
+
+export function isActivePath(pathname: string, href: string) {
+  return pathname === href || pathname.startsWith(href + "/");
+}
+
 /**
- * Desktop primary nav — v2 treatment: Geist Mono, lowercase, left-aligned
- * inline after the logo. Active route carries the civic-teal 2px underline
- * (the only place teal appears in the header nav — interactive marks only).
+ * Desktop primary nav (R11 Nav board): 15px sans, warm grey, left-aligned
+ * after the logo. The active route goes ink with a 2px ink underline that
+ * sits on the header's bottom rule.
  *
- * Role-aware: Studio lives in the account menu (NavBar), not here — signed-in
- * artists reach it from there, same as settings. Partners is a marketing/
- * recruitment link — shown to signed-out visitors and to partner accounts,
- * hidden for artists/patrons/admins who already have their own dashboard.
+ * Studio lives in the account menu (NavBar), not here.
  */
 export function HeaderNav({ role, isLoggedIn = false }: { role?: string | null; isLoggedIn?: boolean }) {
   const pathname = usePathname();
-
-  const showPartners = !isLoggedIn || role === "partner";
-  const links = [
-    ...NAV_LINKS,
-    ...(showPartners ? [{ href: "/partners", label: "Partners" }] : []),
-  ];
+  const links = navLinksFor(role, isLoggedIn);
 
   return (
-    <nav className="hidden h-full shrink-0 items-stretch sm:flex">
+    <nav aria-label="Primary" className="hidden h-full shrink-0 items-stretch gap-5 sm:flex lg:gap-[26px]">
       {links.map((l) => {
-        const active = pathname === l.href || pathname.startsWith(l.href + "/");
+        const active = isActivePath(pathname, l.href);
         return (
           <Link
             key={l.href}
             href={l.href}
-            className={`flex items-center whitespace-nowrap border-b-2 -mb-px px-2.5 text-[13px] transition-colors lg:px-3.5 ${
+            aria-current={active ? "page" : undefined}
+            className={`-mb-px flex items-center whitespace-nowrap border-b-2 text-[14px] transition-colors lg:text-[15px] ${
               active
-                ? "border-brand text-foreground"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+                ? "border-foreground text-foreground"
+                : "border-transparent text-[#57534E] hover:text-foreground"
             }`}
           >
             {l.label}
