@@ -55,7 +55,11 @@ const PHOTO = {
   credit: "text-[color:var(--fg-muted)] hover:text-foreground",
   label: "text-[color:var(--red)]",
 } as const;
-const PHOTO_CREDIT = { title: "lived and loved before sunrise", artist: "心怡 Xinyi Zhang", href: "/ceciliazhang0329" };
+const PHOTO_CREDIT = {
+  title: "lived and loved before sunrise",
+  artist: "心怡 Xinyi Zhang",
+  href: "/ceciliazhang0329/works/lived-and-loved-before-sunrise-2024",
+};
 
 // The headline rolls through what each audience comes here to find; the body
 // splits into the offer line and the profile-link caption around {url}.
@@ -199,14 +203,6 @@ export default async function Home() {
           decoding="async"
           className="absolute inset-0 -z-10 h-full w-full object-cover object-center"
         />
-        {/* Photo credit, bottom-right on the photo. */}
-        <Link
-          href={PHOTO_CREDIT.href}
-          className={`absolute bottom-[70px] right-6 z-10 text-xs underline-offset-4 transition-colors hover:underline sm:right-12 ${photo.credit}`}
-        >
-          <span className="sr-only">Background photo: </span>
-          <i>{PHOTO_CREDIT.title}</i>, {PHOTO_CREDIT.artist}
-        </Link>
         <div className="relative mx-auto grid w-full max-w-[1600px] grid-cols-1 gap-12 px-6 pb-[110px] pt-[101px] sm:px-12 lg:grid-cols-[5fr_4fr] lg:gap-20 lg:pb-[86px] lg:pt-[85px]">
         <div className="flex flex-col justify-between">
           {/* The hero's frame, now frosted glass. Stats sit outside it, on the photo. */}
@@ -250,7 +246,7 @@ export default async function Home() {
                 works in place. */}
             <div className="mt-9 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href="/opportunities" className={BTN_PRIMARY_AUTO}>
-                Browse opportunities <span aria-hidden>→</span>
+                Browse opportunities
               </Link>
               {/* Signed-in visitors already have an account and skip the
                   explainer sections, so neither link applies to them. */}
@@ -302,7 +298,8 @@ export default async function Home() {
           </dl>
         </div>
 
-        <div className={`self-start p-5 sm:p-6 ${photo.glass}`}>
+        <div className="flex flex-col gap-3 self-start">
+        <div className={`p-5 sm:p-6 ${photo.glass}`}>
           {/* Same urgency cues as the live homepage: red marker, red label,
               red countdowns on every row, and the green "browse all" bar. */}
           <div className="mb-6 flex h-6 items-center justify-between">
@@ -334,6 +331,21 @@ export default async function Home() {
               <span aria-hidden className="text-lg">→</span>
             </Link>
           </div>
+        </div>
+
+        {/* The work behind the hero, credited as a work, not a caption. */}
+        <div className={`flex items-center gap-4 px-5 py-4 sm:px-6 ${photo.glass}`}>
+          <div className="min-w-0 flex-1">
+            <p className="text-[14px] italic leading-snug text-foreground">{PHOTO_CREDIT.title}</p>
+            <p className="text-[12px] text-[color:var(--fg-muted)]">{PHOTO_CREDIT.artist}</p>
+          </div>
+          <Link
+            href={PHOTO_CREDIT.href}
+            className="shrink-0 border !border-stone-500 px-3 py-2 text-[13px] font-medium text-stone-500 transition-colors hover:!border-stone-800 hover:text-stone-800"
+          >
+            View the work
+          </Link>
+        </div>
         </div>
         </div>
       </section>

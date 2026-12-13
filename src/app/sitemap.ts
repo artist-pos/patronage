@@ -89,6 +89,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
     // ── Partners / consultancy ────────────────────────────────────────────────
     { url: `${BASE_URL}/partners`,                           changeFrequency: "monthly", priority: 0.8 },
+    { url: `${BASE_URL}/partners/application-management`,        changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE_URL}/partners/commissioning`,             changeFrequency: "monthly", priority: 0.7 },
+    { url: `${BASE_URL}/partners/retirement-villages`,       changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/partners/construction-hoardings`,    changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/partners/vacant-shopfronts`,         changeFrequency: "monthly", priority: 0.7 },
     { url: `${BASE_URL}/partners/utility-boxes`,             changeFrequency: "monthly", priority: 0.7 },
