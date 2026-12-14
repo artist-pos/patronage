@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { getFollowingFeedArtistIds } from "@/lib/following-ids";
 import { Suspense } from "react";
 import { unstable_cache } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -113,7 +114,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
     : "all";
   const worksLayout = wlayout === "list" ? "list" : "justified";
   const feedAudience =
-    audience === "subscribed" ? "subscribed" : audience === "following" ? "following" : "everyone";
+    audience === "following" || audience === "subscribed" ? "following" : "everyone";
 
   const supabase = await createClient();
 
@@ -215,26 +216,11 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
             .then((r) => r.data))
     : Promise.resolve(null);
 
-  // For subscribed/following feed, fetch the relevant artist IDs (in parallel with other queries)
+  // Following: the artists they follow and the ones they support, as one list.
   const subscribedArtistIdsPromise =
-    activeTab === "feed" && feedAudience === "subscribed" && user
-      ? supabase
-          .from("support_subscriptions")
-          .select("recipient_id")
-          .eq("supporter_id", user.id)
-          .in("status", ["active", "one_off_paid"])
-          .then(({ data }) =>
-            (data ?? []).map((s: { recipient_id: string }) => s.recipient_id).filter(Boolean)
-          )
-      : activeTab === "feed" && feedAudience === "following" && user
-        ? supabase
-            .from("follows")
-            .select("following_id")
-            .eq("follower_id", user.id)
-            .then(({ data }) =>
-              (data ?? []).map((f: { following_id: string }) => f.following_id).filter(Boolean)
-            )
-        : Promise.resolve(undefined as string[] | undefined);
+    activeTab === "feed" && feedAudience === "following" && user
+      ? getFollowingFeedArtistIds(supabase, user.id)
+      : Promise.resolve(undefined as string[] | undefined);
 
   const [userProjects, worksResult, worksLayoutData, subscribedArtistIds, explorePins] =
     await Promise.all([

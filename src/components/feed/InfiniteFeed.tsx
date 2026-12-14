@@ -251,11 +251,11 @@ export function InfiniteFeed({
           {(variant === "v2"
             ? ([
                 ["everyone", "All"],
-                ...(isLoggedIn ? ([["following", "Following"], ["subscribed", "Supporting"]] as const) : []),
+                ...(isLoggedIn ? ([["following", "Following"]] as const) : []),
               ] as [FeedAudience, string][])
             : ([
                 ["everyone", "all"],
-                ...(isLoggedIn ? ([["following", "following"], ["subscribed", "subscribed"]] as const) : []),
+                ...(isLoggedIn ? ([["following", "following"]] as const) : []),
               ] as [FeedAudience, string][])
           ).map(([value, label]) => (
             <button
@@ -292,10 +292,8 @@ export function InfiniteFeed({
         <p className="text-sm text-muted-foreground">
           {filterQuery
             ? "No updates match these filters. Try fewer, or clear them."
-            : audience === "subscribed"
-            ? "No updates from artists you support yet. Support an artist to see their studio updates here."
-            : audience === "following"
-              ? "No updates from artists you follow yet. Follow an artist to see their studio updates here."
+            : audience === "following" || audience === "subscribed"
+              ? "No updates yet from artists you follow or support."
               : "Nothing here yet. Studio updates are for works in progress, process shots, thoughts, whatever you're working on right now."}
         </p>
       )}

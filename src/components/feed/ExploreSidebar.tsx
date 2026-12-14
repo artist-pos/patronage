@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { SlidersHorizontal, X } from "lucide-react";
@@ -44,7 +44,12 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
   const searchParams = useSearchParams();
   const [mobileOpen, setMobileOpen] = useState(false);
 
-  const audience = searchParams.get("audience") ?? "everyone";
+  // The old Supporting feed is part of Following now.
+  const urlAudience = searchParams.get("audience") === "subscribed" ? "following" : searchParams.get("audience") ?? "everyone";
+  // Highlights the choice the moment it's tapped; the feed follows when it arrives.
+  const [pending, startTransition] = useTransition();
+  const [picked, setPicked] = useState<string | null>(null);
+  const audience = pending && picked ? picked : urlAudience;
   const kinds = (searchParams.get("kind") ?? "").split(",").filter(Boolean);
   const discipline = searchParams.get("discipline");
   const region = searchParams.get("region");
@@ -56,7 +61,7 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
       if (value && value !== "all" && value !== "everyone") params.set(key, value);
       else params.delete(key);
       const qs = params.toString();
-      router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
+      startTransition(() => router.push(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
     },
     [router, pathname, searchParams],
   );
@@ -84,14 +89,14 @@ export function ExploreSidebar({ isLoggedIn, regions, postButton, children }: Pr
       {isLoggedIn && (
         <SideCard title="Show">
         <div role="radiogroup" aria-label="Show">
-          <div className="grid grid-cols-3 border border-foreground">
-            {([["everyone", "All"], ["following", "Following"], ["subscribed", "Supporting"]] as const).map(([v, l], i) => (
+          <div className={`grid grid-cols-2 border border-foreground transition-opacity ${pending ? "opacity-70" : ""}`} aria-busy={pending}>
+            {([["everyone", "All"], ["following", "Following"]] as const).map(([v, l], i) => (
               <button
                 key={v}
                 type="button"
                 role="radio"
                 aria-checked={audience === v}
-                onClick={() => setParam("audience", v)}
+                onClick={() => { setPicked(v); setParam("audience", v); }}
                 className={`py-2 text-[11px] transition-colors ${i > 0 ? "border-l border-foreground" : ""} ${audience === v ? "bg-foreground text-white" : "hover:bg-muted"}`}
               >
                 {l}

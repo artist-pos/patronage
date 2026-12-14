@@ -6,13 +6,15 @@ import { useRouter } from "next/navigation";
 import { Camera, ImageIcon, X } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { createProject } from "@/actions/projects";
+import { saveThanks } from "@/app/thanks/actions";
+import { ThanksEditor, thanksDraftProblem, toThanksEntries, type ThanksDraft } from "@/components/thanks/ThanksEditor";
 import { resolveLinkPreview } from "@/actions/link-preview";
 import { detectOrientation } from "@/lib/image";
 import { uploadImage } from "@/lib/upload-image";
 import { nzToday } from "@/lib/events";
 import type { ContentTypeEnum } from "@/types/database";
 
-type Extra = "event" | "newWork" | "project";
+type Extra = "event" | "newWork" | "project" | "thanks";
 
 const MAX_PROJ_TITLE = 140;
 const URL_RE = /https?:\/\/[^\s]+/i;
@@ -123,7 +125,6 @@ export function CreateUpdateModal({
   );
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [successToast, setSuccessToast] = useState(false);
 
   // Event
   const [eventDate, setEventDate] = useState(nextFriday);
@@ -137,6 +138,9 @@ export function CreateUpdateModal({
   const [selectedProjectId, setSelectedProjectId] = useState(defaultProjectId ?? "");
   const [newProjectTitle, setNewProjectTitle] = useState("");
   const [newProjectLead, setNewProjectLead] = useState("");
+  // Thanks, saved on the project once the update is posted.
+  const [thanks, setThanks] = useState<ThanksDraft[]>([]);
+  const [posted, setPosted] = useState(false);
 
 
   const cameraRef = useRef<HTMLInputElement>(null);
@@ -192,6 +196,8 @@ export function CreateUpdateModal({
     setSelectedProjectId(defaultProjectId ?? "");
     setNewProjectTitle("");
     setNewProjectLead("");
+    setThanks([]);
+    setPosted(false);
     onClose?.();
   }
 
@@ -218,6 +224,8 @@ export function CreateUpdateModal({
     setExtras((prev) => {
       const next = new Set(prev);
       if (next.has(x)) next.delete(x); else next.add(x);
+      // Thanks live on a project, so asking for them opens the project choice.
+      if (x === "thanks" && next.has("thanks")) next.add("project");
       return next;
     });
     setError(null);
@@ -230,6 +238,11 @@ export function CreateUpdateModal({
       if (!venue.trim()) return "Add a venue for the event.";
     }
     if (extras.has("project") && projectMode === "new" && !newProjectTitle.trim()) return "Give the new project a title.";
+    if (extras.has("thanks") && thanks.length > 0) {
+      if (!defaultProjectId && (!extras.has("project") || projectMode === "none")) return "Thanks go on a project. Pick one, or start a new one.";
+      const problem = thanksDraftProblem(thanks);
+      if (problem) return problem;
+    }
     return null;
   }
 
@@ -305,7 +318,7 @@ export function CreateUpdateModal({
       // A link in the words gets a card on the update page. Failing to fetch one
       // must never stop the post.
       const link_preview = await resolveLinkPreview(words).catch(() => null);
-      const { error: dbErr } = await supabase.from("project_updates").insert({
+      const { data: created, error: dbErr } = await supabase.from("project_updates").insert({
         artist_id: profileId,
         content_type,
         image_url,
@@ -329,15 +342,29 @@ export function CreateUpdateModal({
           event_venue: venue.trim(),
           event_region_id: eventRegionId || null,
         }),
-      });
-      if (dbErr) { setError("We couldn't post that update. Try again."); setUploading(false); return; }
+      }).select("id").single();
+      if (dbErr || !created) { setError("We couldn't post that update. Try again."); setUploading(false); return; }
 
-      setSuccessToast(true);
-      setTimeout(() => {
-        setSuccessToast(false);
+      if (extras.has("thanks") && thanks.length > 0 && projectId) {
+        const res = await saveThanks({ projectId }, toThanksEntries(thanks), { append: true });
+        if (res.error) {
+          // The update is up; don't offer to post it twice.
+          setPosted(true);
+          setError(`Posted, but the thanks didn\u2019t save: ${res.error} You can add them on the project.`);
+          setUploading(false);
+          router.refresh();
+          return;
+        }
+      }
+
+      // Posting from a thread keeps you on it; anywhere else opens what you posted.
+      if (defaultProjectId) {
         handleClose();
         router.refresh();
-      }, 1000);
+      } else {
+        handleClose();
+        router.push(`/updates/${created.id}`);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "We couldn't post that update. Try again.");
     }
@@ -450,6 +477,7 @@ export function CreateUpdateModal({
           {canPostEvent && chip("event", "Event")}
           {chip("newWork", "New work")}
           {!defaultProjectId && chip("project", "Add to a project")}
+          {chip("thanks", "Thanks")}
         </div>
 
         {extras.has("event") && canPostEvent && (
@@ -547,16 +575,21 @@ export function CreateUpdateModal({
           </div>
         )}
 
+        {extras.has("thanks") && (
+          <div className="mt-2 bg-muted p-3.5">
+            <ThanksEditor draft={thanks} onChange={setThanks} />
+          </div>
+        )}
+
         {error && <p role="alert" className="mt-3 text-[13px] text-[color:var(--urgent)]">{error}</p>}
-        {successToast && <p role="status" className="mt-3 text-xs text-[color:var(--fg-muted)]">Posted.</p>}
 
         <div className="mt-5 flex items-center justify-between gap-3">
           <span className="text-[11px] text-[color:var(--fg-subtle)]">
             <span className="sm:hidden">Words or a file is all it needs</span>
             <span className="hidden sm:inline">Ctrl or ⌘ Enter to post</span>
           </span>
-          <button type="button" onClick={handlePost} disabled={uploading} className="btn btn-primary">
-            {uploading ? "Posting…" : "Post update"}
+          <button type="button" onClick={handlePost} disabled={uploading || posted} className="btn btn-primary">
+            {uploading ? "Posting…" : posted ? "Posted" : "Post update"}
           </button>
         </div>
       </div>

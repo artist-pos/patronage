@@ -7,6 +7,8 @@ import { createClient } from "@/lib/supabase/client";
 import { detectOrientation } from "@/lib/image";
 import { uploadImage } from "@/lib/upload-image";
 import { createPortfolioWork, publishPortfolioWorkAsAvailable } from "@/app/dashboard/works/actions";
+import { saveThanks } from "@/app/thanks/actions";
+import { ThanksEditor, thanksDraftProblem, toThanksEntries, type ThanksDraft } from "@/components/thanks/ThanksEditor";
 
 type ContentTab = "image" | "audio" | "video" | "text" | "embed";
 
@@ -95,6 +97,7 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
   const [medium, setMedium] = useState("");
   const [dimensions, setDimensions] = useState("");
   const [description, setDescription] = useState("");
+  const [thanks, setThanks] = useState<ThanksDraft[]>([]);
 
 
   // Commerce
@@ -149,6 +152,8 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
   }
 
   async function handleSave() {
+    const thanksProblem = thanksDraftProblem(thanks);
+    if (thanksProblem) { setError(thanksProblem); return; }
     const validationError = validate();
     if (validationError) { setError(validationError); return; }
     setSaving(true);
@@ -268,6 +273,12 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
       });
 
       if (result.error) throw new Error(result.error);
+
+      // Thanks go on once the work exists. A failure here leaves the work saved.
+      if (thanks.length > 0 && result.id) {
+        const t = await saveThanks({ artworkId: result.id }, toThanksEntries(thanks));
+        if (t.error) console.error("thanks:", t.error);
+      }
 
       // If listing for sale, also publish as available work
       if (listForSale && result.id) {
@@ -524,6 +535,11 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
               className={`${inputCls} resize-none overflow-hidden`}
               onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
             />
+          </div>
+
+          <div className="space-y-1">
+            <label className="text-sm text-muted-foreground">Thanks</label>
+            <ThanksEditor draft={thanks} onChange={setThanks} />
           </div>
 
           {/* Commerce toggle */}

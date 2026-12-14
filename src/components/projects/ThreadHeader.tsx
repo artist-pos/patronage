@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ProjectThread } from "@/lib/projects";
 import { EditProjectHeader } from "@/components/projects/EditProjectHeader";
 import { ThanksBlock } from "@/components/thanks/ThanksBlock";
+import { getOwnThanks, getPublicThanks } from "@/lib/thanks";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
 import { CreateUpdateModal } from "@/components/feed/CreateUpdateModal";
@@ -25,10 +26,10 @@ export function threadSpan(dates: string[]): string {
 
 /**
  * The R11 thread header: whose threads, the title large, the description,
- * then the artist with the post count and the span. Owner gets edit and
- * Post an update; everyone else gets Follow and Share.
+ * then the artist with the post count and the span. The artist gets Post an
+ * update and one Edit (title, description, thanks); everyone else Follow and Share.
  */
-export function ThreadHeader({ thread, isOwner, signedIn, isFollowing, compact = false, thanksHighlightId = null }: {
+export async function ThreadHeader({ thread, isOwner, signedIn, isFollowing, compact = false, thanksHighlightId = null }: {
   thread: ProjectThread;
   isOwner: boolean;
   signedIn: boolean;
@@ -46,39 +47,42 @@ export function ThreadHeader({ thread, isOwner, signedIn, isFollowing, compact =
     ? "text-[36px] font-normal leading-[40px] tracking-[-0.02em]"
     : "text-[40px] font-normal leading-[44px] tracking-[-0.025em] sm:text-[56px] sm:leading-[60px]";
 
-  return (
-    <header>
-      <p className="text-[13px] leading-5 text-[color:var(--ink3)]">
-        <Link href={`/${project.artist_username}`} className="hover:text-foreground">{artistName}</Link>
-        <span aria-hidden> / </span>Threads
-      </p>
-      <div className="mt-[18px] flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
-        <div className="min-w-0">
-          {isOwner ? (
-            <EditProjectHeader projectId={project.id} initialTitle={project.title} initialDescription={project.description ?? null} compact={compact} />
-          ) : (
-            <>
-              <h1 className={h1}>{project.title}</h1>
-              {project.description && <p className="mt-3.5 max-w-[720px] text-[19px] leading-[28px] text-[#44403C]">{project.description}</p>}
-            </>
-          )}
-          <ThanksBlock target={{ projectId: project.id }} isOwner={isOwner} highlightId={thanksHighlightId} className="mt-5 max-w-[720px]" />
-          <Link href={`/${project.artist_username}`} className="mt-5 flex w-fit items-center gap-3">
-            {project.artist_avatar_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={project.artist_avatar_url} alt="" className="h-9 w-9 object-cover" />
-            ) : (
-              <span className="flex h-9 w-9 items-center justify-center bg-[#E7E5E4] text-[13px] text-[#57534E]">{artistName.charAt(0).toUpperCase()}</span>
-            )}
-            <span>
-              <span className="block text-[15px] leading-5">{artistName}</span>
-              <span className="block text-[13px] leading-5 text-[color:var(--ink3)]">{count}{span && ` · ${span}`}</span>
-            </span>
-          </Link>
-        </div>
+  const artistLine = (
+    <Link href={`/${project.artist_username}`} className="mt-5 flex w-fit items-center gap-3">
+      {project.artist_avatar_url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={project.artist_avatar_url} alt="" className="h-9 w-9 object-cover" />
+      ) : (
+        <span className="flex h-9 w-9 items-center justify-center bg-[#E7E5E4] text-[13px] text-[#57534E]">{artistName.charAt(0).toUpperCase()}</span>
+      )}
+      <span>
+        <span className="block text-[15px] leading-5">{artistName}</span>
+        <span className="block text-[13px] leading-5 text-[color:var(--ink3)]">{count}{span && ` · ${span}`}</span>
+      </span>
+    </Link>
+  );
+  const crumb = (
+    <p className="text-[13px] leading-5 text-[color:var(--ink3)]">
+      <Link href={`/${project.artist_username}`} className="hover:text-foreground">{artistName}</Link>
+      <span aria-hidden> / </span>Threads
+    </p>
+  );
 
-        <div className="flex flex-none items-center gap-2">
-          {isOwner ? (
+  if (isOwner) {
+    const target = { projectId: project.id };
+    const [thanks, ownThanks] = await Promise.all([getPublicThanks(target), getOwnThanks(target)]);
+    return (
+      <header>
+        {crumb}
+        <EditProjectHeader
+          projectId={project.id}
+          initialTitle={project.title}
+          initialDescription={project.description ?? null}
+          thanks={thanks}
+          ownThanks={ownThanks}
+          thanksHighlightId={thanksHighlightId}
+          below={artistLine}
+          actions={
             <CreateUpdateModal
               profileId={project.artist_id}
               label="Post an update"
@@ -86,26 +90,40 @@ export function ThreadHeader({ thread, isOwner, signedIn, isFollowing, compact =
               defaultProjectId={project.id}
               defaultProjectTitle={project.title}
             />
-          ) : (
-            <>
-              <FollowButton followingId={project.artist_id} initialIsFollowing={isFollowing} isAuthenticated={signedIn} />
-              <ShareTrigger
-                variant="icon"
-                className="ui-sq"
-                payload={{
-                  type: "update",
-                  title: project.title,
-                  sub: `${artistName} · ${count}`,
-                  price: null,
-                  tag: "PROJECT THREAD",
-                  handle: `@${project.artist_username}`,
-                  imageUrl: cover,
-                  shareUrl: `${SITE_URL}/threads/${project.slug ?? project.id}`,
-                  artistName,
-                }}
-              />
-            </>
-          )}
+          }
+        />
+      </header>
+    );
+  }
+
+  return (
+    <header>
+      {crumb}
+      <div className="mt-[18px] flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
+        <div className="min-w-0">
+          <h1 className={h1}>{project.title}</h1>
+          {project.description && <p className="mt-3.5 max-w-[720px] text-[19px] leading-[28px] text-[#44403C]">{project.description}</p>}
+          <ThanksBlock target={{ projectId: project.id }} isOwner={false} highlightId={thanksHighlightId} className="mt-5 max-w-[720px]" />
+          {artistLine}
+        </div>
+
+        <div className="flex flex-none items-center gap-2">
+          <FollowButton followingId={project.artist_id} initialIsFollowing={isFollowing} isAuthenticated={signedIn} />
+          <ShareTrigger
+            variant="icon"
+            className="ui-sq"
+            payload={{
+              type: "update",
+              title: project.title,
+              sub: `${artistName} · ${count}`,
+              price: null,
+              tag: "PROJECT THREAD",
+              handle: `@${project.artist_username}`,
+              imageUrl: cover,
+              shareUrl: `${SITE_URL}/threads/${project.slug ?? project.id}`,
+              artistName,
+            }}
+          />
         </div>
       </div>
     </header>

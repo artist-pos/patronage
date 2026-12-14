@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { getLatestUpdates, parseFeedKinds } from "@/lib/feed";
+import { getFollowingFeedArtistIds } from "@/lib/following-ids";
 
 // Larger than the page's INITIAL_COUNT of 10. The first ten are what the user
 // waits on, so keep those tight; every page after that is fetched ahead of the
@@ -21,29 +22,9 @@ export async function GET(request: NextRequest) {
     const { supabase, user } = await getServerUser();
     let artistIds: string[] | undefined;
 
-    if (audience === "subscribed") {
-      if (user) {
-        const { data: subs } = await supabase
-          .from("support_subscriptions")
-          .select("recipient_id")
-          .eq("supporter_id", user.id)
-          .in("status", ["active", "one_off_paid"]);
-        artistIds = (subs ?? []).map((s: { recipient_id: string }) => s.recipient_id).filter(Boolean);
-      } else {
-        artistIds = [];
-      }
-    }
-
-    if (audience === "following") {
-      if (user) {
-        const { data: follows } = await supabase
-          .from("follows")
-          .select("following_id")
-          .eq("follower_id", user.id);
-        artistIds = (follows ?? []).map((f: { following_id: string }) => f.following_id).filter(Boolean);
-      } else {
-        artistIds = [];
-      }
+    // "subscribed" is the old Supporting feed, now part of Following.
+    if (audience === "following" || audience === "subscribed") {
+      artistIds = user ? await getFollowingFeedArtistIds(supabase, user.id) : [];
     }
 
     // Explore sidebar filters (227), the same ones page 1 was rendered with.

@@ -147,7 +147,7 @@ export async function PostViewer({ update, popup = false }: { update: ProjectUpd
                 {meta && <p className="truncate text-[13px] leading-5 text-[color:var(--ink3)]">{meta}</p>}
               </div>
             </div>
-            <div className="mt-3 flex gap-2 [&>*]:flex-1">
+            <div className="mt-3 grid auto-cols-fr grid-flow-col gap-2 [&>*]:h-10 [&>*]:w-full [&>*]:justify-center">
               {!isOwn && !artist?.is_minor && <FollowButton followingId={update.artist_id} initialIsFollowing={!!follow.data} isAuthenticated={!!user} />}
               <Link href={`/${update.artist_username}`} className="btn btn-outline">View profile</Link>
             </div>
@@ -279,7 +279,7 @@ export async function PostViewer({ update, popup = false }: { update: ProjectUpd
           <ArtistProfileLink username={update.artist_username} className="mt-3.5 block text-[24px] leading-[30px]">{name}</ArtistProfileLink>
           {meta && <p className="text-[13px] leading-5 text-[color:var(--ink3)]">{meta}</p>}
           {artist?.bio && <p className="mt-3.5 line-clamp-5 text-[15px] leading-[23px] text-[#44403C]">{artist.bio}</p>}
-          <div className="mt-[18px] flex gap-2 [&>*]:flex-1">
+          <div className="mt-[18px] grid auto-cols-fr grid-flow-col gap-2 [&>*]:h-10 [&>*]:w-full [&>*]:justify-center">
             {!isOwn && !artist?.is_minor && <FollowButton followingId={update.artist_id} initialIsFollowing={!!follow.data} isAuthenticated={!!user} />}
             <Link href={`/${update.artist_username}`} className="btn btn-outline">View profile</Link>
           </div>
@@ -375,7 +375,14 @@ function Media({ update, name }: { update: ProjectUpdateWithArtist; name: string
   if (content_type === "text" && text_content) {
     return (
       <div className="flex items-center justify-center bg-[#F0EEEA] px-6 py-12 sm:px-16 lg:min-h-[640px] lg:px-[120px]">
-        <div className="max-w-[640px] text-[22px] leading-[32px] tracking-[-0.01em] text-[#1c1917] sm:text-[30px] sm:leading-[42px]">
+        {/* A line or two reads as a statement; anything longer is read, so it's set as text. */}
+        <div
+          className={`max-w-[640px] text-[#1c1917] ${
+            text_content.length <= 140
+              ? "text-[22px] leading-[32px] tracking-[-0.01em] sm:text-[30px] sm:leading-[42px]"
+              : "text-[17px] leading-[28px] sm:text-[19px] sm:leading-[31px]"
+          }`}
+        >
           {text_content.split("\n\n").map((para, i) => (
             <p key={i} className="mb-5 whitespace-pre-line last:mb-0"><LinkifiedText text={para} /></p>
           ))}

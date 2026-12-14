@@ -74,12 +74,18 @@ async function describeTarget(supabase: Awaited<ReturnType<typeof createClient>>
 }
 
 /**
- * Replaces the thanks on one of the artist's works or threads.
+ * Replaces the thanks on one of the artist's works or threads. With `append`
+ * (the post composer adding to a project that may already have thanks), it only
+ * adds: nothing is removed and people already thanked there are skipped.
  * New people on Patronage get a notification; new emails get the thanks by email.
  * An email is never matched to an account here: the account holder is offered
  * it in Studio and chooses, so Thanks can't be used to test who's registered.
  */
-export async function saveThanks(target: ThanksTarget, entries: ThanksEntry[]): Promise<{ error?: string; emailed?: number }> {
+export async function saveThanks(
+  target: ThanksTarget,
+  entries: ThanksEntry[],
+  opts: { append?: boolean } = {},
+): Promise<{ error?: string; emailed?: number }> {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Sign in first." };
@@ -105,10 +111,21 @@ export async function saveThanks(target: ThanksTarget, entries: ThanksEntry[]): 
   const col = "artworkId" in target ? "artwork_id" : "project_id";
   const targetId = "artworkId" in target ? target.artworkId : target.projectId;
 
-  const { data: existing, error: readErr } = await supabase.from("thanks").select("id").eq(col, targetId).eq("giver_id", user.id);
+  const { data: existing, error: readErr } = await supabase
+    .from("thanks")
+    .select("id, recipient_profile_id, recipient_email")
+    .eq(col, targetId)
+    .eq("giver_id", user.id);
   if (readErr) return { error: /thanks/.test(readErr.message) ? NOT_ON : readErr.message };
+  if (opts.append) {
+    // Only new people, after the ones already there.
+    const had = new Set((existing ?? []).flatMap((r) => [r.recipient_profile_id, r.recipient_email]).filter(Boolean) as string[]);
+    const fresh = rows.filter((r) => !r.id && !(r.profile_id && had.has(r.profile_id)) && !(r.email && had.has(r.email)));
+    rows.splice(0, rows.length, ...fresh);
+  }
+  const offset = opts.append ? (existing ?? []).length : 0;
   const keep = new Set(rows.map((r) => r.id).filter(Boolean));
-  const gone = (existing ?? []).map((r) => r.id as string).filter((id) => !keep.has(id));
+  const gone = opts.append ? [] : (existing ?? []).map((r) => r.id as string).filter((id) => !keep.has(id));
   if (gone.length) {
     const { error } = await supabase.from("thanks").delete().in("id", gone);
     if (error) return { error: error.message };
@@ -146,7 +163,7 @@ export async function saveThanks(target: ThanksTarget, entries: ThanksEntry[]): 
         recipient_email: r.profile_id ? null : r.email,
         message: r.message,
         kind,
-        position: i,
+        position: offset + i,
       })
       .select("token")
       .single();
