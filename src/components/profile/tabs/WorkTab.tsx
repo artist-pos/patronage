@@ -128,10 +128,14 @@ export function WorkTab({
   // a buyer opening "Available" must see the full inventory, not a remainder.
   const forSaleWorks = availableWorks;
 
-  // ── Archive: everything, grouped by year (newest first, undated last)
+  // ── Archive: everything they made, grouped by year (newest first, undated
+  // last). Works now in someone else's collection stay part of the record, so
+  // a commission delivered to a client is still in the artist's archive.
+  const parted = soldWorks.filter((w) => w.profile_id === profileId && !w.hide_from_archive);
   const archiveItems: GridItem[] = [
     ...publicSeries.map(toSeriesItem),
     ...portfolioImages,
+    ...(parted as unknown as GridItem[]),
   ];
   const groups = new Map<number | null, GridItem[]>();
   for (const item of archiveItems) {

@@ -178,7 +178,7 @@ function SoldLightbox({
           <div className="absolute top-3 left-3">
             <span className="flex items-center gap-1 bg-white/90 text-xs font-medium text-stone-700 px-2 py-0.5 rounded-full">
               <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
-              Sold
+              Collected
             </span>
           </div>
         </div>
@@ -407,7 +407,7 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
       )}
 
       {/* Pill — one of the three mutually-exclusive "More work" pills
-          (Archive / Available / Sold) in WorkTab; the shared `name` makes
+          (Archive / Available / Collected) in WorkTab; the shared `name` makes
           opening this one close the others natively. The pill's box is
           summary-only (no nested content) so it never resizes when toggled —
           the panel below is a separate sibling within the same .work-panels
@@ -415,7 +415,7 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
           so opening/closing it can never reflow this row. */}
       <details name="work-panel" className="js-sold group/sold">
         <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 border border-border bg-card px-3 py-[7px] text-xs font-normal tracking-normal text-muted-foreground transition-colors hover:border-foreground [&::-webkit-details-marker]:hidden group-open/sold:border-foreground group-open/sold:bg-foreground group-open/sold:text-white">
-          <span>Sold</span>
+          <span>Collected</span>
           <span className="text-muted-foreground group-open/sold:text-white/70">
             · {visibleWorks.length}
             {isOwner && sectionHidden ? " · hidden" : ""}
@@ -439,13 +439,13 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
               onClick={toggleSectionVisibility}
               className="text-xs text-muted-foreground hover:text-foreground transition-colors"
             >
-              {sectionHidden ? "Show sold section" : "Hide sold section"}
+              {sectionHidden ? "Show Collected" : "Hide Collected"}
             </button>
           </div>
         )}
 
         {visibleWorks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No sold works to display.</p>
+          <p className="text-sm text-muted-foreground">No collected works to show.</p>
         ) : (
           <div
             className="flex gap-2 overflow-x-auto scrollbar-hide"
@@ -471,7 +471,7 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={work.url}
-                    alt={work.caption ?? "Sold work"}
+                    alt={work.caption ?? "Collected work"}
                     style={{
                       height: TILE_H,
                       width: "auto",
@@ -501,7 +501,7 @@ export function SoldWorksSection({ initialWorks, isOwner, hideSoldSection }: Pro
                   <div className="absolute top-2 left-2" style={{ pointerEvents: "none" }}>
                     <span className="flex items-center gap-1 bg-white/90 text-xs font-medium text-stone-700 px-2 py-0.5 rounded-full">
                       <span className="w-1.5 h-1.5 rounded-full bg-stone-400" />
-                      Sold
+                      Collected
                     </span>
                   </div>
 

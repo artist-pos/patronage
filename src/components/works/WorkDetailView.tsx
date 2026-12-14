@@ -261,7 +261,7 @@ export function WorkDetailView({ username, data, backTo, thanksLanding, thanksHi
                   </Link>
                 </p>
               ) : (
-                isSold && !isOwner && <p className="t-section-label">Sold</p>
+                isSold && !isOwner && <p className="t-section-label">Collected</p>
               )}
             </div>
           )}

@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ThreadPost } from "@/lib/projects";
 import { LinkifiedText } from "@/components/ui/LinkifiedText";
 import { LinkCard } from "@/components/ui/LinkCard";
@@ -9,6 +8,7 @@ import { EditUpdateModal } from "@/components/projects/EditUpdateModal";
 import { AppreciateButton } from "@/components/feed/AppreciateButton";
 import { SaveToBoard } from "@/components/boards/SaveToBoard";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
+import { ThreadImage } from "@/components/projects/ThreadImage";
 import type { CollaboratorProfile } from "@/types/database";
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz";
@@ -37,7 +37,7 @@ function dayParts(iso: string) {
  * Explore thread popup and a work's page, so a thread looks the same anywhere.
  * Lays out side by side when there's room (container query), stacked otherwise.
  */
-export function ThreadTimeline({ posts, viewer, isOwner, appreciatedIds, canEdit = false, threadSlug, linkImages = false }: {
+export function ThreadTimeline({ posts, viewer, isOwner, appreciatedIds, canEdit = false, threadSlug }: {
   posts: ThreadPost[];
   viewer: ThreadViewer;
   isOwner: boolean;
@@ -46,7 +46,7 @@ export function ThreadTimeline({ posts, viewer, isOwner, appreciatedIds, canEdit
   canEdit?: boolean;
   /** For share links to a single post; falls back to the project id. */
   threadSlug?: string;
-  /** The thread page links each picture to the post on its own. */
+  /** No longer used: pictures open full screen everywhere. Kept so callers compile. */
   linkImages?: boolean;
 }) {
   if (posts.length === 0) return <p className="text-sm text-[color:var(--ink3)]">No posts in this thread yet.</p>;
@@ -61,7 +61,6 @@ export function ThreadTimeline({ posts, viewer, isOwner, appreciatedIds, canEdit
           canAppreciate={!isOwner}
           appreciated={appreciatedIds.has(post.id)}
           canEdit={canEdit}
-          linkImages={linkImages}
           shareUrl={`${SITE_URL}/threads/${threadSlug ?? post.project_id}?scroll=${post.id}`}
         />
       ))}
@@ -69,14 +68,13 @@ export function ThreadTimeline({ posts, viewer, isOwner, appreciatedIds, canEdit
   );
 }
 
-function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdit, linkImages, shareUrl }: {
+function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdit, shareUrl }: {
   post: ThreadPost;
   last: boolean;
   viewer: ThreadViewer;
   canAppreciate: boolean;
   appreciated: boolean;
   canEdit: boolean;
-  linkImages: boolean;
   shareUrl: string;
 }) {
   const { day, mon, full } = dayParts(post.created_at);
@@ -104,13 +102,7 @@ function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdi
       <div className={hasMedia ? "grid gap-6 @3xl:grid-cols-[auto_minmax(320px,1fr)] @3xl:items-start @3xl:gap-12" : ""}>
         {hasMedia && (
           <div className="min-w-0">
-            {linkImages && post.image_url ? (
-              <Link href={`/projects/${post.id}?from=thread&t=${post.project_id}`} className="block">
-                <Media post={post} artistName={artistName} />
-              </Link>
-            ) : (
-              <Media post={post} artistName={artistName} />
-            )}
+            <Media post={post} artistName={artistName} />
             {post.content_type === "embed" && post.embed_url && post.embed_provider !== "Patronage" && (
               <a href={post.embed_url} target="_blank" rel="noopener noreferrer" className="mt-2 inline-block text-[13px] text-[color:var(--ink3)] hover:text-foreground">
                 {post.embed_provider ?? post.embed_url} ↗
@@ -220,11 +212,9 @@ function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdi
 function Media({ post, artistName }: { post: ThreadPost; artistName: string }) {
   if (post.image_url) {
     return (
-      // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <ThreadImage
         src={post.image_url}
         alt={post.caption ?? post.title ?? `Studio update by ${artistName}`}
-        loading="lazy"
         width={post.image_width ?? undefined}
         height={post.image_height ?? undefined}
         style={post.image_width && post.image_height ? { aspectRatio: `${post.image_width} / ${post.image_height}` } : undefined}
