@@ -35,8 +35,8 @@ export function MessageButton({ otherUserId, label = "Message", variant = "defau
       disabled={isPending}
       className={
         variant === "solid"
-          ? "inline-flex h-9 items-center bg-foreground text-background px-5 text-[13px] font-medium hover:opacity-85 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
-          : "inline-flex h-9 items-center bg-white text-gray-700 border border-gray-300 px-5 text-[13px] font-medium hover:border-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
+          ? "inline-flex h-9 items-center justify-center bg-foreground text-background px-5 text-[13px] font-medium hover:opacity-85 transition-opacity disabled:opacity-40 disabled:cursor-not-allowed"
+          : "inline-flex h-9 items-center justify-center bg-white text-gray-700 border border-gray-300 px-5 text-[13px] font-medium hover:border-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
       }
     >
       {isPending ? "…" : label}

@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { uploadImage } from "@/lib/upload-image";
-import { saveDraft, submit } from "./actions";
+import { saveChanges, saveDraft, submit } from "./actions";
 import type { DeliveryItem, DeliveryWork } from "@/lib/rabobank/delivery";
 import { ThanksEditor, thanksDraftProblem, toThanksEntries, type ThanksDraft } from "@/components/thanks/ThanksEditor";
 import type { ThanksKind } from "@/lib/thanks-kinds";
@@ -42,6 +43,8 @@ export function DeliveryEditor({
   initialThreadTitle,
   deliveryId,
   defaultThanks,
+  mode = "draft",
+  initialThanks,
 }: {
   profileId: string;
   ownerName: string;
@@ -50,7 +53,12 @@ export function DeliveryEditor({
   initialThreadTitle: string;
   deliveryId: string;
   defaultThanks: { profile_id: string; name: string; username: string; kind: ThanksKind | null }[];
+  /** "edit": reopened after submit. Changes go onto the live work and thread when saved. */
+  mode?: "draft" | "edit";
+  /** In edit mode, the thanks already on the thread. */
+  initialThanks?: ThanksDraft[];
 }) {
+  const editing = mode === "edit";
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [work, setWork] = useState<DeliveryWork>(initialWork);
@@ -59,15 +67,17 @@ export function DeliveryEditor({
   // Thanks on the process thread. Kept on this device until submit (the draft
   // table has no place for them); starts with whoever the page suggests.
   const thanksKey = `rabobank-delivery-thanks:${deliveryId}`;
-  const [thanks, setThanks] = useState<ThanksDraft[]>(() => defaultThanks.map((t) => ({ ...t, key: t.profile_id, email: null, message: null })));
+  const [thanks, setThanks] = useState<ThanksDraft[]>(() => initialThanks ?? defaultThanks.map((t) => ({ ...t, key: t.profile_id, email: null, message: null })));
   useEffect(() => {
+    if (editing) return;
     try {
       const saved = localStorage.getItem(thanksKey);
       if (saved) setThanks(JSON.parse(saved) as ThanksDraft[]);
     } catch {}
-  }, [thanksKey]);
+  }, [thanksKey, editing]);
   const setAndKeepThanks = (next: ThanksDraft[]) => {
     setThanks(next);
+    if (editing) return;
     try { localStorage.setItem(thanksKey, JSON.stringify(next)); } catch {}
   };
   const [pending, setPending] = useState<Pending[]>([]);
@@ -82,6 +92,7 @@ export function DeliveryEditor({
 
   // Autosave, a moment after the last change.
   useEffect(() => {
+    if (editing) return;
     if (first.current) { first.current = false; return; }
     setSaveState("saving");
     const t = setTimeout(async () => {
@@ -90,7 +101,7 @@ export function DeliveryEditor({
       if (res.error) setError(res.error);
     }, 1200);
     return () => clearTimeout(t);
-  }, [work, items, threadTitle]);
+  }, [work, items, threadTitle, editing]);
 
   // Oldest first; undated at the end, in the order they were added.
   const sorted = useMemo(
@@ -189,6 +200,21 @@ export function DeliveryEditor({
   ].filter(Boolean) as string[];
   const busy = pending.some((p) => !p.error) || workUploading;
 
+  async function onSaveChanges() {
+    if (missing.length || busy) return;
+    setSubmitting(true);
+    setError(null);
+    const res = await saveChanges(work, items, threadTitle, toThanksEntries(thanks));
+    if (res.error) {
+      setError(res.error);
+      setSubmitting(false);
+      return;
+    }
+    if (res.thanksError) window.alert(`Saved. The thanks didn\u2019t save (${res.thanksError}); change them with Edit on the thread.`);
+    router.push("/rabobank-delivery");
+    router.refresh();
+  }
+
   async function onSubmit() {
     if (missing.length || busy) return;
     if (!window.confirm(`Submit "${work.title}"? It goes on your page with the process thread, and into ${ownerName}'s collection.`)) return;
@@ -202,6 +228,13 @@ export function DeliveryEditor({
     }
     if (res.thanksError) window.alert(`Delivered. The thanks didn\u2019t save (${res.thanksError}); add them with Edit on the thread.`);
     try { localStorage.removeItem(thanksKey); } catch {}
+    // The QR for the back of the work goes straight to their downloads.
+    const a = document.createElement("a");
+    a.href = "/rabobank-delivery/qr";
+    a.download = "";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
     router.refresh();
   }
 
@@ -209,13 +242,17 @@ export function DeliveryEditor({
     <div className="pb-28">
       <div className={`${WRAP} pt-16`}>
         <p className="t-section-label mb-4">Commission for {ownerName}</p>
-        <h1 className="t-display max-w-[760px] text-[40px] sm:text-[52px]">Deliver the work.</h1>
-        <p className="t-body mt-4 max-w-[620px] text-[color:var(--fg-muted)]">
-          Add the process, then the finished work. When you submit, the work goes on your page with its process thread, moves into {ownerName}&rsquo;s collection, and you get the QR code for the back.
-        </p>
-        <p className="mt-3 text-[13px] text-[color:var(--fg-subtle)]" aria-live="polite">
-          {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Not saved" : "Saves as you go"}
-        </p>
+        <h1 className="t-display max-w-[760px] text-[40px] sm:text-[52px]">{editing ? "Edit the delivery." : "Deliver the work."}</h1>
+        {!editing && (
+          <>
+            <p className="t-body mt-4 max-w-[620px] text-[color:var(--fg-muted)]">
+              Add the process, then the finished work. When you submit, the work goes on your page with its process thread, moves into {ownerName}&rsquo;s collection, and you get the QR code for the back.
+            </p>
+            <p className="mt-3 text-[13px] text-[color:var(--fg-subtle)]" aria-live="polite">
+              {saveState === "saving" ? "Saving…" : saveState === "saved" ? "Saved" : saveState === "error" ? "Not saved" : "Saves as you go"}
+            </p>
+          </>
+        )}
       </div>
 
       {/* ── 01 Process ── */}
@@ -397,20 +434,23 @@ export function DeliveryEditor({
       <section className={`${WRAP} mt-20`}>
         <div className="border-t border-border pt-8">
           <p className="t-section-label mb-2">03</p>
-          <h2 className="t-heading text-[26px]">Submit</h2>
-          <p className="t-body-sm mt-2 max-w-[620px] text-[color:var(--fg-muted)]">
+          <h2 className="t-heading text-[26px]">{editing ? "Save" : "Submit"}</h2>
+          <p className={`t-body-sm mt-2 max-w-[620px] text-[color:var(--fg-muted)] ${editing ? "hidden" : ""}`}>
             The work goes on your page, the {items.length} process {items.length === 1 ? "item becomes" : "items become"} its thread, and it moves into {ownerName}&rsquo;s collection with its provenance record. You&rsquo;ll get the QR code for the back straight away.
           </p>
           {missing.length > 0 && <p className="mt-4 text-[14px]">Still needed: {missing.join(", ")}.</p>}
           {error && <p className="mt-4 text-[14px] text-[color:var(--red)]">{error}</p>}
           <button
             type="button"
-            onClick={onSubmit}
+            onClick={editing ? onSaveChanges : onSubmit}
             disabled={missing.length > 0 || busy || submitting}
             className="btn btn-primary mt-6 disabled:cursor-not-allowed disabled:opacity-40"
           >
-            {submitting ? "Submitting…" : "Submit and get the QR code"}
+            {editing ? (submitting ? "Saving…" : "Save changes") : submitting ? "Submitting…" : "Submit and get the QR code"}
           </button>
+          {editing && (
+            <Link href="/rabobank-delivery" className="btn btn-outline ml-3 mt-6 inline-flex">Cancel</Link>
+          )}
         </div>
       </section>
     </div>

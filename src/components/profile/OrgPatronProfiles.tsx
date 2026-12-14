@@ -140,6 +140,20 @@ interface PartnerProps {
   savedIds?: string[];
 }
 
+/** The cover strip across the top, as on an artist's page: their banner, else their gradient. */
+function ProfileCover({ src, focusY, username, alt }: { src: string | null; focusY: number | null; username: string; alt: string }) {
+  return (
+    <div className="relative h-[200px] w-full overflow-hidden sm:h-[300px]">
+      {src ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={alt} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `center ${focusY ?? 50}%` }} />
+      ) : (
+        <div className="absolute inset-0" style={{ background: getBannerGradient(username) }} />
+      )}
+    </div>
+  );
+}
+
 export function PartnerProfileView({
   profile, displayName, isOwner, canMessage, messageHint, verified, unclaimed = false,
   isAuthenticated = false, activeOpps, pastOpps, commissionedArtists, listedCount, selectedTotal, roster,
@@ -189,13 +203,11 @@ export function PartnerProfileView({
 
   const body = (
     <div className="mx-auto max-w-[1600px]">
-      <nav aria-label="Breadcrumb" className="px-6 py-[18px] text-[13px] text-[color:var(--ink3)] sm:px-12">
-        <Link href="/partners" className="hover:text-foreground">Organisations</Link> / <span>{orgType}</span> / <span className="text-foreground">{displayName}</span>
-      </nav>
+      <ProfileCover src={cover} focusY={profile.banner_focus_y ?? null} username={profile.username} alt={`${displayName} cover`} />
 
-      <section className="grid grid-cols-1 items-start gap-10 px-6 pb-12 sm:px-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+      <section className="px-6 pb-12 sm:px-12">
         <div>
-          <div className="flex h-[120px] w-[200px] items-center justify-center border border-border bg-white p-4">
+          <div className="relative -mt-12 flex h-[96px] w-[160px] items-center justify-center border-4 border-background bg-white p-3 sm:-mt-14 sm:h-[120px] sm:w-[200px] sm:p-4">
             {profile.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.avatar_url} alt={`${displayName} logo`} className="max-h-full max-w-full object-contain" />
@@ -203,7 +215,8 @@ export function PartnerProfileView({
               <span className="text-[28px] font-medium">{initials(displayName)}</span>
             )}
           </div>
-          <p className="mt-[22px] text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city].filter(Boolean).join(" · ")}</p>
+          <Link href="/partners" className="t-section-label mt-5 inline-block hover:text-foreground">← Organisations</Link>
+          <p className="mt-1.5 text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-1 text-[40px] font-normal leading-[44px] tracking-[-0.02em] sm:text-[56px] sm:leading-[60px]">{displayName}</h1>
           {profile.bio && <p className="mt-4 max-w-[600px] whitespace-pre-wrap text-[17px] leading-[26px] text-[#44403C]">{profile.bio}</p>}
 
@@ -212,7 +225,7 @@ export function PartnerProfileView({
               <PartnerClaimPrompt profileId={profile.id} username={profile.username} displayName={displayName} />
             </div>
           )}
-          {!unclaimed && since && <p className="mt-3.5 text-[13px] text-[color:var(--ink3)]">Run by {displayName} · on Patronage since {since}</p>}
+          {!unclaimed && since && <p className="mt-3.5 text-[13px] text-[color:var(--ink3)]">Run by {displayName} · Since {since}</p>}
 
           <div className="mt-6 flex flex-wrap items-center gap-2">
             {!isOwner && (
@@ -256,14 +269,6 @@ export function PartnerProfileView({
           </div>
           {!unclaimed && !canMessage && isAuthenticated && messageHint && !regionLink && !isOwner && (
             <p className="mt-2.5 max-w-[600px] text-[13px] text-[color:var(--ink3)]">{messageHint}</p>
-          )}
-        </div>
-        <div className="h-[260px] overflow-hidden bg-[#EDEBE8] sm:h-[440px]">
-          {cover ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={cover} alt="" fetchPriority="high" decoding="async" className="h-full w-full object-cover" style={{ objectPosition: `center ${profile.banner_focus_y ?? 50}%` }} />
-          ) : (
-            <div className="h-full w-full" style={{ background: getBannerGradient(profile.username) }} />
           )}
         </div>
       </section>
@@ -516,16 +521,20 @@ export function PatronProfileView({
   const since = profile.created_at
     ? new Date(profile.created_at).toLocaleDateString("en-NZ", { month: "long", year: "numeric" })
     : null;
-  const meta = [loc, "Patron", since && `on Patronage since ${since}`].filter(Boolean).join(" · ");
+  const meta = [loc, "Patron", since && `Since ${since}`].filter(Boolean).join(" · ");
   const portrait = !privateSupporter ? profile.avatar_url : null;
+  // The banner, when they've added one; hidden with everything else for a private supporter.
+  const banner = !privateSupporter ? profile.featured_image_url ?? null : null;
   const works = !privateSupporter && showCollection ? collectedWorks : [];
 
   return (
     <div>
+      <ProfileCover src={banner} focusY={profile.banner_focus_y ?? null} username={privateSupporter ? "private" : profile.username} alt={`${name} cover`} />
+
       {/* ── Identity ── */}
       <section className="border-b border-border">
-        <div className={`${INNER} grid grid-cols-1 items-start gap-8 pb-11 pt-12 md:grid-cols-[160px_minmax(0,1fr)] lg:grid-cols-[200px_minmax(0,1fr)_300px] lg:gap-10`}>
-          <div className="flex h-[120px] w-[120px] items-center justify-center overflow-hidden bg-[#E4E9E8] text-[40px] text-[color:var(--fg-muted)] md:h-[160px] md:w-[160px] lg:h-[200px] lg:w-[200px] lg:text-[56px]">
+        <div className={`${INNER} grid grid-cols-1 items-start gap-6 pb-11 md:grid-cols-[120px_minmax(0,1fr)] lg:grid-cols-[120px_minmax(0,1fr)_300px] lg:gap-8`}>
+          <div className="relative -mt-12 flex h-24 w-24 items-center justify-center overflow-hidden border-4 border-background bg-[#E4E9E8] text-[32px] text-[color:var(--fg-muted)] sm:-mt-14 sm:h-[120px] sm:w-[120px] sm:text-[40px]">
             {portrait ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={portrait} alt="" className="h-full w-full object-cover" />
@@ -534,7 +543,7 @@ export function PatronProfileView({
             )}
           </div>
 
-          <div className="min-w-0">
+          <div className="min-w-0 md:pt-6">
             <p className={`${PATRON_LABEL} mb-1.5`}>Patron</p>
             <h1 className="text-[40px] font-normal leading-[44px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">{name}</h1>
             <p className="mt-1.5 text-[14px] text-[color:var(--fg-muted)]">{meta}</p>
@@ -552,7 +561,7 @@ export function PatronProfileView({
             )}
           </div>
 
-          <div className="flex flex-col gap-2 md:col-span-2 lg:col-span-1">
+          <div className="flex flex-col gap-2 md:col-span-2 lg:col-span-1 lg:pt-6">
             {isOwner ? (
               <Link href="/profile/edit" className="btn btn-outline w-full">Edit profile</Link>
             ) : (

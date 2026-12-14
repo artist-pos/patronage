@@ -8,6 +8,7 @@ import {
   cleanWork,
   getDeliveryForArtist,
   submitDelivery,
+  updateSubmittedDelivery,
   type DeliveryItem,
   type DeliveryWork,
 } from "@/lib/rabobank/delivery";
@@ -77,4 +78,23 @@ export async function submit(
   revalidatePath("/admin/rabobank/delivery");
   revalidatePath("/feed");
   return { ledgerId: res.ledgerId, thanksError };
+}
+
+/** After submit: the artist's changes go onto the live work and thread. */
+export async function saveChanges(
+  work: Partial<DeliveryWork>,
+  items: DeliveryItem[],
+  threadTitle: string,
+  thanks: ThanksEntry[],
+): Promise<{ error?: string; thanksError?: string }> {
+  const r = await mine();
+  if ("error" in r) return { error: r.error };
+  if (r.d.status !== "submitted" || !r.d.project_id) return { error: "This hasn't been submitted yet." };
+  const title = typeof threadTitle === "string" ? threadTitle.trim().slice(0, 120) : "";
+  const res = await updateSubmittedDelivery(r.d, cleanWork(work), cleanItems(items), title);
+  if (res.error) return { error: res.error };
+  const t = await saveThanks({ projectId: r.d.project_id }, thanks);
+  // The work, thread and feed all show what changed.
+  revalidatePath("/", "layout");
+  return { thanksError: t.error };
 }

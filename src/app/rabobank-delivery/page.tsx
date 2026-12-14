@@ -6,13 +6,15 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getDeliveryForArtist, workQrUrl } from "@/lib/rabobank/delivery";
 import { DeliveryEditor } from "./DeliveryEditor";
 import type { ThanksKind } from "@/lib/thanks-kinds";
+import { getOwnThanks } from "@/lib/thanks";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Deliver the work", robots: { index: false, follow: false } };
 
 const WRAP = "mx-auto max-w-[1600px] px-6 sm:px-12";
 
-export default async function RabobankDeliveryPage() {
+export default async function RabobankDeliveryPage({ searchParams }: { searchParams: Promise<{ edit?: string }> }) {
+  const { edit } = await searchParams;
   const { user } = await getServerUser();
   if (!user) redirect("/auth/login?next=/rabobank-delivery");
 
@@ -43,6 +45,32 @@ export default async function RabobankDeliveryPage() {
     ? [{ profile_id: pat.id as string, name: (pat.full_name ?? pat.username) as string, username: pat.username as string, kind: kindOf(pat.role as string | null) }]
     : [];
 
+  if (d.status === "submitted" && d.ledger_id && d.project_id && edit === "1") {
+    const own = await getOwnThanks({ projectId: d.project_id });
+    return (
+      <DeliveryEditor
+        mode="edit"
+        profileId={user.id}
+        ownerName={ownerName}
+        initialWork={d.work}
+        initialItems={d.items}
+        initialThreadTitle={d.thread_title}
+        deliveryId={d.id}
+        defaultThanks={[]}
+        initialThanks={own.map((t) => ({
+          key: t.id,
+          id: t.id,
+          profile_id: t.recipient_profile_id,
+          name: t.recipient_name,
+          email: null,
+          message: t.message,
+          kind: t.kind,
+          username: t.username,
+        }))}
+      />
+    );
+  }
+
   if (d.status === "submitted" && d.ledger_id) {
     const [{ data: art }, { data: proj }] = await Promise.all([
       d.artwork_id ? admin.from("artworks").select("slug").eq("id", d.artwork_id).maybeSingle() : Promise.resolve({ data: null }),
@@ -62,11 +90,12 @@ export default async function RabobankDeliveryPage() {
               <li><Link href={`/provenance/${d.ledger_id}`} className={link}>The provenance record</Link></li>
               {owner?.username && <li><Link href={`/${owner.username}`} className={link}>{ownerName}&rsquo;s collection</Link></li>}
             </ul>
+            <Link href="/rabobank-delivery?edit=1" className="btn btn-outline mt-4 inline-flex">Edit</Link>
           </div>
           <div className="border border-border bg-white p-6">
             <p className="t-section-label mb-3">For the back of the work</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/rabobank-delivery/qr" alt="QR code linking to the work's provenance record" width={240} height={240} className="h-60 w-60" />
+            <img src="/rabobank-delivery/qr" alt="QR code linking to the work's page" width={240} height={240} className="h-60 w-60" />
             <p className="mt-3 break-all text-[12px] text-[color:var(--fg-muted)]">{workQrUrl(d.ledger_id)}</p>
             <a href="/rabobank-delivery/qr" download className="btn btn-primary mt-5 inline-flex">Download QR code</a>
           </div>

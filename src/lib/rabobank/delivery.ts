@@ -330,6 +330,138 @@ export async function submitDelivery(d: Delivery): Promise<{ error?: string; led
   return { ledgerId };
 }
 
+// ── Changes after submit ──────────────────────────────────────────────────────
+
+/**
+ * The artist reopens the form after submitting. Applies their changes to what
+ * submit made: the work's details and photo, the thread title, and the process
+ * posts (matched to the form's items by their file, so posts the artist added
+ * on the thread themselves are never touched). The transfer and the provenance
+ * record stay as they are.
+ */
+export async function updateSubmittedDelivery(
+  d: Delivery,
+  work: DeliveryWork,
+  nextItems: DeliveryItem[],
+  threadTitle: string,
+): Promise<{ error?: string }> {
+  if (d.status !== "submitted" || !d.artwork_id || !d.project_id) return { error: "This hasn't been submitted yet." };
+  const missing = missingForSubmit(work, nextItems, threadTitle);
+  if (missing.length) return { error: `Still needed: ${missing.join(", ").toLowerCase()}.` };
+
+  const admin = createAdminClient();
+  const w = work;
+  const items = [...nextItems].sort((a, b) => a.date.localeCompare(b.date));
+  const year = /^\d{4}$/.test(w.year) ? Number(w.year) : Number(w.completed_on.slice(0, 4));
+
+  const { error: artErr } = await admin
+    .from("artworks")
+    .update({
+      url: w.image_url,
+      thumb_url: w.thumb_url,
+      title: w.title,
+      year,
+      medium: w.medium,
+      dimensions: w.dimensions,
+      description: w.description.trim() || null,
+      natural_width: w.width,
+      natural_height: w.height,
+      orientation: w.width && w.height ? detectOrientation(w.width, w.height) : null,
+      created_at: middayNz(w.completed_on),
+    })
+    .eq("id", d.artwork_id);
+  if (artErr) return { error: `The work didn't update: ${artErr.message}` };
+
+  const { error: projErr } = await admin
+    .from("projects")
+    .update({ title: threadTitle, created_at: middayNz(items[0].date) })
+    .eq("id", d.project_id);
+  if (projErr) return { error: `The thread didn't update: ${projErr.message}` };
+
+  const { data: posts, error: postsErr } = await admin
+    .from("project_updates")
+    .select("id, image_url, video_url, update_tag")
+    .eq("project_id", d.project_id);
+  if (postsErr) return { error: postsErr.message };
+  const byUrl = new Map<string, string>();
+  for (const p of posts ?? []) {
+    const u = (p.image_url ?? p.video_url) as string | null;
+    if (u && p.update_tag !== "complete") byUrl.set(u, p.id as string);
+  }
+
+  // Process posts: update the ones still there, add the new ones.
+  for (const [n, i] of items.entries()) {
+    const fields = {
+      caption: i.caption.trim() || null,
+      update_tag: n === 0 ? "concept" : "update",
+      created_at: middayNz(i.date, n),
+    };
+    const existing = byUrl.get(i.url);
+    const { error } = existing
+      ? await admin.from("project_updates").update(fields).eq("id", existing)
+      : await admin.from("project_updates").insert({
+          ...fields,
+          artist_id: d.artist_profile_id,
+          project_id: d.project_id,
+          content_type: i.kind,
+          image_url: i.kind === "image" ? i.url : null,
+          thumb_url: i.kind === "image" ? i.thumb_url : null,
+          video_url: i.kind === "video" ? i.url : null,
+          image_width: i.width,
+          image_height: i.height,
+          orientation: i.width && i.height ? detectOrientation(i.width, i.height) : null,
+        });
+    if (error) return { error: `A process post didn't save: ${error.message}` };
+  }
+
+  // Ones taken out of the form come off the thread. Only posts this form made.
+  const kept = new Set(items.map((i) => i.url));
+  const removed = d.items.filter((i) => !kept.has(i.url)).map((i) => byUrl.get(i.url)).filter((id): id is string => !!id);
+  if (removed.length) {
+    const { error } = await admin.from("project_updates").delete().in("id", removed);
+    if (error) return { error: `A removed post is still on the thread: ${error.message}` };
+  }
+
+  // The finished-work post that closes the thread.
+  const done = (posts ?? []).find((p) => p.update_tag === "complete" && p.image_url === d.work.image_url)
+    ?? (posts ?? []).find((p) => p.update_tag === "complete");
+  if (done) {
+    const last = items[items.length - 1].date;
+    await admin
+      .from("project_updates")
+      .update({
+        image_url: w.image_url,
+        thumb_url: w.thumb_url,
+        image_width: w.width,
+        image_height: w.height,
+        orientation: w.width && w.height ? detectOrientation(w.width, w.height) : null,
+        caption: [w.title, [w.medium, w.dimensions, w.year].filter(Boolean).join(", "), w.description.trim()].filter(Boolean).join("\n\n"),
+        created_at: w.completed_on >= last ? middayNz(w.completed_on, items.length) : middayNz(last, items.length),
+      })
+      .eq("id", done.id);
+  }
+
+  const { error: rowErr } = await admin
+    .from("rabobank_delivery")
+    .update({
+      thread_title: threadTitle,
+      work_title: w.title || null,
+      work_year: w.year || null,
+      work_medium: w.medium || null,
+      work_dimensions: w.dimensions || null,
+      work_description: w.description || null,
+      work_completed_on: w.completed_on || null,
+      work_image_url: w.image_url || null,
+      work_thumb_url: w.thumb_url,
+      work_width: w.width,
+      work_height: w.height,
+      items,
+      updated_at: new Date().toISOString(),
+    })
+    .eq("id", d.id);
+  return rowErr ? { error: rowErr.message } : {};
+}
+
 // ── Admin setup ───────────────────────────────────────────────────────────────
 
 /**
