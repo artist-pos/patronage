@@ -1,38 +1,23 @@
 import { notFound, redirect } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { getThread, type ThreadPost } from "@/lib/projects";
-import { LinkifiedText } from "@/components/ui/LinkifiedText";
-import { LinkCard } from "@/components/ui/LinkCard";
-import { ShareTrigger } from "@/components/share/ShareTrigger";
-import { AppreciateButton } from "@/components/feed/AppreciateButton";
-import { SaveToBoard } from "@/components/boards/SaveToBoard";
-import { EditUpdateModal } from "@/components/projects/EditUpdateModal";
-import { EditProjectHeader } from "@/components/projects/EditProjectHeader";
+import { getThread, getArtistProjects } from "@/lib/projects";
+import { getProfileById } from "@/lib/profiles";
+import { ThreadScrollTo } from "@/components/projects/ThreadScrollTo";
+import { ThreadHeader, threadSpan } from "@/components/projects/ThreadHeader";
+import { ThreadTimeline } from "@/components/projects/ThreadTimeline";
 import { CreateUpdateModal } from "@/components/feed/CreateUpdateModal";
+import { ThanksLanding } from "@/components/thanks/ThanksLanding";
+import { getThanksByToken } from "@/lib/thanks";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-import { getProfileById } from "@/lib/profiles";
-import { NotesSection } from "@/components/projects/NotesSection";
-import { PatronageArticleCard } from "@/components/projects/PatronageArticleCard";
-import { ThreadScrollTo } from "@/components/projects/ThreadScrollTo";
 
 export const dynamic = "force-dynamic";
 
 interface Props {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ scroll?: string }>;
-}
-
-function formatTimestamp(iso: string): string {
-  const d = new Date(iso);
-  const hh = d.getHours().toString().padStart(2, "0");
-  const mm = d.getMinutes().toString().padStart(2, "0");
-  const dd = d.getDate().toString().padStart(2, "0");
-  const mon = d.toLocaleString("en-NZ", { month: "short" });
-  return `${hh}:${mm}, ${dd} ${mon}`;
+  searchParams: Promise<{ scroll?: string; thanks?: string }>;
 }
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -52,363 +37,130 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function ThreadPage({ params, searchParams }: Props) {
   const { id } = await params;
-  const { scroll } = await searchParams;
+  const { scroll, thanks } = await searchParams;
+  const thanksToken = thanks && /^[0-9a-f]{20,64}$/i.test(thanks) ? thanks : null;
   const thread = await getThread(id);
   if (!thread) notFound();
 
   // Redirect UUID access to slug URL, preserving ?scroll= so the target post stays visible
   if (UUID_RE.test(id) && thread.project.slug) {
-    const destination = `/threads/${thread.project.slug}${scroll ? `?scroll=${scroll}` : ""}`;
-    redirect(destination);
+    redirect(`/threads/${thread.project.slug}${scroll ? `?scroll=${scroll}` : thanksToken ? `?thanks=${thanksToken}` : ""}`);
   }
 
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
-
-  const currentUserProfile = user ? await getProfileById(user.id) : null;
-  const currentUserName = currentUserProfile?.full_name ?? currentUserProfile?.username;
-  const currentUserUsername = currentUserProfile?.username;
-  const currentUserAvatarUrl = currentUserProfile?.avatar_url ?? null;
-  const isAdmin = currentUserProfile?.role === "admin" || currentUserProfile?.role === "owner";
-  const canNote = !!user;
-
   const { project, posts } = thread;
+
+  const [currentUserProfile, others] = await Promise.all([
+    user ? getProfileById(user.id) : Promise.resolve(null),
+    getArtistProjects(project.artist_id),
+  ]);
+  const isAdmin = currentUserProfile?.role === "admin" || currentUserProfile?.role === "owner";
   const isOwner = currentUserProfile?.id === project.artist_id;
   const artistName = project.artist_full_name ?? project.artist_username;
+  const thanksInfo = thanksToken && !isOwner ? await getThanksByToken(thanksToken) : null;
+  const thanksFits = thanksInfo && thanksInfo.project_id === project.id && (thanksInfo.is_open || thanksInfo.is_mine) ? thanksInfo : null;
+  const firstName = artistName.split(" ")[0];
 
-  // The viewer's own appreciations on this thread's posts (225).
-  const { data: myAppreciations } = user && !isOwner && posts.length > 0
-    ? await supabase
-        .from("update_appreciations")
-        .select("update_id")
-        .eq("user_id", user.id)
-        .in("update_id", posts.map((p) => p.id))
-    : { data: [] };
+  const otherIds = others.filter((p) => p.id !== project.id).map((p) => p.id);
+  const [{ data: myAppreciations }, { data: follow }, { data: otherPosts }] = await Promise.all([
+    // The viewer's own appreciations on this thread's posts (225).
+    user && !isOwner && posts.length > 0
+      ? supabase.from("update_appreciations").select("update_id").eq("user_id", user.id).in("update_id", posts.map((p) => p.id))
+      : Promise.resolve({ data: [] as { update_id: string }[] }),
+    user && !isOwner
+      ? supabase.from("follows").select("following_id").eq("follower_id", user.id).eq("following_id", project.artist_id).maybeSingle()
+      : Promise.resolve({ data: null }),
+    otherIds.length
+      ? supabase.from("project_updates").select("project_id, image_url, thumb_url, content_type, created_at").in("project_id", otherIds).order("created_at", { ascending: true })
+      : Promise.resolve({ data: [] as { project_id: string; image_url: string | null; thumb_url: string | null; content_type: string; created_at: string }[] }),
+  ]);
   const appreciatedIds = new Set((myAppreciations ?? []).map((r) => r.update_id));
 
+  // "More threads from …": each other thread with its pictures in order.
+  const more = others
+    .filter((p) => p.id !== project.id)
+    .map((p) => {
+      const ps = (otherPosts ?? []).filter((u) => u.project_id === p.id);
+      return {
+        id: p.id,
+        title: p.title,
+        count: ps.length,
+        span: threadSpan(ps.map((u) => u.created_at)),
+        thumbs: ps.filter((u) => u.image_url || u.content_type === "video").slice(0, 6).map((u) => u.thumb_url ?? u.image_url),
+      };
+    })
+    .filter((t) => t.count > 0)
+    .slice(0, 3);
+
   return (
-    <div className="max-w-2xl mx-auto px-4 sm:px-6 py-12 space-y-10">
-
-      {/* Back */}
-      <Link
-        href={`/${project.artist_username}`}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-      >
-        ← Back to {artistName}
-      </Link>
-
-      {/* Project header */}
-      <div className="space-y-4 border-b border-border pb-10">
-        {isOwner ? (
-          <EditProjectHeader
-            projectId={project.id}
-            initialTitle={project.title}
-            initialDescription={project.description ?? null}
-          />
-        ) : (
-          <>
-            <h1 className="text-3xl font-bold tracking-tight">{project.title}</h1>
-            {project.description && (
-              <p className="text-base leading-relaxed text-muted-foreground">
-                {project.description}
-              </p>
-            )}
-          </>
-        )}
-
-        {/* Artist identity */}
-        <div className="flex items-center gap-3 pt-2">
-          {project.artist_avatar_url && (
-            <div className="relative w-8 h-8 shrink-0 border border-black overflow-hidden">
-              <Image
-                src={project.artist_avatar_url}
-                alt={artistName}
-                fill
-                className="object-cover"
-                sizes="32px"
-              />
-            </div>
-          )}
-          <div>
-            <Link
-              href={`/${project.artist_username}`}
-              className="text-sm font-semibold hover:underline underline-offset-2"
-            >
-              {artistName}
-            </Link>
-            <p className="text-xs text-muted-foreground">
-              {posts.length} {posts.length === 1 ? "post" : "posts"}
-            </p>
-          </div>
-        </div>
-      </div>
+    <div className="mx-auto max-w-[1600px] px-6 pb-16 pt-[22px] sm:px-12">
+      {thanksFits && thanksToken && (
+        <ThanksLanding
+          token={thanksToken}
+          artistName={artistName}
+          workTitle={project.title}
+          message={thanksFits.message}
+          recipientName={thanksFits.recipient_name}
+          anonymous={thanksFits.is_anonymous}
+          kind={thanksFits.kind}
+          signedIn={!!user}
+          isMine={thanksFits.is_mine}
+          returnPath={`/threads/${project.slug ?? project.id}?thanks=${thanksToken}`}
+        />
+      )}
+      <ThreadHeader thread={thread} isOwner={isOwner} signedIn={!!user} isFollowing={!!follow} thanksHighlightId={thanksFits?.id ?? null} />
 
       {scroll && <ThreadScrollTo postId={scroll} />}
 
-      {/* Compose entry — post a follow-up without leaving the thread */}
-      {isOwner && (
-        <CreateUpdateModal
-          profileId={project.artist_id}
-          label="+ Post an update to this thread"
-          className="w-full text-left border border-border px-4 py-3 text-sm text-muted-foreground hover:border-foreground hover:text-foreground transition-colors"
-          defaultProjectId={project.id}
-          defaultProjectTitle={project.title}
+      <section className="mb-[72px] mt-11">
+        <ThreadTimeline
+          posts={posts}
+          viewer={{ id: user?.id, name: currentUserProfile?.full_name ?? currentUserProfile?.username, username: currentUserProfile?.username, avatarUrl: currentUserProfile?.avatar_url ?? null }}
+          isOwner={isOwner}
+          appreciatedIds={appreciatedIds}
+          canEdit={isOwner || isAdmin}
+          threadSlug={project.slug ?? project.id}
+          linkImages
         />
-      )}
-
-      {/* Timeline */}
-      {posts.length === 0 ? (
-        <p className="text-sm text-muted-foreground">No posts in this thread yet.</p>
-      ) : (
-        <div className="relative space-y-0">
-          {/* Vertical timeline line */}
-          <div className="absolute left-3.5 top-0 bottom-0 w-px bg-border" aria-hidden />
-
-          {posts.map((post, i) => (
-            <ThreadPostItem
-              key={post.id}
-              post={post}
-              isFirst={i === 0}
-              projectSlug={thread.project.slug ?? thread.project.id}
-              artistName={artistName}
-              canEdit={isOwner || isAdmin}
-              canNote={canNote}
-              canAppreciate={!isOwner}
-              appreciated={appreciatedIds.has(post.id)}
-              currentUserId={user?.id}
-              currentUserName={currentUserName}
-              currentUserUsername={currentUserUsername}
-              currentUserAvatarUrl={currentUserAvatarUrl}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz";
-
-function ThreadPostItem({
-  post,
-  isFirst,
-  projectSlug,
-  artistName,
-  canEdit,
-  canNote,
-  canAppreciate,
-  appreciated,
-  currentUserId,
-  currentUserName,
-  currentUserUsername,
-  currentUserAvatarUrl,
-}: {
-  post: ThreadPost;
-  isFirst: boolean;
-  projectSlug: string;
-  artistName: string;
-  canEdit: boolean;
-  canNote: boolean;
-  canAppreciate: boolean;
-  appreciated: boolean;
-  currentUserId?: string;
-  currentUserName?: string;
-  currentUserUsername?: string;
-  currentUserAvatarUrl?: string | null;
-}) {
-  return (
-    <div id={`post-${post.id}`} className="relative pl-10 pb-12 scroll-mt-20">
-      {/* Timeline dot */}
-      <div
-        className={`absolute left-0 top-1 w-7 h-7 border border-black flex items-center justify-center bg-background z-10 ${isFirst ? "bg-foreground" : ""}`}
-        aria-hidden
-      >
-        {post.artist_avatar_url ? (
-          <Image
-            src={post.artist_avatar_url}
-            alt=""
-            width={28}
-            height={28}
-            className="object-cover w-full h-full"
-          />
-        ) : null}
-      </div>
-
-      {/* Post content */}
-      <div className="space-y-4">
-        {/* Timestamp + admin edit + share */}
-        <div className="flex items-center justify-between gap-2 pt-1">
-          <p className="text-xs text-muted-foreground">
-            {formatTimestamp(post.created_at)}
-          </p>
-          <div className="flex items-center gap-1.5 shrink-0">
-            {canEdit && (
-              <EditUpdateModal
-                updateId={post.id}
-                contentType={post.content_type}
-                initialTitle={post.title}
-                initialTldr={post.tldr ?? null}
-                initialCaption={post.caption ?? null}
-                initialTextContent={post.text_content ?? null}
-              />
-            )}
-            {canAppreciate && (
-              <AppreciateButton
-                updateId={post.id}
-                appreciated={appreciated}
-                isAuthenticated={!!currentUserId}
-              />
-            )}
-            {canAppreciate && (
-              <SaveToBoard itemType="update" itemId={post.id} isAuthenticated={!!currentUserId} />
-            )}
-            <ShareTrigger
-              variant="icon"
-              className="w-6 h-6 flex items-center justify-center hover:bg-muted rounded transition-colors text-muted-foreground shrink-0"
-              payload={{
-                type: "update",
-                title: post.title ?? post.caption?.slice(0, 60) ?? "Studio Update",
-                sub: post.tldr ?? `${artistName} · ${formatTimestamp(post.created_at)}`,
-                price: null,
-                tag: "STUDIO UPDATE",
-                handle: `@${post.artist_username}`,
-                imageUrl: post.image_url ?? null,
-                shareUrl: `${SITE_URL}/threads/${projectSlug}?scroll=${post.id}`,
-                artistName: artistName,
-              }}
+        {isOwner && (
+          <div className="pl-[72px] sm:pl-[104px]">
+            <CreateUpdateModal
+              profileId={project.artist_id}
+              label="+ Post an update"
+              className="inline-flex h-[52px] items-center border border-dashed border-[#A8A29E] px-[18px] text-[14px] text-[#44403C] transition-colors hover:border-[color:var(--brand)] hover:bg-[color:var(--brand-sub)] hover:text-[color:var(--brand)]"
+              defaultProjectId={project.id}
+              defaultProjectTitle={project.title}
             />
           </div>
-        </div>
+        )}
+      </section>
 
-        {/* Title */}
-        {post.title && (
-          <h3 className="text-base font-semibold leading-snug">{post.title}</h3>
-        )}
-
-        {/* Media */}
-        {post.image_url && (
-          <div className="border border-black overflow-hidden bg-muted">
-            <Link href={`/projects/${post.id}?from=thread&t=${post.project_id}`}>
-              <Image
-                src={post.image_url}
-                alt={post.caption ?? "Studio update"}
-                width={800}
-                height={600}
-                unoptimized
-                className="w-full h-auto"
-              />
-            </Link>
-          </div>
-        )}
-        {post.content_type === "audio" && post.audio_url && (
-          <div className="border border-black bg-zinc-900 p-4">
-            {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-            <audio controls className="w-full" src={post.audio_url} />
-          </div>
-        )}
-        {post.content_type === "text" && post.text_content && (
-          <div className="border border-black p-4 bg-background">
-            {post.text_content.split("\n\n").map((para, i) => (
-              <p key={i} className="mb-3 text-sm leading-relaxed last:mb-0"><LinkifiedText text={para} /></p>
+      {more.length > 0 && (
+        <section className="mt-2 border-t border-foreground pt-3.5">
+          <p className="text-[11px] uppercase leading-[14px] tracking-[0.14em]">More threads from {firstName}</p>
+          <div className="mt-[18px] grid gap-8 sm:grid-cols-3">
+            {more.map((t) => (
+              <Link key={t.id} href={`/threads/${t.id}`} className="group block">
+                <div className="flex h-24 items-end gap-1.5 overflow-hidden border-b border-[#D6D3D1] pb-2">
+                  {t.thumbs.map((src, i) =>
+                    src ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img key={i} src={src} alt="" loading="lazy" className="block h-[88px] w-auto opacity-75 saturate-[.35] transition duration-300 group-hover:opacity-100 group-hover:saturate-100" />
+                    ) : (
+                      <span key={i} className="block h-[88px] w-[70px] flex-none bg-[#1c1917]" />
+                    ),
+                  )}
+                </div>
+                <b className="mt-2.5 block text-[17px] font-normal leading-6">{t.title}</b>
+                <span className="text-[13px] leading-5 text-[color:var(--ink3)]">
+                  {t.count} {t.count === 1 ? "post" : "posts"}{t.span && ` · ${t.span}`}
+                </span>
+              </Link>
             ))}
           </div>
-        )}
-        {post.content_type === "video" && (
-          post.embed_url ? (
-            <div className="border border-black bg-black overflow-hidden aspect-video">
-              <iframe
-                src={post.embed_url}
-                title={post.caption ?? `Video by ${artistName}`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="w-full h-full"
-              />
-            </div>
-          ) : post.video_url ? (
-            <div className="border border-black bg-black overflow-hidden">
-              {/* eslint-disable-next-line jsx-a11y/media-has-caption */}
-              <video controls className="w-full max-h-[70vh]" src={post.video_url} />
-            </div>
-          ) : null
-        )}
-        {post.content_type === "embed" && post.embed_url && post.embed_provider !== "Patronage" && (
-          <div className="space-y-2">
-            <a
-              href={post.embed_url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-            >
-              {post.embed_provider ?? post.embed_url} ↗
-            </a>
-            <div className="border border-black overflow-hidden">
-              <iframe
-                src={post.embed_url}
-                title={post.caption ?? `Embed by ${artistName}`}
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-                allowFullScreen
-                className="w-full"
-                style={{ height: 400 }}
-              />
-            </div>
-          </div>
-        )}
-
-        {/* Caption */}
-        {post.caption && (
-          <p className="text-base leading-relaxed whitespace-pre-line"><LinkifiedText text={post.caption} /></p>
-        )}
-        <LinkCard preview={post.link_preview} />
-
-        {/* Collaborator credits */}
-        {post.collaborators && post.collaborators.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap">
-            <span className="text-xs text-muted-foreground">Featuring</span>
-            {post.collaborators.map(c => {
-              const cName = c.full_name ?? c.username;
-              return (
-                <Link
-                  key={c.id}
-                  href={`/${c.username}`}
-                  className="flex items-center gap-1.5 text-xs font-medium hover:underline underline-offset-2"
-                >
-                  {c.avatar_url ? (
-                    <div className="relative w-5 h-5 shrink-0 border border-black overflow-hidden">
-                      <Image src={c.avatar_url} alt={cName} fill className="object-cover" sizes="20px" />
-                    </div>
-                  ) : (
-                    <div className="w-5 h-5 shrink-0 border border-black bg-muted flex items-center justify-center text-[8px] font-semibold">
-                      {cName.charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  {cName}
-                </Link>
-              );
-            })}
-          </div>
-        )}
-
-        {/* Blog + Instagram card */}
-        {post.embed_provider === "Patronage" && post.embed_url && (
-          <PatronageArticleCard articleUrl={post.embed_url} />
-        )}
-
-        {/* Notes */}
-        {(post.notes.length > 0 || canNote) && (
-          <div className="space-y-4 border-t border-border pt-4">
-            <NotesSection
-              initialNotes={post.notes}
-              updateId={post.id}
-              artistId={post.artist_id}
-              currentUserId={currentUserId}
-              currentUserName={currentUserName}
-              currentUserUsername={currentUserUsername}
-              currentUserAvatarUrl={currentUserAvatarUrl}
-              notesOff={post.notes_off}
-            />
-          </div>
-        )}
-      </div>
+        </section>
+      )}
     </div>
   );
 }

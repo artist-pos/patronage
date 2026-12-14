@@ -168,6 +168,9 @@ export interface RegionalPageData {
    *  relationship to artists here is geographic. Null where none has claimed
    *  the region. */
   anchorOrg: RegionalOrg | null;
+  /** Other organisations based in the region (galleries, societies, residencies…),
+   *  anchor excluded. */
+  orgs: RegionalOrg[];
   artists: Array<Profile & { primary_image_url: string | null }>;
   /** Discipline / medium labels present in this region, most common first. */
   disciplines: string[];
@@ -208,10 +211,8 @@ export async function getRegionalPageData(
     .order("created_at", { ascending: false })
     .limit(60);
 
-  // The region's arts body, and only that. Galleries are deliberately not
-  // listed here: this page is about the artists who work in the region, and a
-  // "galleries in Waikato" section turns it into a directory. A gallery is
-  // reached through the artists it represents, or through its own profile.
+  // Every organisation based in the region. The arts body anchors the page;
+  // the rest are listed under "Organisations in <region>".
   const ORG_FIELDS =
     "id, username, full_name, bio, avatar_url, featured_image_url, org_category";
   const orgsPromise = supabase
@@ -220,8 +221,8 @@ export async function getRegionalPageData(
     .eq("is_active", true)
     .eq("role", "partner")
     .eq("region_id", region.id)
-    .eq("org_category", "regional_arts_org")
-    .limit(4);
+    .order("created_at", { ascending: true })
+    .limit(60);
 
   const [artistsRes, oppsRes, orgsRes] = await Promise.all([
     artistsPromise,
@@ -268,6 +269,7 @@ export async function getRegionalPageData(
 
   return {
     anchorOrg,
+    orgs: orgs.filter((o) => o.id !== anchorOrg?.id),
     artists,
     disciplines,
     opportunities: (oppsRes.data ?? []) as unknown as Opportunity[],

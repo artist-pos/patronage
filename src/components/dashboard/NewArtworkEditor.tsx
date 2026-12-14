@@ -7,7 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 import { detectOrientation } from "@/lib/image";
 import { uploadImage } from "@/lib/upload-image";
 import { createPortfolioWork, publishPortfolioWorkAsAvailable } from "@/app/dashboard/works/actions";
-import { CollaboratorPicker } from "@/components/profile/CollaboratorPicker";
 
 type ContentTab = "image" | "audio" | "video" | "text" | "embed";
 
@@ -97,8 +96,6 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
   const [dimensions, setDimensions] = useState("");
   const [description, setDescription] = useState("");
 
-  // Collaborators
-  const [collaborators, setCollaborators] = useState<{ id: string; username: string; full_name: string | null; avatar_url: string | null }[]>([]);
 
   // Commerce
   const [listForSale, setListForSale] = useState(false);
@@ -268,7 +265,6 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
         textContent: tab === "text" ? textContent.trim() : undefined,
         embedUrl: finalEmbedUrl,
         embedProvider,
-        collaboratorIds: collaborators.length > 0 ? collaborators.map(c => c.id) : undefined,
       });
 
       if (result.error) throw new Error(result.error);
@@ -529,12 +525,6 @@ export function NewArtworkEditor({ profileId, onCancel, onSaved }: Props) {
               onInput={e => { const t = e.currentTarget; t.style.height = "auto"; t.style.height = t.scrollHeight + "px"; }}
             />
           </div>
-
-          {/* Collaborators */}
-          <CollaboratorPicker
-            value={collaborators}
-            onChange={setCollaborators}
-          />
 
           {/* Commerce toggle */}
           <div className="border-t border-border pt-4 space-y-3">

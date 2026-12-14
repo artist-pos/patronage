@@ -13,6 +13,9 @@ import { FollowersTab } from "@/components/analytics/FollowersTab";
 import { ProfileViewsChartWrapper } from "@/components/analytics/ProfileViewsChartWrapper";
 import { AnalyticsExpandable } from "@/components/analytics/AnalyticsExpandable";
 import { getEffectiveRole } from "@/lib/view-as";
+import { getUpcomingEvents } from "@/lib/feed";
+import { eventDateParts, eventLine } from "@/lib/events";
+import { ProvenanceBanner } from "@/components/dashboard/ProvenanceBanner";
 import { LEGACY_SECTION_ALIASES } from "./sidebar-config";
 
 const SECTION_TO_ROUTE: Record<string, string> = {
@@ -239,53 +242,176 @@ async function ArtistHome({ userId }: { userId: string }) {
   );
 }
 
-// ── Patron Home ──────────────────────────────────────────────────────────────
+// ── Patron Home (R11 Patron home board) ──────────────────────────────────────
+// Patrons get events, not opportunities: what's coming up, who they support,
+// and what they own.
 
 async function PatronHome() {
-  const savedData = await getSavedOpportunities();
-  const { closingSoon } = categorizeSaved(savedData);
+  const { supabase, user } = await getServerUser();
+  if (!user) redirect("/auth/login");
+
+  const [{ data: me }, provenanceRes, subsRes, ownedRes] = await Promise.all([
+    supabase.from("profiles").select("region_id").eq("id", user.id).single(),
+    supabase
+      .from("provenance_links")
+      .select("id, artwork_id, artist_id, artworks(url, caption), artist_profile:artist_id(username, full_name)")
+      .eq("patron_id", user.id)
+      .eq("status", "pending")
+      .order("created_at", { ascending: false }),
+    supabase
+      .from("support_subscriptions")
+      .select("id, amount_cents, currency, tier_type, status, current_period_end, support_tiers!tier_id(title), profiles!recipient_id(full_name, username, avatar_url)")
+      .eq("supporter_id", user.id)
+      .in("status", ["active", "past_due", "one_off_paid"])
+      .order("created_at", { ascending: false })
+      .limit(3),
+    supabase
+      .from("artworks")
+      .select("id, url, title, caption, content_type", { count: "exact" })
+      .eq("current_owner_id", user.id)
+      .neq("creator_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(4),
+  ]);
+  const events = await getUpcomingEvents((me as { region_id: string | null } | null)?.region_id ?? null, 5);
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- untyped join rows
+  const provenanceLinks = (provenanceRes.data ?? []).map((row: any) => ({
+    id: row.id,
+    artwork_id: row.artwork_id,
+    artwork_url: row.artworks?.url ?? "",
+    artwork_caption: row.artworks?.caption ?? null,
+    artist_username: row.artist_profile?.username ?? "",
+    artist_name: row.artist_profile?.full_name ?? null,
+  }));
+  type Sub = {
+    id: string; amount_cents: number; currency: string; tier_type: string; status: string; current_period_end: string | null;
+    support_tiers: { title: string } | { title: string }[] | null;
+    profiles: { full_name: string | null; username: string; avatar_url: string | null } | { full_name: string | null; username: string; avatar_url: string | null }[] | null;
+  };
+  const one = <T,>(x: T | T[] | null): T | null => (Array.isArray(x) ? x[0] ?? null : x);
+  const subs = (subsRes.data ?? []) as unknown as Sub[];
+  const owned = (ownedRes.data ?? []) as Array<{ id: string; url: string; title: string | null; caption: string | null; content_type: string }>;
+  const ownedCount = ownedRes.count ?? owned.length;
+  const SH = "mb-3 flex items-baseline justify-between gap-3 border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]";
+  const LK = "text-[13px] font-normal normal-case tracking-normal border-b border-[#A8A29E] hover:border-foreground";
 
   return (
-    <div className="space-y-10">
-      <div className="space-y-1">
-        <h2 className="text-[20px] font-normal leading-[26px]">Welcome back</h2>
-        <p className="text-sm text-muted-foreground">Your dashboard at a glance.</p>
-      </div>
+    <div>
+      <h1 className="mb-[26px] text-[32px] font-normal leading-[38px] tracking-[-0.01em]">Welcome back</h1>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {[
-          { href: "/dashboard/collection", label: "Collection", description: "Works you own and have acquired" },
-          { href: "/opportunities", label: "Opportunities", description: "Browse grants, residencies, and open calls" },
-          { href: "/messages", label: "Messages", description: "Conversations with artists and partners" },
-          { href: "/dashboard?tab=subscriptions", label: "My Support", description: "Artists and tiers you support" },
-          { href: "/artists", label: "Artists", description: "Discover artists on Patronage" },
-        ].map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="border border-border p-4 space-y-1 hover:border-black transition-colors group"
-          >
-            <p className="text-sm font-medium group-hover:underline underline-offset-2">{item.label}</p>
-            <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
-          </Link>
-        ))}
-      </div>
-
-      {closingSoon.length > 0 && (
-        <div className="space-y-3">
-          <div className="flex items-center justify-between">
-            <p className="t-section-label">Closing Soon</p>
-            <Link href="/opportunities" className="text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground transition-colors">
-              View all
-            </Link>
-          </div>
-          <div className="flex flex-col gap-2">
-            {closingSoon.slice(0, 3).map((saved) => (
-              <OpportunityCard key={saved.id} opp={saved.opportunity} view="list" />
-            ))}
-          </div>
+      {provenanceLinks.length > 0 && (
+        <div className="mb-[30px]">
+          <h2 className={SH}>Collection verification</h2>
+          <ProvenanceBanner links={provenanceLinks} />
         </div>
       )}
+
+      <div className="grid grid-cols-1 items-start gap-12 xl:grid-cols-[minmax(0,1fr)_320px]">
+        <section className="min-w-0">
+          <h2 className={SH}>
+            Coming up
+            <Link href="/feed?kind=event" className={LK}>All events</Link>
+          </h2>
+          {events.length === 0 ? (
+            <div className="border border-dashed border-[#C9C4BE] px-5 py-4 text-[14px]">
+              Nothing coming up yet.{" "}
+              <Link href="/feed" className="border-b border-[#A8A29E]">See what’s on Explore</Link>
+            </div>
+          ) : (
+            events.map((e) => {
+              const p = eventDateParts(e.date);
+              return (
+                <Link key={e.id} href={e.href} className="grid grid-cols-[56px_72px_minmax(0,1fr)] items-start gap-4 border-b border-[#EFEEEC] py-3.5 hover:bg-[#F5F4F1]">
+                  <span className="text-[12px] uppercase leading-4 tracking-[0.08em] text-[color:var(--ink3)]">
+                    <b className="block text-[26px] font-light normal-case leading-8 tracking-normal text-foreground">{p.day}</b>
+                    {p.month}
+                    <span className="block normal-case tracking-normal">{p.weekday}</span>
+                  </span>
+                  <span className="block h-[72px] w-[72px] overflow-hidden bg-[#F0EEEA]">
+                    {e.image && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={e.image} alt="" className="h-full w-full object-cover" />
+                    )}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="block text-[12px] text-[color:var(--ink3)]">{e.label ?? "Event"}{e.host ? ` · ${e.host}` : ""}</span>
+                    <span className="block truncate text-[17px] leading-6">{e.title}</span>
+                    <span className="block text-[13px] text-[color:var(--ink3)]">{eventLine(e.date, e.time)}{e.venue ? ` · ${e.venue}` : ""}</span>
+                  </span>
+                </Link>
+              );
+            })
+          )}
+        </section>
+
+        <aside>
+          <div className="mb-[34px]">
+            <h2 className={SH}>
+              Your support
+              <Link href="/dashboard?tab=subscriptions" className={LK}>All</Link>
+            </h2>
+            {subs.length === 0 ? (
+              <>
+                <p className="mb-2.5 text-[14px] text-[color:var(--ink3)]">You haven’t supported any artists yet.</p>
+                <Link href="/artists" className="btn btn-outline h-[34px]">Browse artists</Link>
+              </>
+            ) : (
+              subs.map((s) => {
+                const a = one(s.profiles);
+                const tier = one(s.support_tiers);
+                const amt = `$${(s.amount_cents / 100).toFixed(2)}${s.tier_type === "recurring" ? " a month" : ""}`;
+                return (
+                  <div key={s.id} className="flex items-start gap-3 border-b border-[#EFEEEC] py-3">
+                    <span className="h-10 w-10 shrink-0 overflow-hidden bg-[#E7E5E4]">
+                      {a?.avatar_url && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={a.avatar_url} alt="" className="h-full w-full object-cover" />
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {a ? <Link href={`/${a.username}`} className="block truncate text-[15px] hover:text-[color:var(--brand)]">{a.full_name ?? a.username}</Link> : <span className="block text-[15px]">An artist</span>}
+                      <span className="block text-[13px] text-[color:var(--ink3)]">{tier?.title ?? "Support"} · {amt}</span>
+                      {s.status === "active" && s.current_period_end && (
+                        <span className="block text-[13px] text-[color:var(--ink3)]">
+                          Renews {new Date(s.current_period_end).toLocaleDateString("en-NZ", { day: "numeric", month: "short" })}
+                        </span>
+                      )}
+                    </span>
+                    <span className={`shrink-0 text-[12px] ${s.status === "past_due" ? "text-[color:var(--amber)]" : "text-[color:var(--ink3)]"}`}>
+                      {s.status === "past_due" ? "Payment due" : s.status === "active" ? "Active" : "Paid"}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+
+          <div>
+            <h2 className={SH}>
+              Your collection
+              <Link href="/dashboard/collection" className={LK}>Open</Link>
+            </h2>
+            {owned.length > 0 ? (
+              <>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {owned.map((w) => (
+                    <span key={w.id} className="block aspect-square overflow-hidden bg-[#F0EEEA]">
+                      {w.content_type === "image" && (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={w.url} alt={w.title ?? w.caption ?? ""} className="h-full w-full object-cover" />
+                      )}
+                    </span>
+                  ))}
+                </div>
+                <p className="mt-2 text-[13px] text-[color:var(--ink3)]">{ownedCount} work{ownedCount === 1 ? "" : "s"} you own</p>
+              </>
+            ) : (
+              <p className="text-[14px] text-[color:var(--ink3)]">Works you buy or are given appear here, with their records.</p>
+            )}
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

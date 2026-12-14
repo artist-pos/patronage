@@ -5,6 +5,7 @@ const TABS = [
   { href: "/admin/rabobank/artists", label: "Artists" },
   { href: "/admin/rabobank/shortlist", label: "Shortlist" },
   { href: "/admin/rabobank/reactions", label: "Reactions" },
+  { href: "/admin/rabobank/delivery", label: "Delivery" },
   { href: "/admin/rabobank/log", label: "Event log" },
 ];
 

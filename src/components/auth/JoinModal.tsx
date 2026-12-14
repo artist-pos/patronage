@@ -9,20 +9,15 @@ import type { SignupContext } from "@/lib/signup-context";
 import { DISCIPLINE_OPTIONS } from "@/lib/disciplines";
 import { ORG_CATEGORIES } from "@/lib/org-categories";
 import { AuthForm } from "@/components/auth/AuthForm";
+import { RolePicker, type SignupRole } from "@/components/auth/RolePicker";
 import { PlaceField, type JoinCity, type Place } from "@/components/auth/PlaceField";
 import type { DisciplineEnum } from "@/types/database";
 
 // "other" doesn't round-trip through toDisciplineEnums; see OpportunitySignupModalTrigger.
 const CHIP_DISCIPLINES = DISCIPLINE_OPTIONS.filter((d) => d.value !== "other");
 
-type Role = "artist" | "partner" | "patron";
+type Role = SignupRole;
 type Step = "role" | "about" | "details";
-
-const ROLES: { value: Role; label: string; hint: string }[] = [
-  { value: "artist", label: "I’m an artist", hint: "Find opportunities and build your profile." },
-  { value: "partner", label: "I’m a partner organisation", hint: "Run opportunities and find artists." },
-  { value: "patron", label: "I support artists", hint: "Follow studio updates and back the artists you believe in." },
-];
 
 export type { JoinCity };
 
@@ -162,19 +157,8 @@ export default function JoinModal({ cities, source, onClose }: Props) {
             <p id={titleId} className="text-lg font-semibold leading-snug">
               Who are you joining as?
             </p>
-            <div className="mt-5 flex flex-col gap-2">
-              {ROLES.map((r, i) => (
-                <button
-                  key={r.value}
-                  type="button"
-                  autoFocus={i === 0}
-                  onClick={() => pickRole(r.value)}
-                  className="border border-border px-4 py-3.5 text-left transition-colors hover:border-foreground focus-visible:border-foreground focus-visible:outline-none"
-                >
-                  <span className="block text-[15px] font-medium">{r.label}</span>
-                  <span className="mt-0.5 block text-[13px] leading-snug text-[color:var(--fg-muted)]">{r.hint}</span>
-                </button>
-              ))}
+            <div className="mt-5">
+              <RolePicker selected={role} onPick={pickRole} autoFocus />
             </div>
           </>
         )}

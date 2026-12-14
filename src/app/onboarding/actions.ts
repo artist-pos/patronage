@@ -6,6 +6,7 @@ import { redirect } from "next/navigation";
 import { isSelectableCountry } from "@/lib/constants/countries";
 import { validLocalBoardId } from "@/lib/local-boards";
 import { resolveEditTarget } from "@/lib/partner-org";
+import { normaliseUsername, usernameProblem } from "@/lib/username";
 
 /**
  * Saves the form. Someone's own profile is upserted (it may not exist yet during
@@ -79,7 +80,7 @@ export async function upsertProfileAction(
   if (!targetId) return { error: "You don't have access to that organisation." };
   const forOrg = targetId !== user.id;
 
-  const username = (formData.get("username") as string)?.trim().toLowerCase();
+  const username = normaliseUsername(formData.get("username"));
   const full_name = (formData.get("full_name") as string)?.trim() || null;
   const bio = (formData.get("bio") as string)?.trim() || null;
   const city = (formData.get("city") as string)?.trim() || null;
@@ -116,15 +117,9 @@ export async function upsertProfileAction(
 
   const identity_tags = formData.getAll("identity_tags") as string[];
 
-  // Validate username
-  if (!username) return { fieldErrors: { username: "Username is required." } };
-  if (!/^[a-z0-9_-]{3,30}$/.test(username))
-    return {
-      fieldErrors: {
-        username:
-          "3–30 characters, lowercase letters, numbers, hyphens and underscores only.",
-      },
-    };
+  // Validate username: say what's wrong with what arrived, not just the rule.
+  const usernameError = usernameProblem(username);
+  if (usernameError) return { fieldErrors: { username: usernameError } };
 
   // Check username uniqueness (excluding self)
   const { data: existing } = await supabase
@@ -231,7 +226,7 @@ export async function updateProfileAction(
   if (!targetId) return { error: "You don't have access to that organisation." };
   const forOrg = targetId !== user.id;
 
-  const username = (formData.get("username") as string)?.trim().toLowerCase();
+  const username = normaliseUsername(formData.get("username"));
   const full_name = (formData.get("full_name") as string)?.trim() || null;
   const bio = (formData.get("bio") as string)?.trim() || null;
   const city = (formData.get("city") as string)?.trim() || null;
@@ -255,9 +250,8 @@ export async function updateProfileAction(
 
   const identity_tags = formData.getAll("identity_tags") as string[];
 
-  if (!username) return { fieldErrors: { username: "Username is required." } };
-  if (!/^[a-z0-9_-]{3,30}$/.test(username))
-    return { fieldErrors: { username: "3–30 characters, lowercase letters, numbers, hyphens and underscores only." } };
+  const usernameError = usernameProblem(username);
+  if (usernameError) return { fieldErrors: { username: usernameError } };
 
   const { data: existing } = await supabase
     .from("profiles")

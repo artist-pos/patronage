@@ -1,3 +1,4 @@
+import { ThanksReceived } from "@/components/thanks/ThanksReceived";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,6 +29,7 @@ import {
 import { getArtistAffiliations, getOrgRoster, type OrgRoster } from "@/lib/affiliations";
 import { getPublicOrgOwners, type PublicOwner } from "@/lib/partner-members";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { getTrustTier, TRUST_TIER_LABELS } from "@/lib/trust-tier";
 import type { CampaignForProfile } from "@/components/profile/CampaignsSection";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
 import dynamic from "next/dynamic";
@@ -196,7 +198,6 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
   const needsCreative         = isArtistProfile;
   const needsAchievements     = isArtistProfile;
   const needsTiers            = isArtistProfile && profile.support_enabled;
-  const needsCollaborations   = isArtistProfile;
   const needsArtistCollection = isArtistProfile;
   const needsSeries           = isArtistProfile;
   const needsSeriesArtworkIds = isArtistProfile && needsPortfolio;
@@ -273,17 +274,6 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           .order("sort_order", { ascending: true })
           .then(({ data }) => (data ?? []) as SupportTier[])
       : Promise.resolve([] as SupportTier[]),
-    needsCollaborations
-      ? supabase
-          .from("artworks")
-          .select("id, url, caption, creator_profile:profile_id(username, full_name)")
-          .contains("collaborator_ids", [profile.id])
-          .eq("is_available", false)
-          .order("created_at", { ascending: false })
-          .limit(24)
-          // eslint-disable-next-line @typescript-eslint/no-explicit-any
-          .then(({ data }) => (data ?? []) as unknown as Array<{ id: string; url: string | null; caption: string | null; creator_profile: { username: string; full_name: string | null } | null }>)
-      : Promise.resolve([] as Array<{ id: string; url: string | null; caption: string | null; creator_profile: { username: string; full_name: string | null } | null }>),
     // Latest blog post featuring this artist (shown in identity block on all tabs)
     isArtistProfile
       ? supabase
@@ -531,6 +521,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
   let partnerRegionLink: { slug: string; name: string } | null = null;
   let partnerRegionArtists: Array<{ artist: ProfileWithImage; location: string | null }> = [];
   let partnerFollowerCount: number | null = null;
+  let partnerSavedIds: string[] = [];
   if (!isArtistProfile && profile.role === "partner") {
     partnerRoster = await getOrgRoster(profile.id);
     // Owners already on the roster appear there, so they aren't shown twice.
@@ -608,7 +599,13 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
         .slice(0, 6)
         .map((artist) => ({ artist, location: regionalTownLabel(artist, regionName, cityNameById) }));
     }
-    partnerListedCount = listedRes.count ?? 0;
+    if (user) {
+      const { data: savedRows } = await supabase
+        .from("user_saved_opportunities")
+        .select("opportunity_id")
+        .eq("user_id", user.id);
+      partnerSavedIds = ((savedRows ?? []) as Array<{ opportunity_id: string }>).map((r) => r.opportunity_id);
+    }    partnerListedCount = listedRes.count ?? 0;
     const apps = (appsRes.data ?? []) as unknown as Array<{ artist_id: string; opportunity_id: string }>;
     const selectedByOpp = new Map<string, number>();
     for (const a of apps) {
@@ -670,7 +667,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
 
   // ── Phase 2 results — started before Phase 1 above; by now the queries have
   // been running concurrently with Phase 1, so this await is (near) free.
-  const [portfolioImages, studioUpdates, tabProjects, soldWorks, creativeWorks, rawAchievements, supportTiers, collaboratedWorks, featuredBlogPost, artworkEditionsData, artistCollectionWorks, seriesRaw, seriesArtworkIdsRaw, featuredSoldWorks] = await phase2Promise;
+  const [portfolioImages, studioUpdates, tabProjects, soldWorks, creativeWorks, rawAchievements, supportTiers, featuredBlogPost, artworkEditionsData, artistCollectionWorks, seriesRaw, seriesArtworkIdsRaw, featuredSoldWorks] = await phase2Promise;
 
   // Enrich achievements with organiser profile slugs so the CV tab can link them.
   let achievements: ProfileAchievement[] = rawAchievements as ProfileAchievement[];
@@ -739,13 +736,27 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
         .filter((w) => w.collection_visible)
     : [];
   const showPatronCollection = (profile.collection_public ?? true) && publicCollectionWorks.length > 0;
-  const patronCollectedWorks: CollectedWorkTile[] = publicCollectionWorks.map((w) => ({
+  // Record status under each tile. Artist-registered works need no lookup;
+  // holder uploads depend on whether the artist has confirmed the claim.
+  const tiers = await Promise.all(
+    publicCollectionWorks.map((w) =>
+      w.source === "self_registered" ? Promise.resolve("recorded_by_artist" as const) : getTrustTier(w.id)
+    )
+  );
+  const patronCollectedWorks: CollectedWorkTile[] = publicCollectionWorks.map((w, i) => ({
+    status: (() => {
+      const t = tiers[i];
+      if (!t || t === "disputed") return null;
+      return { label: TRUST_TIER_LABELS[t].label, byArtist: t !== "recorded_by_holder" };
+    })(),
     id: w.id,
-    url: w.url,
+    url: w.thumb_url ?? w.url,
     title: w.title,
+    width: w.natural_width ?? w.width_mm,
+    height: w.natural_height ?? w.height_mm,
     artistName: w.creator_profile?.full_name ?? w.creator_profile?.username ?? null,
     href: w.creator_profile
-      ? `/${w.creator_profile.username}/works/${(w as Artwork & { slug?: string | null }).slug ?? w.id}`
+      ? `/${w.creator_profile.username}/works/${(w as Artwork & { slug?: string | null }).slug ?? w.id}?from=${encodeURIComponent(profile.username)}`
       : null,
   }));
 
@@ -1178,6 +1189,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           regionArtists={partnerRegionArtists}
           alreadyFollowing={alreadyFollowing}
           followerCount={partnerFollowerCount}
+          savedIds={partnerSavedIds}
         />
       ) : (
         <PatronProfileView
@@ -1198,6 +1210,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
           showLocation={showLocation}
         />
       ))}
+      {!isArtistProfile && !maskPatron && <ThanksReceived profileId={profile.id} className="mx-auto max-w-[1600px] px-6 pb-16 sm:px-12" />}
 
       <div className="px-4 sm:px-6 lg:px-12 space-y-8 sm:space-y-10">
 
@@ -1232,21 +1245,10 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
 
             {/* AVAILABLE — what can be bought now, with the reasons to buy here */}
             {publicAvailableWorks.length > 0 && (() => {
-              const priced = publicAvailableWorks.filter((w) => !w.hide_price && !w.is_poa && (w.price_cents ?? 0) > 0);
-              const min = priced.length ? priced.reduce((a, b) => ((a.price_cents ?? 0) <= (b.price_cents ?? 0) ? a : b)) : null;
-              const minLabel = min ? formatPrice(min.price_cents, min.price_currency ?? "NZD", false) : null;
-              const n = publicAvailableWorks.length;
-              const words = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve"];
-              const countWord = n < words.length ? words[n] : String(n);
               return (
                 <section id="available" aria-label="Available work" className="scroll-mt-28 border-t border-border py-10">
                   <div className="mb-[22px] flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-                    <div>
-                      <p className="t-section-label mb-1">Available</p>
-                      <h2 className="text-[30px] font-normal leading-[36px] tracking-[-0.025em] sm:text-[40px] sm:leading-[44px]">
-                        {countWord} work{n !== 1 ? "s" : ""}{minLabel ? `, from ${minLabel}` : ""}.
-                      </h2>
-                    </div>
+                    <h2 className="t-section-label">Available</h2>
                     <p className="text-[13px] text-[color:var(--ink3)] sm:text-right">
                       90% goes to the artist · provenance recorded on sale · paid securely by Stripe
                     </p>
@@ -1386,6 +1388,8 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                 })()}
               </div>
             </section>
+
+            <ThanksReceived profileId={profile.id} className="scroll-mt-28 border-t border-border pt-8" />
 
             {/* Campaigns + studio updates — real feed cards, not a micro-rail */}
             {(resolvedCampaigns.length > 0 || studioUpdates.length > 0) && (

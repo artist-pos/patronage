@@ -85,16 +85,16 @@ export default async function SettingsPage({ searchParams }: PageProps) {
 
       <div className="flex items-center justify-between mb-8">
         <div className="space-y-1">
-          <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+          <h1 className="text-[32px] font-normal leading-[38px] tracking-[-0.01em]">{activeTab === "account" ? "Account" : "Profile"}</h1>
           <p className="text-sm text-muted-foreground">
             {editingOrgId
               ? <>Managing {profile.full_name ?? profile.username}. <Link href="/partner/members" className="underline underline-offset-2">Members</Link></>
-              : "Manage your profile, preferences, and account."}
+              : "Your profile, preferences and account."}
           </p>
         </div>
         <Link
           href={`/${profile.username}`}
-          className="text-sm underline underline-offset-2 hover:text-muted-foreground transition-colors"
+          className="btn btn-outline h-10"
         >
           View profile
         </Link>
@@ -144,10 +144,10 @@ export default async function SettingsPage({ searchParams }: PageProps) {
               {/* Visuals + Profile Details */}
               <div className="grid grid-cols-1 lg:grid-cols-2 lg:gap-16 gap-10 items-start">
                 <section className="space-y-8">
-                  <h2 className="text-base font-semibold">Visuals</h2>
+                  <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">{isPartner ? "Logo and featured image" : "Profile picture and featured image"}</h2>
                   <div className="space-y-3">
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium">Profile Picture</p>
+                      <p className="text-sm font-medium">{isPartner ? "Logo" : "Profile picture"}</p>
                       <p className="text-sm text-muted-foreground">
                         Square headshot shown on your public profile. Cropped and resized to 400 × 400 px.
                       </p>
@@ -156,7 +156,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
                   </div>
                   <div className="space-y-3">
                     <div className="space-y-0.5">
-                      <p className="text-sm font-medium">Featured Image</p>
+                      <p className="text-sm font-medium">Featured image</p>
                       <p className="text-sm text-muted-foreground">
                         Displayed as the background of your directory card. Landscape works best.
                       </p>
@@ -166,7 +166,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
                 </section>
 
                 <section className="space-y-6 border-t border-border pt-10 lg:border-t-0 lg:pt-0">
-                  <h2 className="text-base font-semibold">Profile details</h2>
+                  <h2 className="sr-only">Profile details</h2>
                   <ProfileForm profile={profile} role={role} cities={cities} boards={boards} artsOrgs={artsOrgs} orgId={editingOrgId ?? undefined} />
                   {isPartner && (
                     <PartnerOrgFields
@@ -187,14 +187,14 @@ export default async function SettingsPage({ searchParams }: PageProps) {
               {isPartner && (
                 <section className="space-y-4 border-t border-border pt-10">
                   <div className="space-y-1">
-                    <h2 className="text-base font-semibold">Opportunities</h2>
+                    <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Opportunities</h2>
                     <p className="text-sm text-muted-foreground">
                       Post an open call, commission, grant, or other opportunity for artists. Listings appear on your public profile.
                     </p>
                   </div>
                   <Link
                     href="/partner/opportunities/new"
-                    className="inline-flex h-9 items-center bg-foreground px-4 text-sm font-medium text-background transition-opacity hover:opacity-85"
+                    className="btn btn-primary h-10"
                   >
                     List an opportunity
                   </Link>
@@ -205,7 +205,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
               {role === "patron" && (
                 <section className="space-y-4 border-t border-border pt-10">
                   <div className="space-y-1">
-                    <h2 className="text-base font-semibold">Professional CV</h2>
+                    <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Professional CV · private</h2>
                     <p className="text-sm text-muted-foreground">
                       Shared privately with partners when you apply for roles through Patronage.
                     </p>
@@ -233,7 +233,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
             <>
               <section className="space-y-4 max-w-lg">
                 <div className="space-y-1">
-                  <h2 className="text-base font-semibold">Email Preferences</h2>
+                  <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Email</h2>
                   <p className="text-sm text-muted-foreground">
                     {isArtist
                       ? "You are subscribed to the weekly digest by default. Toggle off to unsubscribe."
@@ -253,7 +253,7 @@ export default async function SettingsPage({ searchParams }: PageProps) {
               {role === "patron" && (
                 <section className="space-y-4 border-t border-border pt-10 max-w-lg">
                   <div className="space-y-1">
-                    <h2 className="text-base font-semibold">Privacy</h2>
+                    <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Privacy</h2>
                     <p className="text-sm text-muted-foreground">
                       Control what visitors see on your public profile.
                     </p>
@@ -271,11 +271,11 @@ export default async function SettingsPage({ searchParams }: PageProps) {
                 </section>
               )}
 
-              <section className="space-y-4 border-t border-black pt-10 max-w-lg">
+              <section className="space-y-4 pt-4 max-w-lg">
                 <div className="space-y-1">
-                  <h2 className="text-base font-semibold text-destructive">Danger Zone</h2>
+                  <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Close account</h2>
                   <p className="text-sm text-muted-foreground">
-                    Closing your account is permanent. Your profile and all data will be deleted immediately and cannot be recovered.
+                    Closing is permanent. Your profile and everything in it are deleted straight away and can&rsquo;t be recovered.
                   </p>
                 </div>
                 <TerminateAccountButton />

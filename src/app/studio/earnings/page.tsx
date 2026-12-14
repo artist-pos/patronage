@@ -9,7 +9,8 @@ export const metadata: Metadata = {
   title: "Earnings — Studio",
 };
 
-export default async function EarningsPage() {
+export default async function EarningsPage({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+  const view = (await searchParams).view === "ledger" ? "ledger" : "overview";
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
@@ -33,7 +34,7 @@ export default async function EarningsPage() {
   ] = await Promise.all([
     admin
       .from("primary_sale_transactions")
-      .select("id, artwork_id, sale_price_cents, patronage_commission_cents, currency, status, artist_payout_status, paid_at, created_at")
+      .select("id, artwork_id, buyer_name, sale_price_cents, patronage_commission_cents, currency, status, artist_payout_status, paid_at, created_at")
       .eq("artist_id", user.id)
       .order("created_at", { ascending: false }),
     admin
@@ -55,7 +56,7 @@ export default async function EarningsPage() {
   ]));
 
   const { data: artworks } = artworkIds.length > 0
-    ? await admin.from("artworks").select("id, title, caption").in("id", artworkIds)
+    ? await admin.from("artworks").select("id, title, caption, ledger_id").in("id", artworkIds)
     : { data: [] };
 
   const artworkLabel = (id: string) => {
@@ -93,7 +94,12 @@ export default async function EarningsPage() {
 
 
   const artworkTitles: Record<string, string> = {};
-  for (const id of artworkIds) artworkTitles[id] = artworkLabel(id);
+  const artworkLedgerIds: Record<string, string> = {};
+  for (const id of artworkIds) {
+    artworkTitles[id] = artworkLabel(id);
+    const lid = (artworks ?? []).find((w) => w.id === id)?.ledger_id;
+    if (lid) artworkLedgerIds[id] = lid;
+  }
 
   return (
     <EarningsView
@@ -105,6 +111,8 @@ export default async function EarningsPage() {
       royaltyHolds={royaltyHolds ?? []}
       supportPayments={supportPayments ?? []}
       artworkTitles={artworkTitles}
+      artworkLedgerIds={artworkLedgerIds}
+      view={view}
       totalEarningsCents={totalEarningsCents}
       pendingPayoutCents={pendingPayoutCents}
       recurringMonthlyNetCents={recurringMonthlyNetCents}

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { X } from "lucide-react";
 
-export function ModalShell({ children }: { children: React.ReactNode }) {
+export function ModalShell({ children, wide = false }: { children: React.ReactNode; wide?: boolean }) {
   const router = useRouter();
 
   return (
@@ -21,7 +21,7 @@ export function ModalShell({ children }: { children: React.ReactNode }) {
         onClick={() => router.back()}
       >
         <div
-          className="relative max-w-2xl mx-auto px-4 sm:px-6 py-12 bg-background"
+          className={`relative mx-auto bg-background ${wide ? "min-h-full max-w-[1440px] px-6 py-12 sm:px-12" : "max-w-2xl px-4 py-12 sm:px-6"}`}
           onClick={(e) => e.stopPropagation()}
         >
           {children}

@@ -66,9 +66,12 @@ export default async function StudioExhibitionsPage() {
   return (
     <div className="space-y-6 max-w-3xl">
       <div className="space-y-1">
-        <h2 className="text-base font-medium">Online Exhibitions</h2>
-        <p className="text-sm text-muted-foreground">
-          Create private shareable URLs with a curated selection of your works. Share the link directly with collectors and gallerists.
+        <p className="text-[12px] uppercase tracking-[0.12em] text-[color:var(--ink3)]">Selling</p>
+        <h1 className="text-[32px] font-normal leading-[38px] tracking-[-0.01em]">Shows</h1>
+        <p className="text-[14px] text-[color:var(--ink3)]">
+          {initialRooms.length === 0
+            ? "Make one to share a chosen set of works by link."
+            : "Private links to a chosen set of your works, for collectors and galleries."}
         </p>
       </div>
       <RoomsManager

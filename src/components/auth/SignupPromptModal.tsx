@@ -5,6 +5,7 @@ import { X } from "lucide-react";
 import { trackEvent } from "@/lib/analytics";
 import { stashSignupContext } from "@/lib/signup-context.client";
 import type { SignupContext } from "@/lib/signup-context";
+import { RolePicker, type SignupRole } from "@/components/auth/RolePicker";
 import { DISCIPLINE_OPTIONS } from "@/lib/disciplines";
 import { AuthForm } from "@/components/auth/AuthForm";
 import type { DisciplineEnum } from "@/types/database";
@@ -68,6 +69,8 @@ export default function SignupPromptModal({
 }: Props) {
   const titleId = useId();
   const [selected, setSelected] = useState<DisciplineEnum[]>([]);
+  const [role, setRole] = useState<SignupRole>("artist");
+  const isArtist = role === "artist";
   const firstPickTracked = useRef(false);
 
   useEffect(() => {
@@ -92,7 +95,7 @@ export default function SignupPromptModal({
     const ctx: SignupContext = {
       source,
       ...(opportunityId && { opportunityId }),
-      disciplines: selected,
+      ...(isArtist ? { disciplines: selected } : { explicitRole: role }),
     };
     try {
       const stored = sessionStorage.getItem("patronage_ref");
@@ -101,7 +104,7 @@ export default function SignupPromptModal({
       // Blocked storage — attribution degrades, signup still works.
     }
     stashSignupContext(ctx);
-  }, [source, opportunityId, selected, formFirst]);
+  }, [source, opportunityId, selected, formFirst, isArtist, role]);
 
   function dismiss() {
     trackEvent(`${eventPrefix}_dismissed`, {
@@ -119,7 +122,7 @@ export default function SignupPromptModal({
     }
   }
 
-  const hasPicked = selected.length > 0 || formFirst;
+  const hasPicked = selected.length > 0 || formFirst || !isArtist;
 
   const chips = (
     <div className={`${chipsLabel || formFirst ? "mt-2.5" : "mt-5"} flex flex-wrap gap-1.5`}>
@@ -178,8 +181,12 @@ export default function SignupPromptModal({
         </p>
         <div className="mt-1.5 text-sm leading-[1.55] text-muted-foreground">{intro}</div>
 
-        {!formFirst && chipsLabel && <p className="mt-6 text-sm font-medium">{chipsLabel}</p>}
-        {!formFirst && chips}
+        <div className="mt-5">
+          <RolePicker selected={role} onPick={setRole} />
+        </div>
+
+        {isArtist && !formFirst && chipsLabel && <p className="mt-6 text-sm font-medium">{chipsLabel}</p>}
+        {isArtist && !formFirst && chips}
 
         {/* Revealed only once something's picked — the ask lands after a bit
             of investment instead of upfront. */}
@@ -188,8 +195,9 @@ export default function SignupPromptModal({
             {note && !formFirst && <div className="mb-6 text-sm leading-[1.6]">{note}</div>}
             <AuthForm
               mode="signup"
-              role="artist"
-              compact
+              key={role}
+              role={role}
+              compact={isArtist}
               next={next}
               analyticsSource={source}
               submitClassName="w-full bg-brand text-white hover:bg-brand/90"

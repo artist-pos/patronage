@@ -317,6 +317,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
   const filterTabs: { label: string; href: string; active: boolean }[] = [
     { label: "Studio updates", href: "/feed", active: activeTab === "feed" },
     { label: "For sale", href: "/works", active: activeTab === "works" },
+    { label: "Events", href: "/events", active: false },
   ];
 
   return (
@@ -343,7 +344,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
                 key={t.label}
                 href={t.href}
                 event="explore_tab_click"
-                props={{ tab: t.href.includes("works") ? "for_sale" : "studio_updates" }}
+                props={{ tab: t.href.includes("works") ? "for_sale" : t.href.includes("events") ? "events" : "studio_updates" }}
                 className={tabCls(t.active)}
               >
                 {t.label}

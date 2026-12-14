@@ -20,7 +20,8 @@ export function FollowButton({ followingId, initialIsFollowing, isAuthenticated 
 
   function toggle() {
     if (!isAuthenticated) {
-      router.push("/auth/login");
+      // Come back to the same page after signing in or joining.
+      router.push(`/auth/login?next=${encodeURIComponent(window.location.pathname)}`);
       return;
     }
     startTransition(async () => {

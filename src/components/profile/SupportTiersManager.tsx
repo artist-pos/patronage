@@ -287,11 +287,11 @@ export function SupportTiersManager({ initialTiers }: Props) {
 
       {/* Existing tiers */}
       {tiers.length > 0 && (
-        <div className="divide-y divide-border border-t border-border">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {tiers.map(tier => (
-            <div key={tier.id}>
+            <div key={tier.id} className={editingId === tier.id ? "col-span-full" : ""}>
               {editingId === tier.id ? (
-                <div className="py-3 space-y-3">
+                <div className="space-y-3 border border-foreground bg-white p-4">
                   <TierForm
                     form={editForm}
                     setForm={setEditForm}
@@ -349,25 +349,18 @@ export function SupportTiersManager({ initialTiers }: Props) {
                   </div>
                 </div>
               ) : (
-                <div className="flex items-start gap-4 py-3">
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-sm font-medium">{tier.title}</p>
-                      {tier.tier_type && (
-                        <span className="text-xs uppercase tracking-widest text-muted-foreground border border-border px-1.5 py-0.5">
-                          {TIER_TYPE_LABELS[tier.tier_type]}
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      NZD {tier.price.toLocaleString("en-NZ")}
-                      {tier.description ? `: ${tier.description}` : ""}
-                      {!tier.is_active && " · Hidden"}
+                <div className={`flex h-full flex-col border border-border bg-white p-4 ${tier.is_active ? "" : "opacity-60"}`}>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-[13px] text-[color:var(--ink3)]">
+                      {tier.tier_type ? TIER_TYPE_LABELS[tier.tier_type] : "Tier"}{!tier.is_active && " · Hidden"}
                     </p>
-                    {/* Intent count badge */}
+                    <p className="mt-1 text-[18px] leading-6">{tier.title}</p>
+                    <p className="text-[15px]">${tier.price.toLocaleString("en-NZ")}{tier.tier_type === "recurring" ? " / month" : ""}</p>
+                    {tier.description && <p className="mt-2 text-[13px] leading-5 text-[color:var(--ink3)]">{tier.description}</p>}
+                    {/* Intent count: private to the artist */}
                     {intents !== null && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        {(intentsByTier[tier.id] ?? []).length} interested
+                      <p className="mt-3 border-t border-[#EFEEEC] pt-2 text-[13px] text-[color:var(--ink3)]">
+                        {(intentsByTier[tier.id] ?? []).length} interested · only you see this
                       </p>
                     )}
                     {/* Intent list under this tier */}
@@ -399,7 +392,7 @@ export function SupportTiersManager({ initialTiers }: Props) {
                       </div>
                     )}
                   </div>
-                  <div className="flex items-center gap-3 shrink-0 text-xs">
+                  <div className="mt-3 flex items-center gap-3 text-[13px]">
                     <button onClick={() => startEdit(tier)} className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
                       <Pencil className="w-3 h-3" />Edit
                     </button>
@@ -416,6 +409,15 @@ export function SupportTiersManager({ initialTiers }: Props) {
               )}
             </div>
           ))}
+          {!showForm && (
+            <button
+              type="button"
+              onClick={() => setShowForm(true)}
+              className="flex min-h-[140px] items-center justify-center border border-dashed border-[#C9C4BE] text-[14px] text-[color:var(--ink3)] hover:border-foreground hover:text-foreground"
+            >
+              Add a tier
+            </button>
+          )}
         </div>
       )}
 
@@ -467,7 +469,7 @@ export function SupportTiersManager({ initialTiers }: Props) {
       {/* Preset grid — grouped by category */}
       {!showForm && (
         <div className="space-y-4">
-          <p className="text-xs font-medium uppercase tracking-widest text-stone-400">Quick start</p>
+          <h3 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Quick start</h3>
           {PRESET_GROUPS.map(group => (
             <div key={group.type} className="space-y-2">
               <div>
@@ -483,11 +485,11 @@ export function SupportTiersManager({ initialTiers }: Props) {
                       type="button"
                       onClick={() => applyPreset(group.type, preset)}
                       disabled={alreadyAdded}
-                      className="text-left border border-border p-3 hover:border-black transition-colors disabled:opacity-40 disabled:cursor-not-allowed space-y-1"
+                      className="space-y-1 border border-border bg-white p-4 text-left transition-colors hover:border-foreground disabled:cursor-not-allowed disabled:opacity-40"
                     >
-                      <p className="text-xs font-medium">{preset.title}</p>
-                      <p className="text-xs text-muted-foreground">{preset.description}</p>
-                      <p className="text-xs text-muted-foreground">{preset.priceLabel}</p>
+                      <p className="text-[14px]">{preset.title}</p>
+                      <p className="text-[13px] text-[color:var(--ink3)]">{preset.priceLabel}</p>
+                      <p className="text-[13px] leading-5 text-[color:var(--ink3)]">{preset.description}</p>
                     </button>
                   );
                 })}
@@ -499,17 +501,17 @@ export function SupportTiersManager({ initialTiers }: Props) {
 
       {/* Custom add form */}
       {showForm ? (
-        <form onSubmit={handleCreate} className="space-y-3 border border-border p-4">
-          <p className="text-xs font-medium uppercase tracking-widest text-stone-400">New Tier</p>
+        <form onSubmit={handleCreate} className="space-y-3 border border-foreground bg-white p-4">
+          <p className="text-[12px] font-medium uppercase tracking-[0.12em]">New tier</p>
           <TierForm form={form} setForm={setForm} inputCls={inputCls} />
           {formError && <p className="text-sm text-destructive">{formError}</p>}
           <div className="flex items-center gap-3">
             <button
               type="submit"
               disabled={saving || !form.title || !form.price}
-              className="text-sm bg-black text-white px-4 py-2 hover:opacity-80 transition-opacity disabled:opacity-40"
+              className="btn btn-primary disabled:opacity-40"
             >
-              {saving ? "Saving…" : "Add Tier"}
+              {saving ? "Saving…" : "Add tier"}
             </button>
             <button
               type="button"
@@ -520,14 +522,11 @@ export function SupportTiersManager({ initialTiers }: Props) {
             </button>
           </div>
         </form>
-      ) : (
-        <button
-          onClick={() => setShowForm(true)}
-          className="text-sm border border-black px-4 py-2 hover:bg-muted transition-colors"
-        >
-          + Custom tier
+      ) : tiers.length === 0 ? (
+        <button type="button" onClick={() => setShowForm(true)} className="btn btn-outline">
+          New tier
         </button>
-      )}
+      ) : null}
 
       {/* Save button */}
       <div className="pt-4 border-t border-border flex items-center gap-4">
@@ -535,7 +534,7 @@ export function SupportTiersManager({ initialTiers }: Props) {
           type="button"
           onClick={handleSave}
           disabled={saving}
-          className="text-sm bg-black text-white px-5 py-2 hover:opacity-80 disabled:opacity-40 transition-opacity"
+          className="btn btn-primary disabled:opacity-40"
         >
           {saving ? "Saving…" : "Save changes"}
         </button>

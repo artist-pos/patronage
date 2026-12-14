@@ -1,17 +1,26 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { lookupRecord, type RecordSummary } from "./actions";
 
 const LEDGER_PATTERN = /PTRN-\d{4}-[A-Z0-9]{4}-[A-Z0-9]{4}/i;
 const SCANNER_DIV_ID = "provenance-qr-scanner";
 
 type ScanState = "idle" | "starting" | "scanning" | "error";
 
+/**
+ * Record lookup (R11 Verify board): type the ID and the answer shows here —
+ * the record, or a plain "no record". Scanning the QR, or a photo of the
+ * printed ID, still opens the record directly.
+ */
 export function ProvenanceLookup() {
   const router = useRouter();
   const [ledgerInput, setLedgerInput] = useState("");
   const [inputError, setInputError] = useState<string | null>(null);
+  const [result, setResult] = useState<RecordSummary | null | undefined>(undefined);
+  const [pending, startTransition] = useTransition();
   const [scanState, setScanState] = useState<ScanState>("idle");
   const [scanError, setScanError] = useState<string | null>(null);
   const [ocrError, setOcrError] = useState<string | null>(null);
@@ -20,21 +29,16 @@ export function ProvenanceLookup() {
   const scannerRef = useRef<any>(null);
   const ocrInputRef = useRef<HTMLInputElement>(null);
 
-  function navigateToLedger(rawId: string): boolean {
-    const id = rawId.trim().toUpperCase();
-    const formatted = id.match(LEDGER_PATTERN)?.[0]?.toUpperCase();
-    if (!formatted) {
-      setInputError("That doesn’t look like a Patronage ledger ID.");
-      return false;
-    }
-    setInputError(null);
-    router.push(`/provenance/${formatted}`);
-    return true;
-  }
-
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    navigateToLedger(ledgerInput);
+    const id = ledgerInput.trim().toUpperCase().match(LEDGER_PATTERN)?.[0];
+    setResult(undefined);
+    if (!id) {
+      setInputError("That doesn’t look like a Patronage record ID.");
+      return;
+    }
+    setInputError(null);
+    startTransition(async () => setResult(await lookupRecord(id)));
   }
 
   async function startScan() {
@@ -48,18 +52,15 @@ export function ProvenanceLookup() {
         { facingMode: "environment" },
         { fps: 10, qrbox: { width: 240, height: 240 } },
         (decoded: string) => {
-          // The QR encodes a full provenance URL — extract the ledger ID.
+          // The QR encodes a full record URL; take the ID from it.
           scanner.stop().catch(() => {});
           scannerRef.current = null;
           setScanState("idle");
           const match = decoded.match(LEDGER_PATTERN)?.[0]?.toUpperCase();
-          if (match) {
-            router.push(`/provenance/${match}`);
-          } else {
-            setScanError("That QR code didn’t look like a Patronage certificate.");
-          }
+          if (match) router.push(`/provenance/${match}`);
+          else setScanError("That QR code didn’t look like a Patronage certificate.");
         },
-        () => {} // per-frame errors are normal
+        () => {}, // per-frame errors are normal
       );
       setScanState("scanning");
     } catch (err) {
@@ -68,7 +69,7 @@ export function ProvenanceLookup() {
       setScanError(
         msg.toLowerCase().includes("permission")
           ? "Camera access was denied. Allow camera access and try again."
-          : "Couldn’t start the camera. Try entering the ledger ID instead."
+          : "Couldn’t start the camera. Enter the record ID instead.",
       );
       scannerRef.current = null;
     }
@@ -86,9 +87,7 @@ export function ProvenanceLookup() {
     if (scannerRef.current) scannerRef.current.stop().catch(() => {});
   }, []);
 
-  // OCR fallback: lazy-load Tesseract.js when the user taps the camera icon
-  // beside the text field. This points the device camera at printed text on
-  // the certificate and reads the ledger ID into the field.
+  // A photo of the printed ID, read on the device (Tesseract, loaded on demand).
   async function handleOcrFile(file: File) {
     setOcrError(null);
     setOcrBusy(true);
@@ -99,131 +98,107 @@ export function ProvenanceLookup() {
       if (match) {
         setLedgerInput(match);
         setInputError(null);
-        // Auto-navigate when we got a clean read
         router.push(`/provenance/${match}`);
       } else {
-        setOcrError("Couldn’t read a ledger ID from that image. Try again or type it in.");
+        setOcrError("Couldn’t read a record ID from that photo. Try again or type it in.");
       }
     } catch (err) {
       console.error(err);
-      setOcrError("Text recognition failed. Try again or type the ID.");
+      setOcrError("Couldn’t read that photo. Type the ID instead.");
     } finally {
       setOcrBusy(false);
     }
   }
 
   return (
-    <div className="space-y-6">
-      {/* Scanner viewport — only visible while scanning */}
-      <div
-        id={SCANNER_DIV_ID}
-        className={`rounded-xl overflow-hidden bg-stone-900 ${scanState === "scanning" ? "block" : "hidden"}`}
-        style={{ minHeight: scanState === "scanning" ? 280 : 0 }}
-      />
-
-      {/* Primary action: scan QR */}
-      {scanState === "scanning" ? (
-        <button
-          type="button"
-          onClick={stopScan}
-          className="flex items-center justify-center gap-2 w-full px-4 py-3.5 border border-stone-200 rounded-lg text-sm text-stone-700 hover:bg-stone-50 transition-colors"
-        >
-          <svg className="w-4 h-4" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" />
-          </svg>
-          Stop camera
-        </button>
-      ) : (
-        <button
-          type="button"
-          onClick={startScan}
-          disabled={scanState === "starting"}
-          className="flex items-center justify-center gap-2 w-full px-4 py-3.5 bg-stone-900 text-white rounded-lg hover:bg-stone-700 transition-colors text-sm font-medium disabled:opacity-60"
-        >
-          <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 013.75 9.375v-4.5zM3.75 14.625c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5a1.125 1.125 0 01-1.125-1.125v-4.5zM13.5 4.875c0-.621.504-1.125 1.125-1.125h4.5c.621 0 1.125.504 1.125 1.125v4.5c0 .621-.504 1.125-1.125 1.125h-4.5A1.125 1.125 0 0113.5 9.375v-4.5z" />
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 6.75h.75v.75h-.75v-.75zM6.75 16.5h.75v.75h-.75V16.5zM16.5 6.75h.75v.75h-.75v-.75zM13.5 13.5h.75v.75h-.75v-.75zM13.5 19.5h.75v.75h-.75v-.75zM19.5 13.5h.75v.75h-.75v-.75zM19.5 19.5h.75v.75h-.75v-.75zM16.5 16.5h.75v.75h-.75v-.75z" />
-          </svg>
-          {scanState === "starting" ? "Starting camera…" : "Scan QR code"}
-        </button>
-      )}
-      {scanError && (
-        <p className="text-sm text-red-600 bg-red-50 rounded-lg px-3 py-2">{scanError}</p>
-      )}
-
-      {/* Divider */}
-      <div className="flex items-center gap-3">
-        <div className="flex-1 h-px bg-stone-200" />
-        <span className="text-xs uppercase tracking-widest text-stone-400">or enter ID</span>
-        <div className="flex-1 h-px bg-stone-200" />
-      </div>
-
-      {/* Manual lookup with OCR camera fallback */}
-      <form onSubmit={handleSubmit} className="space-y-2">
-        <div className="relative flex">
-          <input
-            type="text"
-            value={ledgerInput}
-            onChange={e => { setLedgerInput(e.target.value); setInputError(null); }}
-            placeholder="PTRN-2026-XXXX-XXXX"
-            spellCheck={false}
-            autoCapitalize="characters"
-            inputMode="text"
-            className={`flex-1 h-12 px-3 pr-12 rounded-lg border text-sm uppercase tracking-wider focus:outline-none focus:ring-2 focus:ring-stone-900 ${
-              inputError ? "border-red-300" : "border-stone-200"
-            }`}
-          />
-          <button
-            type="button"
-            onClick={() => ocrInputRef.current?.click()}
-            disabled={ocrBusy}
-            aria-label="Scan ledger ID with camera"
-            className="absolute right-1.5 top-1.5 bottom-1.5 px-2.5 flex items-center justify-center rounded-md text-stone-500 hover:text-stone-900 hover:bg-stone-100 transition-colors disabled:opacity-50"
-            title="Scan printed ledger ID with camera"
-          >
-            {ocrBusy ? (
-              <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
-                <circle cx="12" cy="12" r="9" stroke="currentColor" strokeWidth="2" opacity="0.25" />
-                <path d="M21 12a9 9 0 00-9-9" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    <div>
+      <form onSubmit={handleSubmit}>
+        <label htmlFor="record-id" className="sr-only">Record ID</label>
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <input
+              id="record-id"
+              type="text"
+              value={ledgerInput}
+              onChange={(e) => { setLedgerInput(e.target.value); setInputError(null); setResult(undefined); }}
+              placeholder="PTRN-2026-XXXX-XXXX"
+              spellCheck={false}
+              autoCapitalize="characters"
+              className={`h-12 w-full border bg-white px-3 pr-12 text-[16px] uppercase tracking-[0.06em] outline-none focus:border-foreground ${inputError ? "border-[color:var(--red)]" : "border-[#D6D3D1]"}`}
+            />
+            <button
+              type="button"
+              onClick={() => ocrInputRef.current?.click()}
+              disabled={ocrBusy}
+              aria-label="Read the printed ID from a photo"
+              title="Read the printed ID from a photo"
+              className="absolute bottom-1.5 right-1.5 top-1.5 flex items-center px-2.5 text-[color:var(--ink3)] hover:bg-[#EDEBE8] hover:text-foreground disabled:opacity-50"
+            >
+              <svg className={`h-5 w-5 ${ocrBusy ? "animate-pulse" : ""}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
+                <path strokeLinejoin="round" d="M6.75 7.5l1.5-2.25h7.5l1.5 2.25H21v11.25H3V7.5h3.75z" />
+                <circle cx="12" cy="13" r="3.5" />
               </svg>
-            ) : (
-              <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M6.75 7.5l1.5-2.25h7.5l1.5 2.25H21a.75.75 0 01.75.75V18a.75.75 0 01-.75.75H3A.75.75 0 012.25 18V8.25A.75.75 0 013 7.5h3.75z" />
-                <circle cx="12" cy="13" r="3.5" stroke="currentColor" strokeWidth={1.6} />
-              </svg>
-            )}
+            </button>
+            <input
+              ref={ocrInputRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleOcrFile(f);
+                e.target.value = "";
+              }}
+            />
+          </div>
+          <button type="submit" disabled={!ledgerInput.trim() || pending} className="btn btn-primary h-12 px-[22px] disabled:opacity-40">
+            {pending ? "Looking…" : "Look up"}
           </button>
-          {/* Hidden capture input — Safari/Chrome on mobile open the back camera
-              directly when capture="environment" is set. On desktop it falls
-              back to a file picker, so users can upload a photo of the
-              certificate too. */}
-          <input
-            ref={ocrInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            className="hidden"
-            onChange={e => {
-              const f = e.target.files?.[0];
-              if (f) handleOcrFile(f);
-              e.target.value = "";
-            }}
-          />
         </div>
-        {inputError && <p className="text-sm text-red-600">{inputError}</p>}
-        {ocrError && <p className="text-sm text-red-600">{ocrError}</p>}
-
-        <button
-          type="submit"
-          disabled={!ledgerInput.trim()}
-          className="w-full h-11 bg-stone-900 text-white text-sm font-medium rounded-lg hover:bg-stone-700 transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-        >
-          Verify provenance
-        </button>
-        <p className="text-xs text-stone-400 text-center pt-1">
-          Tip: tap the camera icon to scan the printed ID instead of typing it.
-        </p>
       </form>
+      <p className="mt-2 text-[13px] leading-5 text-[color:var(--ink3)]">Format: PTRN-YYYY-XXXX-XXXX</p>
+      {inputError && <p className="mt-2 text-[14px] text-[color:var(--red)]">{inputError}</p>}
+      {ocrError && <p className="mt-2 text-[14px] text-[color:var(--red)]">{ocrError}</p>}
+
+      {result && (
+        <Link href={`/provenance/${result.ledgerId}`} className="mt-6 grid grid-cols-[112px_minmax(0,1fr)] gap-4 border border-foreground bg-white p-3.5">
+          <span className="flex h-28 items-center justify-center bg-[#F0EEEA] p-2">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={result.imageUrl} alt="" className="max-h-full max-w-full" />
+          </span>
+          <span className="min-w-0">
+            <span className="block text-[11px] uppercase leading-[14px] tracking-[0.14em]">Record found</span>
+            <span className="mt-1 block text-[17px] leading-[23px]">{result.title}</span>
+            <span className="block text-[13px] leading-5 text-[color:var(--ink3)]">
+              {result.artist}{result.year ? `, ${result.year}` : ""}{result.tier ? ` · ${result.tier}` : ""}
+            </span>
+            <span className="mt-1.5 inline-block border-b border-[#A8A29E] text-[14px]">Open the record →</span>
+          </span>
+        </Link>
+      )}
+      {result === null && (
+        <div className="mt-6 border-l-2 border-[color:var(--amber)] bg-[color:var(--amber-tint)] px-3.5 py-3 text-[14px] leading-5">
+          <b className="font-medium">No record with that ID</b>
+          <br />
+          <span className="text-[13px] text-[#44403C]">Check the letters against the certificate. O and 0 are easy to mix up.</span>
+        </div>
+      )}
+
+      <div className="mt-7 border-t border-border pt-5">
+        <div id={SCANNER_DIV_ID} className={`overflow-hidden bg-[#1c1917] ${scanState === "scanning" ? "mb-3 block min-h-[280px]" : "hidden"}`} />
+        {scanState === "scanning" ? (
+          <button type="button" onClick={stopScan} className="btn btn-outline">Stop camera</button>
+        ) : (
+          <button type="button" onClick={startScan} disabled={scanState === "starting"} className="btn btn-outline disabled:opacity-60">
+            <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.6} aria-hidden>
+              <path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h2v2h-2zM18 18h2v2h-2zM14 18h2M18 14h2" />
+            </svg>
+            {scanState === "starting" ? "Starting camera…" : "Scan the QR code"}
+          </button>
+        )}
+        {scanError && <p className="mt-2 text-[14px] text-[color:var(--red)]">{scanError}</p>}
+      </div>
     </div>
   );
 }

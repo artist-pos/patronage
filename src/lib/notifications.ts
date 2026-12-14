@@ -14,7 +14,8 @@ export type NotificationType =
   | "org_opportunity"
   | "opportunity_invite"
   | "note_reply"
-  | "notice_reply";
+  | "notice_reply"
+  | "thanks";
 
 export interface Notification {
   id: string;

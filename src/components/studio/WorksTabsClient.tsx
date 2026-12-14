@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import {
   WorksManager,
@@ -10,7 +10,9 @@ import {
 } from "@/components/dashboard/WorksTable";
 
 interface Props {
-  initialView: "list" | "grid";
+  /** Portfolio (every work) or For sale (listed and sold), as on the R11 Studio board. */
+  mode: "portfolio" | "sale";
+  initialView: "list" | "grid" | "table";
   initialFilter: WorksFilter;
   profileComplete: boolean;
   missingFields: { key: string; label: string; href: string }[];
@@ -22,22 +24,19 @@ interface Props {
   stripeConnectEnabled: boolean;
 }
 
-const FILTERS: { key: WorksFilter; label: string }[] = [
-  { key: "all",      label: "All" },
-  { key: "for-sale", label: "For sale" },
-  { key: "sold",     label: "Sold" },
-  { key: "featured", label: "Featured" },
-  { key: "archival", label: "Archival" },
-];
+const MAX_FEATURED = 8;
 
 export function WorksTabsClient({
-  initialView, initialFilter, profileComplete, missingFields,
-  works, engagementMap, pendingConfirmationCount, seriesList, stripeConnectEnabled,
+  mode, initialView, initialFilter, profileComplete, missingFields,
+  works, featuredCount: initialFeatured, engagementMap, pendingConfirmationCount, seriesList, stripeConnectEnabled,
 }: Props) {
   const [filter, setFilter] = useState<WorksFilter>(initialFilter);
-  const [view, setView] = useState<"list" | "grid">(initialView);
+  const [view, setView] = useState<"list" | "grid" | "table">(initialView);
+  const [featured, setFeatured] = useState(initialFeatured + seriesList.filter((s) => s.is_featured).length);
+  const [pick, setPick] = useState(false);
+  const onFeaturedCount = useCallback((n: number) => setFeatured(n), []);
 
-  const seriesItems: SeriesRow[] = seriesList.map(s => ({
+  const seriesItems: SeriesRow[] = seriesList.map((s) => ({
     _kind: "series" as const,
     id: s.id,
     title: s.title,
@@ -47,126 +46,163 @@ export function WorksTabsClient({
     position: s.position,
   }));
 
-  function syncUrl(next: { filter?: WorksFilter; view?: "list" | "grid" }) {
-    const f = next.filter ?? filter;
-    const v = next.view ?? view;
-    window.history.replaceState(null, "", `/studio/works?wf=${f}&view=${v}`);
+  const base = mode === "sale" ? "/studio/for-sale" : "/studio/works";
+  function syncUrl(f: WorksFilter, v: string) {
+    const q = mode === "sale" ? (f === "sold" ? "?tab=sold" : "") : `?wf=${f}&view=${v}`;
+    window.history.replaceState(null, "", `${base}${q}`);
   }
-  function changeFilter(f: WorksFilter) { setFilter(f); syncUrl({ filter: f }); }
-  function changeView(v: "list" | "grid") { setView(v); syncUrl({ view: v }); }
+  function changeFilter(f: WorksFilter) { setFilter(f); syncUrl(f, view); }
+  function changeView(v: "list" | "grid") { setView(v); syncUrl(filter, v); }
 
-  const counts: Record<WorksFilter, number> = {
-    all:        works.length + seriesItems.length,
-    "for-sale": works.filter(w => w.status === "for-sale").length,
-    sold:       works.filter(w => w.status === "sold").length,
-    featured:   works.filter(w => w.is_featured).length + seriesItems.filter(s => s.is_featured).length,
-    archival:   works.filter(w => w.status === "archival").length + seriesItems.length,
-  };
-  const hasForSale = counts["for-sale"] > 0;
+  const tabs: { key: WorksFilter; label: string }[] =
+    mode === "sale"
+      ? [{ key: "for-sale", label: "Listed" }, { key: "sold", label: "Sold" }]
+      : [
+          { key: "all", label: "All work" },
+          { key: "featured", label: `Featured on profile · ${featured} of ${MAX_FEATURED}` },
+          { key: "series", label: "Series and folios" },
+          { key: "hidden", label: "Hidden from archive" },
+        ];
+
+  const unlisted = works.filter((w) => w.status === "archival");
+  const hasForSale = works.some((w) => w.status === "for-sale");
+
+  const amber = "border-l-2 border-[#a45a06] bg-[#FBF4EA] px-4 py-3 text-[14px] leading-5";
 
   return (
-    <div className="space-y-6">
-      {!stripeConnectEnabled && (
-        <div className="flex items-center justify-between border border-stone-200 bg-stone-50 px-4 py-3 ">
-          <p className="text-sm text-stone-700">
-            Connect a Stripe account to list works for sale. Any previously listed works have been delisted until you connect.
-          </p>
-          <Link href="/studio/earnings" className="text-sm text-stone-900 font-medium underline underline-offset-2 shrink-0 ml-4 whitespace-nowrap">
-            Connect Stripe
-          </Link>
+    <div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+        <div>
+          <p className="text-[13px] text-[color:var(--ink3)]">{mode === "sale" ? "Selling" : "Studio"}</p>
+          <h2 className="mt-1 text-[28px] font-normal leading-[34px] tracking-[-0.01em] sm:text-[32px] sm:leading-[38px]">
+            {mode === "sale" ? "For sale" : "Portfolio"}
+          </h2>
         </div>
-      )}
-
-      {pendingConfirmationCount > 0 && (
-        <div className="flex items-center justify-between border border-[#a45a06] bg-[#FBF4EA] px-4 py-3">
-          <p className="text-sm text-amber-900">
-            <span className="font-medium">{pendingConfirmationCount}</span> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.
-          </p>
-          <Link href="/studio/pending-confirmations" className="text-sm text-amber-900 underline underline-offset-2 shrink-0 ml-4">
-            Review
-          </Link>
+        <div className="flex flex-wrap gap-2">
+          {mode === "sale" ? (
+            <>
+              <Link href="/studio/works/new?mode=sale" className="btn btn-outline">Log a sale</Link>
+              <button type="button" onClick={() => setPick((p) => !p)} aria-expanded={pick} className="btn btn-primary">
+                List a work from your portfolio
+              </button>
+            </>
+          ) : (
+            <>
+              <Link href="/studio/series/new" className="btn btn-outline">New series or folio</Link>
+              <Link href="/studio/works/new" className="btn btn-primary">
+                <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><path d="M8 3v10M3 8h10" /></svg>
+                Add a work
+              </Link>
+            </>
+          )}
         </div>
-      )}
+      </div>
 
-      {hasForSale && !profileComplete && missingFields.length > 0 && (
-        <div className="border border-[#a45a06] bg-[#FBF4EA] px-4 py-3 space-y-1">
-          <p className="text-sm font-medium text-amber-900">Your listed works aren&apos;t publicly visible yet.</p>
-          <p className="text-sm text-amber-800">
-            Complete your profile to show works for sale. Add:{" "}
+      <div className="space-y-3">
+        {pendingConfirmationCount > 0 && (
+          <div className={`${amber} flex items-center justify-between gap-4`}>
+            <span><b className="font-medium">{pendingConfirmationCount}</b> work{pendingConfirmationCount !== 1 ? "s" : ""} need attribution confirmation.</span>
+            <Link href="/studio/pending-confirmations" className="shrink-0 border-b border-current">Review</Link>
+          </div>
+        )}
+
+        {mode === "sale" && !stripeConnectEnabled && (
+          <div className="flex flex-wrap items-center justify-between gap-4 border border-dashed border-[#C9C4BE] px-5 py-4 text-[14px] leading-[21px]">
+            <span>Connect Stripe to list works for sale.</span>
+            <Link href="/studio/connect" className="btn btn-outline">Connect payouts</Link>
+          </div>
+        )}
+
+        {mode === "sale" && hasForSale && !profileComplete && missingFields.length > 0 && (
+          <div className={amber}>
+            <b className="font-medium">Your listed works aren’t publicly visible yet.</b>{" "}
+            Complete your profile to show them. Add:{" "}
             {missingFields.map((f, i) => (
               <span key={f.key}>
                 {i > 0 && ", "}
-                <a href={f.href} className="underline underline-offset-2 hover:text-amber-950 transition-colors">{f.label}</a>
+                <a href={f.href} className="underline underline-offset-2">{f.label}</a>
               </span>
             ))}
-          </p>
-        </div>
-      )}
+          </div>
+        )}
 
-      {/* Toolbar: filter pills + view toggle + add actions */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-1.5">
-          {FILTERS.map(({ key, label }) => (
+        {mode === "sale" && pick && (
+          <div className="border border-border bg-white px-4 py-3">
+            <p className="text-[13px] text-[color:var(--ink3)]">Not listed yet</p>
+            {unlisted.length === 0 ? (
+              <p className="py-3 text-[14px]">Every work in your portfolio is listed or sold.</p>
+            ) : (
+              <div className="max-h-[320px] overflow-y-auto">
+                {unlisted.map((w) => (
+                  <div key={w.id} className="flex items-center gap-3 border-b border-[#EFEEEC] py-2.5 last:border-0">
+                    {w.content_type === "image" ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img src={w.url} alt="" className="h-12 w-auto max-w-[96px] object-contain" />
+                    ) : (
+                      <span className="flex h-12 w-12 items-center justify-center bg-[#F0EEEA] text-[10px] uppercase text-[color:var(--ink3)]">{w.content_type}</span>
+                    )}
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-[14px]">{w.title ?? w.caption ?? "Untitled"}</span>
+                      <span className="block text-[13px] text-[color:var(--ink3)]">{w.medium ? `${w.medium} · ` : ""}in your portfolio</span>
+                    </span>
+                    <Link href={`/studio/works/${w.id}`} className="btn btn-outline shrink-0">Set a price and list</Link>
+                  </div>
+                ))}
+              </div>
+            )}
+            <p className="border-t border-[#EFEEEC] pt-2 text-[13px] text-[color:var(--ink3)]">
+              Made something new? <Link href="/studio/works/new?mode=list" className="border-b border-[#A8A29E] text-foreground">Add it to your portfolio first</Link>.
+            </p>
+          </div>
+        )}
+      </div>
+
+      <div className="mb-6 mt-3 flex items-center justify-between gap-6 border-b border-border">
+        <div className="-mb-px flex gap-6 overflow-x-auto [scrollbar-width:none]">
+          {tabs.map(({ key, label }) => (
             <button
               key={key}
+              type="button"
               onClick={() => changeFilter(key)}
-              className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                filter === key
-                  ? "bg-black text-white border-black"
-                  : "border-border text-muted-foreground hover:border-foreground hover:text-foreground"
-              }`}
+              className={`h-10 whitespace-nowrap border-b-2 text-[14px] ${filter === key ? "border-foreground text-foreground" : "border-transparent text-[color:var(--ink3)] hover:text-foreground"}`}
             >
-              {label} <span className={filter === key ? "opacity-70" : "opacity-50"}>{counts[key]}</span>
+              {label}
             </button>
           ))}
         </div>
+        {mode === "portfolio" && (
+          <div className="mb-1.5 inline-flex shrink-0 border border-[#D6D3D1] bg-white">
+            {(["grid", "list"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => changeView(v)}
+                aria-pressed={view === v}
+                className={`h-[30px] px-3 text-[13px] ${view === v ? "bg-foreground text-white" : "text-[#57534E]"}`}
+              >
+                {v === "grid" ? "Grid" : "List"}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-        <div className="flex items-center gap-1 border border-border p-0.5">
-          <button
-            onClick={() => changeView("list")}
-            title="List view"
-            className={`w-7 h-7 flex items-center justify-center transition-colors ${view === "list" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5">
-              <line x1="2" y1="4" x2="14" y2="4" /><line x1="2" y1="8" x2="14" y2="8" /><line x1="2" y1="12" x2="14" y2="12" />
-            </svg>
-          </button>
-          <button
-            onClick={() => changeView("grid")}
-            title="Grid view"
-            className={`w-7 h-7 flex items-center justify-center transition-colors ${view === "grid" ? "bg-muted text-foreground" : "text-muted-foreground hover:text-foreground"}`}
-          >
-            <svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor">
-              <rect x="2" y="2" width="5" height="5" rx="1" /><rect x="9" y="2" width="5" height="5" rx="1" />
-              <rect x="2" y="9" width="5" height="5" rx="1" /><rect x="9" y="9" width="5" height="5" rx="1" />
-            </svg>
-          </button>
+      {mode === "portfolio" && works.length === 0 && seriesItems.length === 0 ? (
+        <div className="flex items-center justify-between gap-6 border border-dashed border-[#C9C4BE] px-5 py-4 text-[14px] leading-[21px]">
+          <span>Add the first thing you’ve made. No price needed.</span>
+          <Link href="/studio/works/new" className="btn btn-primary">Add a work</Link>
         </div>
-      </div>
-
-      <WorksManager
-        works={works}
-        seriesItems={seriesItems}
-        featuredCount={counts.featured}
-        engagementMap={engagementMap}
-        filter={filter}
-        view={view}
-      />
-
-      <div className="pt-4 border-t border-border flex flex-wrap items-center gap-3">
-        <Link href="/studio/works/new?mode=list" className="text-sm bg-black text-white px-4 py-2 hover:opacity-80 transition-opacity">
-          + Add Available Work
-        </Link>
-        <Link href="/studio/works/new" className="text-sm border border-border px-4 py-2 hover:bg-muted/40 transition-colors">
-          + Add work
-        </Link>
-        <Link href="/studio/works/new?mode=sale" className="text-sm border border-border px-4 py-2 hover:bg-muted/40 transition-colors">
-          + Log a sale
-        </Link>
-        <Link href="/studio/series/new" className="text-sm border border-border px-4 py-2 hover:bg-muted/40 transition-colors">
-          + New series
-        </Link>
-      </div>
+      ) : (
+        <WorksManager
+          works={works}
+          seriesItems={mode === "sale" ? [] : seriesItems}
+          featuredCount={featured}
+          engagementMap={engagementMap}
+          filter={filter}
+          view={view}
+          onFeaturedCount={mode === "portfolio" ? onFeaturedCount : undefined}
+        />
+      )}
     </div>
   );
 }

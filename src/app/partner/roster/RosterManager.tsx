@@ -104,27 +104,23 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
   const waiting = entries.filter((e) => !e.accepted);
 
   return (
-    <section className="space-y-6">
-      {/* ── Add ── */}
-      <div className="space-y-3 bg-[color:var(--brand-sub)] p-5">
-        <label
-          htmlFor="roster-search"
-          className="block text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]"
-        >
-          Add an artist
+    <section>
+      {/* ── Add (R11 Partner roster board) ── */}
+      <div className="border border-border bg-white px-5 py-4">
+        <label htmlFor="roster-search" className="mb-2.5 block text-[12px] font-medium uppercase tracking-[0.12em]">
+          Invite an artist already on Patronage
         </label>
-
         <input
           id="roster-search"
           type="text"
           value={query}
           onChange={(e) => runSearch(e.target.value)}
           placeholder="Search by name or username"
-          className="w-full max-w-md border border-border bg-card px-3 py-2.5 text-[15px] outline-none focus:border-foreground"
+          className="h-10 w-full border border-[#D6D3D1] bg-white px-2.5 text-[14px] outline-none focus:border-foreground"
         />
 
         {candidates.length > 0 && !picked && (
-          <ul className="max-w-md divide-y divide-border border border-border bg-card">
+          <ul className="border-x border-b border-border">
             {candidates.map((c) => (
               <li key={c.id}>
                 <button
@@ -134,12 +130,11 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
                     setQuery(c.full_name ?? c.username);
                     setCandidates([]);
                   }}
-                  className="flex w-full items-center gap-3 px-3 py-2.5 text-left transition-colors hover:bg-[color:var(--tint)]"
+                  className="grid w-full grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 px-2.5 py-2 text-left hover:bg-[#F5F4F1]"
                 >
-                  <span className="text-[14px]">{c.full_name ?? c.username}</span>
-                  <span className="ml-auto text-xs text-[color:var(--fg-subtle)]">
-                    {c.city ?? `@${c.username}`}
-                  </span>
+                  <Avatar url={c.avatar_url} name={c.full_name ?? c.username} />
+                  <span className="truncate text-[14px]">{c.full_name ?? c.username}</span>
+                  <span className="text-[13px] text-[color:var(--ink3)]">{c.city ?? `@${c.username}`}</span>
                 </button>
               </li>
             ))}
@@ -147,116 +142,84 @@ export function RosterManager({ entries, isAlumni, rosterNoun, orgId, canListNow
         )}
 
         {picked && (
-          <div className="space-y-3">
-            <p className="text-[14px]">
-              Invite <strong>{picked.full_name ?? picked.username}</strong> as a{" "}
-              {rosterNoun}.
-            </p>
-
+          <div className="mt-3 space-y-3 border-t border-[#EFEEEC] pt-3 text-[14px]">
+            <p>Invite <b className="font-medium">{picked.full_name ?? picked.username}</b> as a {rosterNoun}.</p>
             {isAlumni && (
               <div className="flex flex-wrap items-end gap-3">
-                <YearField
-                  id="start-year"
-                  label="From"
-                  value={startYear}
-                  onChange={setStartYear}
-                />
-                <YearField
-                  id="end-year"
-                  label="To"
-                  value={endYear}
-                  onChange={setEndYear}
-                  hint="Leave empty if they are still there"
-                />
+                <YearField id="start-year" label="From" value={startYear} onChange={setStartYear} />
+                <YearField id="end-year" label="To" value={endYear} onChange={setEndYear} hint="Leave empty if they are still there" />
               </div>
             )}
-
             {canListNow && (
-              <label className="flex max-w-md items-start gap-2 text-[13px]">
-                <input
-                  type="checkbox"
-                  checked={listNow}
-                  onChange={(e) => setListNow(e.target.checked)}
-                  className="mt-0.5"
-                />
-                <span>
-                  They&rsquo;ve already agreed. List them now, without waiting for them to accept. They&rsquo;re
-                  messaged to let them know.
-                </span>
+              <label className="flex items-start gap-2 text-[13px]">
+                <input type="checkbox" checked={listNow} onChange={(e) => setListNow(e.target.checked)} className="mt-0.5" />
+                <span>They&rsquo;ve already agreed. List them now, without waiting for them to accept. They&rsquo;re messaged to let them know.</span>
               </label>
             )}
-
             <div className="flex items-center gap-3">
-              <button
-                type="button"
-                onClick={submit}
-                disabled={pending}
-                className="bg-brand px-[22px] py-2.5 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
-              >
+              <button type="button" onClick={submit} disabled={pending} className="btn btn-primary disabled:opacity-50">
                 {pending ? "Saving…" : canListNow && listNow ? "List now" : "Send invitation"}
               </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setPicked(null);
-                  setQuery("");
-                }}
-                className="text-xs text-muted-foreground underline underline-offset-2"
-              >
+              <button type="button" onClick={() => { setPicked(null); setQuery(""); }} className="text-[13px] text-[color:var(--ink3)] underline">
                 Cancel
               </button>
             </div>
           </div>
         )}
 
-        <p className="text-xs text-[color:var(--fg-muted)]">
-          They confirm before appearing anywhere public.
-        </p>
-
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        {toast && (
-          <p aria-live="polite" className="text-xs text-[color:var(--fg-muted)]">
-            {toast}
-          </p>
-        )}
+        <p className="mt-2.5 text-[13px] text-[color:var(--ink3)]">They confirm before appearing anywhere public.</p>
+        {error && <p className="mt-2 text-[14px] text-[color:var(--red)]">{error}</p>}
       </div>
 
-      {/* ── The list ── */}
       {accepted.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
-            {isAlumni ? "Been through" : "On your page"}
+        <>
+          <h2 className="mb-2 mt-[26px] border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">
+            {isAlumni ? "Been through" : "On your page"} · {accepted.length}
           </h2>
-          <ul className="divide-y divide-border border-y border-border">
+          <ul>
             {accepted.map((e) => (
               <Row key={e.membershipId} entry={e} isAlumni={isAlumni} onFlash={flash} orgId={orgId} />
             ))}
           </ul>
-        </div>
+        </>
       )}
 
       {waiting.length > 0 && (
-        <div className="space-y-3">
-          <h2 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
-            Waiting for them to confirm
+        <>
+          <h2 className="mb-2 mt-[22px] border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">
+            Waiting for them to confirm · {waiting.length}
           </h2>
-          <ul className="divide-y divide-border border-y border-border">
+          <ul>
             {waiting.map((e) => (
               <Row key={e.membershipId} entry={e} isAlumni={isAlumni} onFlash={flash} orgId={orgId} />
             ))}
           </ul>
-        </div>
+        </>
       )}
 
-      {entries.length === 0 && (
-        <p className="text-sm text-muted-foreground">
-          Nobody on your list yet. Search above, or invite artists in bulk below.
-        </p>
+      {entries.length === 0 && <p className="mt-[22px] text-[14px] text-[color:var(--ink3)]">Nobody on your list yet.</p>}
+
+      {toast && (
+        <div role="status" className="fixed bottom-6 left-1/2 z-50 -translate-x-1/2 bg-foreground px-4 py-2.5 text-[14px] text-white">
+          {toast}
+        </div>
       )}
     </section>
   );
 }
 
+function Avatar({ url, name }: { url: string | null; name: string }) {
+  return (
+    <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden bg-[#E7E5E4] text-[12px] text-[#57534E]">
+      {url ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={url} alt="" className="h-full w-full object-cover" />
+      ) : (
+        name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase()
+      )}
+    </span>
+  );
+}
 function YearField({
   id,
   label,
@@ -310,42 +273,35 @@ function Row({
 
   const years = formatYears(entry.startYear, entry.endYear);
 
+  const [menu, setMenu] = useState(false);
+  const name = entry.fullName ?? entry.username;
+  const remove = () =>
+    start(async () => {
+      const result = await removeFromRoster(entry.membershipId, orgId);
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onFlash(entry.accepted ? "Removed from your page." : "Invitation withdrawn.");
+    });
+
   return (
-    <li className="flex flex-wrap items-center gap-3 py-3">
-      <Link
-        href={`/${entry.username}`}
-        className="text-[14.5px] transition-colors hover:text-[color:var(--brand)]"
-      >
-        {entry.fullName ?? entry.username}
-      </Link>
-
-      {isAlumni && !editing && (
-        <span className="text-xs text-[color:var(--fg-subtle)]">
-          {years ?? "no years set"}
-        </span>
-      )}
-
-      {isAlumni && editing && (
-        <span className="flex items-center gap-2">
-          <input
-            type="number"
-            aria-label="From year"
-            value={startYear}
-            onChange={(e) => setStartYear(e.target.value)}
-            className="w-20 border border-border bg-card px-2 py-1 text-[13px] outline-none focus:border-foreground"
-          />
-          <span className="text-xs text-[color:var(--fg-subtle)]">to</span>
-          <input
-            type="number"
-            aria-label="To year"
-            value={endYear}
-            onChange={(e) => setEndYear(e.target.value)}
-            className="w-20 border border-border bg-card px-2 py-1 text-[13px] outline-none focus:border-foreground"
-          />
-        </span>
-      )}
-
-      <span className="ml-auto flex items-center gap-3">
+    <li className="group relative grid grid-cols-[36px_minmax(0,1fr)_auto] items-center gap-3 border-b border-[#EFEEEC] py-2.5 sm:grid-cols-[36px_minmax(0,1fr)_140px_auto]">
+      <Avatar url={entry.avatarUrl} name={name} />
+      <span className="min-w-0">
+        <Link href={`/${entry.username}`} className="block truncate text-[14px] hover:text-[color:var(--brand)]">{name}</Link>
+        {isAlumni && !editing && <span className="block text-[13px] text-[color:var(--ink3)]">{years ?? "no years set"}</span>}
+        {!entry.accepted && !isAlumni && <span className="block text-[13px] text-[color:var(--ink3)]">Invited</span>}
+        {isAlumni && editing && (
+          <span className="mt-1 flex items-center gap-2">
+            <input type="number" aria-label="From year" value={startYear} onChange={(e) => setStartYear(e.target.value)} className="w-20 border border-border bg-white px-2 py-1 text-[13px] outline-none focus:border-foreground" />
+            <span className="text-[13px] text-[color:var(--ink3)]">to</span>
+            <input type="number" aria-label="To year" value={endYear} onChange={(e) => setEndYear(e.target.value)} className="w-20 border border-border bg-white px-2 py-1 text-[13px] outline-none focus:border-foreground" />
+          </span>
+        )}
+      </span>
+      <span className="hidden text-[13px] text-[color:var(--ink3)] sm:block">{entry.city ?? ""}</span>
+      <span className="flex items-center gap-1">
         {isAlumni && (
           <button
             type="button"
@@ -357,12 +313,7 @@ function Row({
               }
               setError(null);
               start(async () => {
-                const result = await updateRosterYears(
-                  entry.membershipId,
-                  startYear ? Number(startYear) : null,
-                  endYear ? Number(endYear) : null,
-                  orgId,
-                );
+                const result = await updateRosterYears(entry.membershipId, startYear ? Number(startYear) : null, endYear ? Number(endYear) : null, orgId);
                 if (result.error) {
                   setError(result.error);
                   return;
@@ -371,36 +322,47 @@ function Row({
                 onFlash("Years updated.");
               });
             }}
-            className="text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-foreground"
+            className="h-7 px-2 text-[13px] text-[#44403C] hover:bg-[#EDEBE8]"
           >
             {editing ? (pending ? "Saving…" : "Save") : "Edit years"}
           </button>
         )}
-
-        <button
-          type="button"
-          disabled={pending}
-          onClick={() => {
-            start(async () => {
-              const result = await removeFromRoster(entry.membershipId, orgId);
-              if (result.error) {
-                setError(result.error);
-                return;
-              }
-              onFlash("Removed.");
-            });
-          }}
-          className="text-xs text-muted-foreground underline underline-offset-2 transition-colors hover:text-destructive"
-        >
-          Remove
-        </button>
+        {entry.accepted ? (
+          <>
+            <button type="button" aria-label={`More actions for ${name}`} aria-haspopup="menu" aria-expanded={menu} onClick={() => setMenu((m) => !m)} className="h-7 w-7 text-[#44403C] hover:bg-[#EDEBE8]">
+              ⋯
+            </button>
+            {menu && (
+              <div role="menu" className="absolute right-0 top-full z-20 min-w-[200px] border border-border bg-white py-1 text-[14px] shadow-md" onMouseLeave={() => setMenu(false)}>
+                <Link role="menuitem" href={`/${entry.username}`} className="block px-3 py-1.5 hover:bg-[#F5F4F1]">View profile</Link>
+                <button
+                  role="menuitem"
+                  type="button"
+                  onClick={() => {
+                    navigator.clipboard.writeText(`${window.location.origin}/${entry.username}`).then(() => onFlash("Profile link copied."));
+                    setMenu(false);
+                  }}
+                  className="block w-full px-3 py-1.5 text-left hover:bg-[#F5F4F1]"
+                >
+                  Copy their profile link
+                </button>
+                <hr className="my-1 border-[#EFEEEC]" />
+                <button role="menuitem" type="button" disabled={pending} onClick={() => { setMenu(false); remove(); }} className="block w-full px-3 py-1.5 text-left text-[color:var(--red)] hover:bg-[#F5F4F1]">
+                  Remove from your page
+                </button>
+              </div>
+            )}
+          </>
+        ) : (
+          <button type="button" disabled={pending} onClick={remove} className="h-7 px-2 text-[13px] text-[#57534E] hover:bg-[#EDEBE8]">
+            Withdraw
+          </button>
+        )}
       </span>
-
-      {error && <p className="w-full text-sm text-destructive">{error}</p>}
+      {error && <p className="col-span-full text-[14px] text-[color:var(--red)]">{error}</p>}
     </li>
   );
 }
-
 function formatYears(start: number | null, end: number | null): string | null {
   if (start === null && end === null) return null;
   if (start !== null && end === null) return `${start} to now`;

@@ -1570,6 +1570,73 @@ function partnerNoticeHtml({
 }
 
 
+/**
+ * Someone was thanked by email. Not a referral: the acknowledgement itself,
+ * with the work, so there's a real reason to look. No account needed to view.
+ */
+export async function sendThanksEmail({
+  to,
+  recipientName,
+  artistName,
+  workTitle,
+  workDetail,
+  kindLabel,
+  imageUrl,
+  message,
+  link,
+}: {
+  to: string;
+  /** As the artist wrote it. The email is private to them, so it is used even when the thanks is anonymous. */
+  recipientName: string;
+  artistName: string;
+  workTitle: string;
+  /** Year · medium · size for a work, or the update's caption for a project. */
+  workDetail: string | null;
+  kindLabel: "artwork" | "project";
+  imageUrl: string | null;
+  message: string | null;
+  link: string;
+}): Promise<void> {
+  // The post itself, as a card: picture, title, then year/medium or the caption.
+  const img = imageUrl && /^https:\/\//.test(imageUrl)
+    ? `<a href="${link}" style="display:block;text-decoration:none;"><img src="${escHtml(imageUrl)}" alt="${escHtml(workTitle)}" width="550" style="display:block;width:100%;max-width:550px;height:auto;background:#f5f4f1;border:0;"></a>`
+    : "";
+  const first = recipientName.trim().split(/\s+/)[0] ?? "";
+  const card = `<table width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #e7e5e4;margin:0 0 24px;">
+        <tr><td style="padding:0;">${img}</td></tr>
+        <tr><td style="padding:14px 16px 16px;">
+          <p style="font-size:17px;margin:0;color:#0a0a0a;">${escHtml(workTitle)}</p>
+          <p style="font-size:13px;color:#737373;margin:2px 0 0;">${escHtml(artistName)}${workDetail && kindLabel === "artwork" ? ` &middot; ${escHtml(workDetail)}` : ""}</p>
+          ${workDetail && kindLabel === "project" ? `<p style="font-size:14px;line-height:21px;color:#44403c;margin:10px 0 0;">${escHtml(workDetail)}</p>` : ""}
+        </td></tr>
+      </table>`;
+  await getResend().emails.send({
+    from: FROM,
+    to,
+    subject: `${artistName} has thanked you`,
+    html: `<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head>
+<body style="font-family:system-ui,sans-serif;background:#fff;color:#000;margin:0;padding:0;">
+  <table width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;margin:0 auto;padding:40px 24px;">
+    <tr><td>
+      <p style="font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin:0 0 28px;">Patronage</p>
+      <h1 style="font-size:28px;font-weight:400;line-height:34px;margin:0 0 6px;">${first ? `${escHtml(first)}, you&rsquo;ve` : "You&rsquo;ve"} been thanked.</h1>
+      <p style="color:#737373;font-size:15px;margin:0 0 28px;"><strong style="color:#0a0a0a;font-weight:500;">${escHtml(artistName)}</strong> has acknowledged your contribution.</p>
+      ${card}
+      ${message ? `<p style="font-size:17px;line-height:26px;margin:0 0 8px;border-left:2px solid #1C5B58;padding-left:14px;">&ldquo;${escHtml(message)}&rdquo;</p>
+      <p style="font-size:13px;color:#737373;margin:0 0 24px;padding-left:16px;">Thanks from ${escHtml(artistName)}</p>` : ""}
+      <p style="font-size:14px;color:#44403c;margin:0 0 24px;">Your contribution is part of this ${kindLabel}&rsquo;s story.</p>
+      <a href="${link}" style="display:inline-block;background:#1C5B58;color:#fff;padding:12px 20px;font-size:14px;text-decoration:none;">View ${kindLabel} and acknowledgement &rarr;</a>
+      <p style="font-size:13px;color:#737373;margin:16px 0 0;">You don&rsquo;t need an account to view the original ${kindLabel}.</p>
+      <p style="color:#a8a29e;font-size:12px;margin:36px 0 0;"><a href="${SITE_URL}" style="color:#a8a29e;">patronage.nz</a></p>
+    </td></tr>
+  </table>
+</body>
+</html>`,
+  });
+}
+
 /** Invite someone to review an opportunity. The link signs them straight in. */
 export async function sendCollaboratorInvite({
   to,

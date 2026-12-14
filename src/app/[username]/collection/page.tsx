@@ -78,8 +78,8 @@ export default async function PublicCollectionPage({ params }: Props) {
   return (
     <main className="max-w-[1600px] mx-auto px-4 sm:px-6 py-12">
       <header className="mb-10 space-y-2">
-        <p className="text-xs uppercase tracking-widest text-stone-400">Collection</p>
-        <h1 className="text-3xl font-semibold tracking-tight">{headerLabel}</h1>
+        <p className="text-[12px] uppercase tracking-[0.12em] text-[color:var(--ink3)]">Collection</p>
+        <h1 className="text-[36px] font-normal leading-[42px] tracking-[-0.02em]">{headerLabel}</h1>
         {cityLine && (
           <p className="text-sm text-muted-foreground">Currently in {cityLine}</p>
         )}
@@ -90,13 +90,16 @@ export default async function PublicCollectionPage({ params }: Props) {
             </Link>
           </p>
           {!hidden && <CopyEmbedButton username={profile.username} />}
+          {isOwner && (
+            <Link href="/dashboard/collection" className="btn btn-outline h-9">Manage collection</Link>
+          )}
         </div>
         {showDonationCta && (
           <a
             href={profile.donation_url ?? undefined}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-block mt-2 bg-foreground text-background text-sm rounded-lg px-4 py-2 hover:opacity-90 transition-opacity"
+            className="btn btn-primary mt-2"
           >
             Support {displayName}
           </a>

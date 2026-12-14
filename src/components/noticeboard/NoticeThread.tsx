@@ -151,7 +151,7 @@ export function NoticeThread({
           <h2 className="t-section-label">Replies</h2>
           {currentUserId && (replies.length > 0 || isPoster) && (
             <button type="button" onClick={toggleMute} className="text-[11px] text-[color:var(--fg-muted)] hover:text-foreground">
-              {muted ? "Unmute" : "Mute"}
+              {muted ? "Unmute this thread" : "Mute this thread"}
             </button>
           )}
         </div>

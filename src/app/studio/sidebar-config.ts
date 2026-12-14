@@ -20,21 +20,23 @@ const ALL_SECONDARY: SidebarItem[] = [
   { id: "support",       label: "Supporters",          href: "/studio/support" },
   { id: "exhibitions",   label: "Online Exhibitions",  href: "/studio/exhibitions" },
   { id: "my-support",    label: "My Support",          href: "/dashboard?tab=subscriptions" },
+  { id: "for-sale",      label: "For sale",            href: "/studio/for-sale" },
   { id: "earnings",      label: "Earnings & Payouts",  href: "/studio/earnings" },
   { id: "list-opp",      label: "List an Opportunity", href: "/list-an-opportunity" },
   { id: "account",       label: "Account",             href: "/studio/account" },
+  { id: "thanks",        label: "Thanks",              href: "/studio/thanks" },
 ];
 
 // ── Role-based filtering ─────────────────────────────────────────────────────
 
 const ARTIST_PRIMARY  = ["home", "works", "opportunities", "feed", "messages", "collection", "qr-codes"];
-const ARTIST_SECONDARY = ["profile", "provenance", "support", "exhibitions", "earnings", "account"];
+const ARTIST_SECONDARY = ["profile", "provenance", "support", "exhibitions", "for-sale", "earnings", "thanks", "account"];
 
 const PATRON_PRIMARY  = ["home", "opportunities", "messages", "collection"];
-const PATRON_SECONDARY = ["my-support", "account"];
+const PATRON_SECONDARY = ["my-support", "thanks", "account"];
 
 const PARTNER_PRIMARY  = ["home", "roster", "messages"];
-const PARTNER_SECONDARY = ["list-opp", "account"];
+const PARTNER_SECONDARY = ["list-opp", "thanks", "account"];
 
 const OWNER_PRIMARY = [...ARTIST_PRIMARY, "calls", "roster"];
 const OWNER_SECONDARY = [...ARTIST_SECONDARY, "my-support", "list-opp"];
@@ -79,9 +81,9 @@ export function getSections(role: string): { primary: SidebarItem[]; secondary: 
 const GROUPS: { h: string; ids: string[] }[] = [
   { h: "Studio",       ids: ["home", "works", "feed", "exhibitions"] },
   { h: "Find",         ids: ["opportunities"] },
-  { h: "People",       ids: ["messages", "support", "my-support", "collection"] },
+  { h: "People",       ids: ["messages", "support", "my-support", "thanks", "collection"] },
   { h: "Organisation", ids: ["calls", "roster", "list-opp"] },
-  { h: "Selling",      ids: ["earnings", "provenance", "qr-codes"] },
+  { h: "Selling",      ids: ["for-sale", "earnings", "provenance", "qr-codes"] },
   { h: "You",          ids: ["profile", "account"] },
 ];
 
@@ -164,6 +166,7 @@ export function sectionFromPathname(pathname: string): string {
     artworks:             "works",
     series:               "works",
     "pending-confirmations": "works",
+    "for-sale":           "for-sale",
     feed:                 "feed",
     opportunities:        "opportunities",
     "qr-codes":           "qr-codes",
@@ -177,6 +180,7 @@ export function sectionFromPathname(pathname: string): string {
     analytics:            "home",
     account:              "account",
     connect:              "earnings",
+    thanks:               "thanks",
   };
 
   return segmentToSection[segment] ?? "home";

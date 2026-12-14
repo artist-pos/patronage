@@ -19,7 +19,7 @@ import type { Metadata } from "next";
 export const maxDuration = 60;
 
 export const metadata: Metadata = {
-  title: "Your Artists",
+  title: "Your artists",
   robots: { index: false, follow: false },
 };
 
@@ -222,202 +222,114 @@ export default async function PartnerRosterPage() {
     alreadyHere: invites.filter((i) => i.status === "existing").length,
   };
 
+  const orgName = profile.full_name ?? profile.username;
+  const H = "mb-2.5 text-[12px] font-medium uppercase tracking-[0.12em]";
+  const SUB = "mb-3 border-b border-foreground pb-2 text-[17px] font-normal leading-6";
+
   return (
-    <div className="mx-auto max-w-[1600px] space-y-12 px-6 py-12">
-      <header className="space-y-2">
-        <h1 className="text-[26px] font-semibold leading-[1.15] tracking-[-0.02em]">
-          Your Artists
-        </h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {keepsRoster
-            ? isAlumni
-              ? category?.value === "school"
-                ? "Your students and alumni, with the years. Each person confirms before they appear on your page. Anyone under 18 is never named publicly."
-                : "Everyone who has been through your programme, with the years. Each person confirms before they appear on your page."
-              : category?.hasMembers
-                ? "Your members. Each one confirms before they appear on your page."
-                : "The artists you represent. Each one confirms before they appear on your page."
-            : "Invite the artists you work with onto Patronage. Your organisation does not claim them: they simply get a profile, and appear on their region's page because of where they work."}
-        </p>
-      </header>
+    <div className="mx-auto grid max-w-[1600px] grid-cols-1 items-start gap-12 px-6 pb-[72px] pt-8 sm:px-12 lg:grid-cols-[minmax(0,1fr)_380px]">
+      <main className="min-w-0">
+        <p className="text-[13px] text-[color:var(--ink3)]">{orgName}</p>
+        <h1 className="mb-6 mt-1 text-[32px] font-normal leading-[38px] tracking-[-0.01em]">Your artists</h1>
 
-      {keepsRoster && roster && (
-        <RosterManager
-          entries={entries}
-          isAlumni={isAlumni}
-          rosterNoun={category?.rosterNoun ?? "artist"}
-        />
-      )}
-
-      {keepsRoster && !roster && (
-        <RosterManager entries={[]} isAlumni={isAlumni} rosterNoun={category?.rosterNoun ?? "artist"} />
-      )}
-
-      <section className="space-y-5 border-t border-border pt-10">
-        <div className="space-y-2">
-          <h2 className="text-[17px] font-semibold leading-[1.3]">Cohorts</h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            A year group, a studio, a set of members. Each cohort has its own join link. Once five or more have joined,
-            you will see what is open for the group as a whole, ready to copy and send. Individual members are never
-            listed here, and anyone under 18 is counted but never named.
-          </p>
-        </div>
-        <CohortManager cohorts={cohorts} />
-      </section>
-
-      <section className="space-y-4 border-t border-border pt-10">
-        <div className="space-y-2">
-          <h2 className="text-[17px] font-semibold leading-[1.3]">
-            Share your onboarding link
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            For the artists you don&apos;t have an email for. Put it in a newsletter,
-            a group chat or your bio. Anyone who joins through it signs up as an
-            artist{profile.regions?.name ? ` in ${profile.regions.name}` : ""}, sees
-            that {profile.full_name ?? profile.username} invited them, and is counted
-            here.
-          </p>
-        </div>
-        <OrgJoinLink url={joinUrl} />
-        {(linkJoins ?? 0) > 0 && (
-          <p className="text-sm text-[color:var(--fg-muted)]">
-            {linkJoins} artist{linkJoins === 1 ? " has" : "s have"} joined through your link.
+        {keepsRoster ? (
+          <RosterManager entries={roster ? entries : []} isAlumni={isAlumni} rosterNoun={category?.rosterNoun ?? "artist"} />
+        ) : (
+          <p className="max-w-2xl text-[14px] text-[color:var(--ink3)]">
+            Invite the artists you work with onto Patronage. Your organisation does not claim them: they get a profile, and appear on their region&apos;s page because of where they work.
           </p>
         )}
-      </section>
 
-      <section className="space-y-5 border-t border-border pt-10">
-        <div className="space-y-2">
-          <h2 className="text-[17px] font-semibold leading-[1.3]">
-            Invite artists by spreadsheet
-          </h2>
-          <p className="max-w-2xl text-sm text-muted-foreground">
-            Upload a list and each artist receives an invitation from{" "}
-            {profile.full_name ?? profile.username}, not from Patronage. You will
-            see exactly who is about to be contacted before anything is sent.
-          </p>
-        </div>
-
-        <InviteCopyEditor
-          initial={{
-            subject: profile.org_invite_subject ?? "",
-            headline: profile.org_invite_headline ?? "",
-            subhead: profile.org_invite_subhead ?? "",
-            message: profile.org_invite_message ?? "",
-            replyTo: profile.org_invite_reply_to ?? "",
-          }}
-          defaults={defaultInviteCopy({
-            orgName: profile.full_name ?? profile.username,
-            regionName: profile.regions?.name ?? null,
-          })}
-        />
-
-        <InviteUpload
-          orgName={profile.full_name ?? profile.username}
-          regionName={profile.regions?.name ?? null}
-        />
-
-        {funnel.invited > 0 && (
-          <div className="grid grid-cols-2 gap-[2px] bg-feed-bg sm:grid-cols-4">
-            <Stat label="Invited" value={funnel.invited} />
-            <Stat label="Opened the link" value={funnel.opened} />
-            <Stat label="Created a profile" value={funnel.joined} />
-            <Stat label="Already here" value={funnel.alreadyHere} />
-          </div>
-        )}
-      </section>
-
-      {showRegion && regionArtists.length > 0 && (
-        <section className="space-y-4 border-t border-border pt-10">
-          <div className="space-y-2">
-            <h2 className="text-[17px] font-semibold leading-[1.3]">
-              {regionArtists.length} artist{regionArtists.length === 1 ? "" : "s"} already in{" "}
-              {profile.regions?.name ?? "your region"}
+        {showRegion && regionArtists.length > 0 && (
+          <section className="mt-11">
+            <h2 className={SUB}>
+              {regionArtists.length} artist{regionArtists.length === 1 ? "" : "s"} already in {profile.regions?.name ?? "your region"}
             </h2>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Everyone on Patronage who works in your region. They appear on your
-              region&apos;s page because of where they are, not because anyone listed them.
-            </p>
-          </div>
-          {groups.map((g) => (
-            <div key={g.key} className="space-y-2">
-              {g.title && (
-                <h3 className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
-                  {g.title} · {g.artists.length}
-                </h3>
-              )}
-              <ul className="flex flex-wrap gap-x-5 gap-y-2">
-                {g.artists.map((a) => (
-                  <li key={a.id}>
-                    <Link
-                      href={`/${a.username}`}
-                      className="text-[14px] transition-colors hover:text-[color:var(--brand)]"
-                    >
-                      {a.full_name ?? a.username}
-                    </Link>
-                    {a.city && (
-                      <span className="ml-2 text-xs text-[color:var(--fg-subtle)]">
-                        {a.city}
-                      </span>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          ))}
-        </section>
-      )}
-
-      {namedBy.length > 0 && (
-        <section className="space-y-4 border-t border-border pt-10">
-          <div className="space-y-2">
-            <h2 className="text-[17px] font-semibold leading-[1.3]">
-              Artists who name you as their arts organisation
-            </h2>
-            <p className="max-w-2xl text-sm text-muted-foreground">
-              Their choice, and only you can see it. It does not appear on their
-              profile and gives you no claim over them.
-            </p>
-          </div>
-          <ul className="flex flex-wrap gap-x-5 gap-y-2">
-            {namedBy.map((a) => (
-              <li key={a.id}>
-                <Link
-                  href={`/${a.username}`}
-                  className="text-[14px] transition-colors hover:text-[color:var(--brand)]"
-                >
-                  {a.full_name ?? a.username}
-                </Link>
-                {a.city && (
-                  <span className="ml-2 text-xs text-[color:var(--fg-subtle)]">
-                    {a.city}
-                  </span>
-                )}
-              </li>
+            {groups.map((g) => (
+              <div key={g.key} className="mb-4">
+                {g.title && <h3 className="mb-1.5 text-[12px] text-[color:var(--ink3)]">{g.title} · {g.artists.length}</h3>}
+                <ul className="flex flex-wrap gap-x-5 gap-y-2">
+                  {g.artists.map((a) => (
+                    <li key={a.id}>
+                      <Link href={`/${a.username}`} className="text-[14px] hover:text-[color:var(--brand)]">{a.full_name ?? a.username}</Link>
+                      {a.city && <span className="ml-2 text-[13px] text-[color:var(--ink3)]">{a.city}</span>}
+                    </li>
+                  ))}
+                </ul>
+              </div>
             ))}
-          </ul>
-        </section>
-      )}
+          </section>
+        )}
 
-      <div className="border-t border-border pt-6">
-        <Link
-          href="/studio"
-          className="text-xs text-muted-foreground transition-colors hover:text-foreground"
-        >
-          ← Dashboard
-        </Link>
-      </div>
+        {namedBy.length > 0 && (
+          <section className="mt-11">
+            <h2 className={SUB}>Artists who name you as their arts organisation · only you see this</h2>
+            <ul className="flex flex-wrap gap-x-5 gap-y-2">
+              {namedBy.map((a) => (
+                <li key={a.id}>
+                  <Link href={`/${a.username}`} className="text-[14px] hover:text-[color:var(--brand)]">{a.full_name ?? a.username}</Link>
+                  {a.city && <span className="ml-2 text-[13px] text-[color:var(--ink3)]">{a.city}</span>}
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </main>
+
+      <aside className="space-y-3">
+        <div className="border border-border bg-white px-5 py-4">
+          <h2 className={H}>Invite in bulk</h2>
+          <p className="mb-3 text-[13px] text-[color:var(--ink3)]">CSV · email column required. Invitations come from {orgName}, not Patronage.</p>
+          <InviteCopyEditor
+            initial={{
+              subject: profile.org_invite_subject ?? "",
+              headline: profile.org_invite_headline ?? "",
+              subhead: profile.org_invite_subhead ?? "",
+              message: profile.org_invite_message ?? "",
+              replyTo: profile.org_invite_reply_to ?? "",
+            }}
+            defaults={defaultInviteCopy({ orgName, regionName: profile.regions?.name ?? null })}
+          />
+          <div className="mt-3">
+            <InviteUpload orgName={orgName} regionName={profile.regions?.name ?? null} />
+          </div>
+          {funnel.invited > 0 && (
+            <>
+              <div className="mt-4 grid grid-cols-2 gap-px border border-border bg-border">
+                <Stat label="Invited" value={funnel.invited} />
+                <Stat label="Opened the link" value={funnel.opened} />
+                <Stat label="Created a profile" value={funnel.joined} />
+                <Stat label="Already here" value={funnel.alreadyHere} />
+              </div>
+              <p className="mt-2 text-[13px] text-[color:var(--ink3)]">Only your team sees these.</p>
+            </>
+          )}
+        </div>
+
+        <div className="border border-border bg-white px-5 py-4">
+          <h2 className={H}>Cohorts</h2>
+          <CohortManager cohorts={cohorts} />
+        </div>
+
+        <div className="border border-border bg-white px-5 py-4">
+          <h2 className={H}>Join link</h2>
+          <OrgJoinLink url={joinUrl} />
+          {(linkJoins ?? 0) > 0 && (
+            <p className="mt-2 text-[13px] text-[color:var(--ink3)]">
+              {linkJoins} artist{linkJoins === 1 ? " has" : "s have"} joined through your link.
+            </p>
+          )}
+        </div>
+      </aside>
     </div>
   );
 }
 
 function Stat({ label, value }: { label: string; value: number }) {
   return (
-    <div className="bg-card p-4">
-      <p className="text-xs uppercase tracking-[0.1em] text-[color:var(--fg-subtle)]">
-        {label}
-      </p>
-      <p className="mt-1 text-[22px] font-semibold leading-none">{value}</p>
+    <div className="bg-white px-3 py-2.5">
+      <b className="block text-[22px] font-normal leading-7">{value}</b>
+      <p className="text-[13px] text-[color:var(--ink3)]">{label}</p>
     </div>
   );
 }

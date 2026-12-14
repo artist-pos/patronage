@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useState } from "react";
 import { CombinedLocationPicker } from "@/components/profile/CombinedLocationPicker";
 import { DisciplineInput } from "@/components/profile/DisciplineInput";
 import { AgeFields } from "@/components/profile/AgeFields";
@@ -45,6 +45,8 @@ export function ProfileStepForm({
     saveOnboardingProfile,
     {}
   );
+  // Controlled so a failed save keeps what was typed.
+  const [username, setUsername] = useState(defaultUsername);
 
   return (
     <form action={formAction} className="space-y-8">
@@ -77,15 +79,13 @@ export function ProfileStepForm({
           <input
             id="username"
             name="username"
-            defaultValue={defaultUsername}
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
             required
-            minLength={3}
-            maxLength={30}
-            pattern="[a-z0-9_\-]{3,30}"
             autoComplete="off"
             autoCapitalize="none"
+            autoCorrect="off"
             spellCheck={false}
-            title="3–30 characters: lowercase letters, numbers, hyphens and underscores"
             className="min-w-0 flex-1 bg-transparent py-2 pr-3 text-base focus-visible:outline-none sm:text-sm"
           />
         </div>

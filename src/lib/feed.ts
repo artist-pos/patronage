@@ -210,10 +210,10 @@ export async function getWeekEvents(regionId: string | null, limit = 3): Promise
  * region first, then soonest. Region only orders; events elsewhere still show,
  * since there are few and an empty card helps nobody.
  */
-export async function getUpcomingEvents(regionId: string | null, limit = 4): Promise<ExploreEvent[]> {
+export async function getUpcomingEvents(regionId: string | null, limit = 4, days = 60): Promise<ExploreEvent[]> {
   const supabase = await createClient();
   const today = new Date().toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
-  const end = new Date(Date.now() + 60 * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
+  const end = new Date(Date.now() + days * 86_400_000).toLocaleDateString("en-CA", { timeZone: "Pacific/Auckland" });
 
   // Two sources: events artists post as studio updates, and the opening night /
   // launch date an organisation put on its listing. Listings carry no region id,
@@ -228,7 +228,7 @@ export async function getUpcomingEvents(regionId: string | null, limit = 4): Pro
       .lte("event_date", end)
       .order("event_date", { ascending: true })
       .order("event_time", { ascending: true, nullsFirst: false })
-      .limit(40),
+      .limit(Math.max(40, limit)),
     supabase
       .from("opportunities")
       .select("id, slug, title, organiser, featured_image_url, event_date, event_time, event_venue, event_label")
@@ -278,7 +278,7 @@ export async function getUpcomingEvents(regionId: string | null, limit = 4): Pro
   const ordered = regionId
     ? [...all.filter((e) => e.region === regionId), ...all.filter((e) => e.region !== regionId)]
     : all;
-  return ordered.slice(0, limit).map(({ region: _region, ...e }) => e);
+  return ordered.slice(0, limit).map(({ region, ...e }) => ({ ...e, regionId: region }));
 }
 
 /** One row in Explore's Events card, whichever table it came from. */
@@ -295,6 +295,8 @@ export interface ExploreEvent {
   host: string | null;
   /** "Opening night" etc. for events that come from a listing; null for artist events. */
   label: string | null;
+  /** The region an artist tagged the event with; null for listings and untagged events. */
+  regionId?: string | null;
 }
 
 /**

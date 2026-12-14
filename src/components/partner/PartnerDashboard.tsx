@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import Link from "next/link";
 import { getActingOrg } from "@/lib/partner-org";
 import { nextStep, type NextTarget } from "@/lib/next-step";
+import { OrgSideNav } from "./OrgSideNav";
 
 const STATUS_COLOURS: Record<string, string> = {
   pending:                 "bg-amber-400",
@@ -67,7 +68,7 @@ export async function PartnerDashboard() {
 
   const { data: profile } = await supabase
     .from("profiles")
-    .select("role, full_name, username")
+    .select("role, full_name, username, avatar_url")
     .eq("id", orgId)
     .single();
 
@@ -273,84 +274,49 @@ export async function PartnerDashboard() {
     : target === "edit" ? `/partner/opportunities/${id}/new?step=2&type=pipeline`
     : `/partner/dashboard/${id}?tab=settings`;
 
+  const settingsHref = orgId === user.id ? "/settings" : `/settings?org=${orgId}`;
+  const SH = "mb-3 flex flex-wrap items-baseline justify-between gap-3 border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]";
+
   return (
-    <div className="ams-comfort max-w-[1600px] mx-auto px-4 sm:px-6 py-10 space-y-10">
+    <div className="ams-comfort mx-auto grid max-w-[1600px] grid-cols-1 items-start gap-10 px-6 pb-[72px] pt-8 sm:px-12 lg:grid-cols-[220px_minmax(0,1fr)]">
+      <OrgSideNav
+        orgName={displayName}
+        orgUsername={profile?.username ?? ""}
+        orgImg={(profile as { avatar_url?: string | null } | null)?.avatar_url ?? null}
+        settingsHref={settingsHref}
+        otherOrgs={orgOptions.filter((o) => o.id !== orgId).map((o) => ({ id: o.id, name: o.full_name ?? o.username }))}
+        active="dashboard"
+        admin={isAdminUser}
+      />
+      <main className="min-w-0 space-y-10">
 
       {/* ── Header row ──────────────────────────────────────────────────────── */}
-      <div className="flex items-end justify-between gap-4 flex-wrap">
-        <div className="space-y-1">
-          <p className="text-sm font-medium uppercase tracking-widest text-stone-500">Your dashboard</p>
-          <h1 className="text-4xl font-semibold tracking-tight">Kia ora, {displayName.split(" ")[0]}</h1>
-          {isAdminUser && (
-            <p className="text-sm text-stone-500">Admin view — all partner pipelines across the platform.</p>
-          )}
-          {orgOptions.length > 1 && (
-            <p className="text-sm text-stone-500">
-              Managing {displayName}. Switch to:{" "}
-              {orgOptions.filter((o) => o.id !== orgId).map((o, i) => (
-                <span key={o.id}>
-                  {i > 0 && " · "}
-                  <Link href={`/partner/switch?org=${o.id}`} className="underline underline-offset-2 hover:text-black">
-                    {o.full_name ?? o.username}
-                  </Link>
-                </span>
-              ))}
-            </p>
-          )}
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <p className="mb-1.5 text-[12px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]">Your dashboard</p>
+          <h1 className="text-[32px] font-normal leading-[38px] tracking-[-0.01em] sm:text-[40px] sm:leading-[44px]">Kia ora, {displayName.split(" ")[0]}</h1>
+          {isAdminUser && <p className="mt-1 text-[14px] text-[color:var(--ink3)]">Admin view — all partner pipelines across the platform.</p>}
         </div>
-        <div className="flex shrink-0 items-center gap-3">
-          {!isAdminUser && (
-            <>
-              <Link
-                href="/partner/members"
-                className="border border-border px-5 py-2.5 text-sm font-medium text-stone-600 transition-colors hover:border-black hover:text-black"
-              >
-                Members
-              </Link>
-              <Link
-                href={orgId === user.id ? "/settings" : `/settings?org=${orgId}`}
-                className="border border-border px-5 py-2.5 text-sm font-medium text-stone-600 transition-colors hover:border-black hover:text-black"
-              >
-                Organisation settings
-              </Link>
-            </>
-          )}
-          {/* Entry point for the roster and the bulk invite tool. They live in
-              their own space rather than settings, but nobody would look for
-              them there without a door on the dashboard. */}
-          <Link
-            href="/partner/roster"
-            className="border border-border px-5 py-2.5 text-sm font-medium text-stone-600 transition-colors hover:border-black hover:text-black"
-          >
-            Your artists
-          </Link>
-          <Link
-            href="/list-an-opportunity"
-            className="bg-brand text-brand-foreground text-sm px-5 py-2.5 hover:bg-brand/90 transition-colors font-medium"
-          >
-            + Start a new call
-          </Link>
-        </div>
+        <Link href="/list-an-opportunity" className="btn btn-primary h-11 px-5">Start a new call</Link>
       </div>
-
       {/* ── Do this next ─────────────────────────────────────────────────────── */}
       {hasPipelines && (
         <section aria-label="Do this next" className="space-y-3">
-          <h2 className="text-xl font-semibold tracking-tight">Do this next</h2>
+          <h2 className={SH}>Do this next</h2>
           {todo.length === 0 ? (
-            <p className="border border-black/10 bg-white px-5 py-4 text-base text-stone-700">You are all caught up. Nothing needs you right now.</p>
+            <p className="border border-border bg-white px-5 py-4 text-[15px]">You are all caught up. Nothing needs you right now.</p>
           ) : (
             <ul className="space-y-3">
               {todo.map(({ opp, step }) => (
-                <li key={opp.id} className="flex flex-wrap items-center justify-between gap-4 border border-black bg-white p-5">
+                <li key={opp.id} className="flex flex-wrap items-center justify-between gap-4 border border-foreground bg-white px-6 py-5">
                   <div className="min-w-0 max-w-2xl space-y-1">
-                    <p className="text-sm font-medium text-stone-600">{opp.title}</p>
-                    <p className="text-lg font-semibold leading-snug">{step.headline}</p>
-                    <p className="text-base text-stone-600">{step.detail}</p>
+                    <p className="text-[13px] text-[color:var(--ink3)]">{opp.title}</p>
+                    <p className="text-[22px] leading-7 tracking-[-0.01em]">{step.headline}</p>
+                    <p className="text-[15px] text-[#57534E]">{step.detail}</p>
                   </div>
                   <Link
                     href={hrefFor(opp.id, step.action!.target)}
-                    className="bg-brand px-6 py-3 text-base font-semibold text-brand-foreground hover:bg-brand/90"
+                    className="btn btn-primary h-10 px-5"
                   >
                     {step.action!.label}
                   </Link>
@@ -363,7 +329,7 @@ export async function PartnerDashboard() {
 
       {/* ── KPI cards ────────────────────────────────────────────────────────── */}
       {hasPipelines && (
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div className="grid grid-cols-2 border-y border-border md:grid-cols-4">
           <KpiCard label="Applications received" value={totalReceived} />
           <KpiCard label="Reviewed" value={totalReviewed} />
           <KpiCard label="Acceptance rate" value={`${acceptanceRate}%`} />
@@ -376,7 +342,7 @@ export async function PartnerDashboard() {
         <div className="space-y-3">
           {/* Header row with legend */}
           <div className="flex items-center justify-between gap-4 flex-wrap">
-            <p className="text-sm font-medium uppercase tracking-widest text-stone-500">
+            <p className="text-[12px] font-medium uppercase tracking-[0.12em]">
               Your open calls · {(opportunities as unknown[]).length}
             </p>
             <div className="flex items-center gap-4 flex-wrap">
@@ -413,7 +379,7 @@ export async function PartnerDashboard() {
                 <Link
                   key={opp.id}
                   href={`/partner/dashboard/${opp.id}`}
-                  className="block border border-black/10 bg-white p-5 hover:border-black/30 hover:shadow-sm transition-all group"
+                  className="group block border border-border bg-white p-5 transition-colors hover:border-foreground"
                 >
                   {/* Tags row */}
                   <div className="flex items-center gap-2 mb-2 flex-wrap">
@@ -432,7 +398,7 @@ export async function PartnerDashboard() {
                   </div>
 
                   {/* Title */}
-                  <p className="font-semibold text-base mb-1.5 leading-snug">{opp.title}</p>
+                  <p className="mb-1.5 text-[20px] leading-[26px]">{opp.title}</p>
 
                   {/* Metadata row */}
                   <div className="flex items-center gap-0 text-sm text-stone-500 mb-4 flex-wrap">
@@ -516,13 +482,24 @@ export async function PartnerDashboard() {
         </div>
       )}
 
+      {/* Pipeline calls are not open to organisations yet. */}
+      {!hasPipelines && !isAdminUser && (
+        <div className="flex flex-wrap items-center justify-between gap-4 border border-border bg-[#F5F4F1] px-6 py-5">
+          <div>
+            <p className="text-[17px]">Take applications on Patronage</p>
+            <p className="mt-0.5 max-w-[560px] text-[13px] text-[color:var(--ink3)]">Artists apply with their profile; you review, decide and send results in one place. Coming soon.</p>
+          </div>
+          <span className="inline-flex h-9 items-center px-3 text-[13px] text-[color:var(--ink3)]">Coming soon</span>
+        </div>
+      )}
+
       {/* ── Bottom two-column: needs attention + listings ─────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
 
         {/* Needs attention */}
         {(needsAttention.length > 0 || pendingReview.length > 0) && (
           <div className="space-y-3">
-            <p className="text-sm font-medium uppercase tracking-widest text-stone-500">Needs your attention</p>
+            <p className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Needs your attention</p>
             <div className="space-y-2">
               {needsAttention.map((sub: { id: string; title: string; type: string; status: string }) => (
                 <Link key={sub.id} href={`/partner/opportunities/${sub.id}/manage`} className="flex items-center justify-between border border-red-200 bg-red-50 p-3 text-sm hover:border-red-400 transition-colors">
@@ -549,10 +526,10 @@ export async function PartnerDashboard() {
         {/* All listings table */}
         {allListings && (allListings as unknown[]).length > 0 && (
           <div className="space-y-3">
-            <p className="text-sm font-medium uppercase tracking-widest text-stone-500">
-              {isAdminUser ? "All listings" : "Your listings"}
+            <p className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">
+              {isAdminUser ? "All listings" : "Your listings"} · {(allListings as unknown[]).length}
             </p>
-            <div className="border border-black/10 overflow-hidden">
+            <div className="overflow-hidden border border-border bg-white">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-black/10 bg-stone-50">
@@ -600,7 +577,7 @@ export async function PartnerDashboard() {
       {/* Archived opportunities */}
       {archivedOpps.length > 0 && (
         <details className="group">
-          <summary className="cursor-pointer text-sm font-medium uppercase tracking-widest text-stone-500 hover:text-stone-600">
+          <summary className="cursor-pointer text-[12px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)] hover:text-foreground">
             Archived · {archivedOpps.length}
           </summary>
           <div className="mt-3 space-y-2">
@@ -623,22 +600,23 @@ export async function PartnerDashboard() {
 
       {/* Empty state */}
       {!hasPipelines && archivedOpps.length === 0 && !(allListings && (allListings as unknown[]).length > 0) && (
-        <div className="py-20 text-center space-y-4">
-          <p className="text-stone-500 text-sm">No listings yet.</p>
-          <Link href="/list-an-opportunity" className="inline-block bg-brand text-brand-foreground text-sm px-5 py-2.5 hover:bg-brand/90 transition-colors">
+        <div className="space-y-4 border border-dashed border-[#C9C4BE] px-6 py-12 text-center">
+          <p className="text-[15px]">No listings yet.</p>
+          <Link href="/list-an-opportunity" className="btn btn-primary">
             Create your first listing
           </Link>
         </div>
       )}
+      </main>
     </div>
   );
 }
 
 function KpiCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="border border-black/10 bg-white p-5 space-y-1">
-      <p className="text-2xl font-semibold tracking-tight">{value}</p>
-      <p className="text-sm text-stone-500">{label}</p>
+    <div className="border-border py-4 pr-5 [&:not(:first-child)]:border-l [&:not(:first-child)]:pl-5">
+      <p className="text-[30px] leading-9 tracking-[-0.02em]">{value}</p>
+      <p className="text-[13px] text-[color:var(--ink3)]">{label}</p>
     </div>
   );
 }

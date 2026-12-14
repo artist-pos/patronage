@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useRef, useState } from "react";
 import { upsertProfileAction, updateProfileAction, type ProfileFormState } from "@/app/onboarding/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -50,13 +50,31 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
   const band = ageBand(parseInt(yearInput, 10) || null);
   const savedConfirmed = (profile as Profile & { age_confirmed_adult?: boolean })?.age_confirmed_adult ?? false;
 
+  const isOrg = role === "partner";
+  // Controlled, so a failed save keeps what was typed (React resets
+  // uncontrolled fields after a form action) and the error sits next to it.
+  const [username, setUsername] = useState(profile?.username ?? "");
+  const formRef = useRef<HTMLFormElement>(null);
+  // Dirty since the last save: an edit records the result it was made under,
+  // so a new result from the action (a save) clears it without an effect.
+  const [editedUnder, setEditedUnder] = useState<ProfileFormState | null>(null);
+  const dirty = editedUnder === state;
+  const setDirty = (on: boolean) => setEditedUnder(on ? state : null);
+
   return (
-    <form action={action} className="space-y-6">
+    <form
+      ref={formRef}
+      action={action}
+      onInput={() => setDirty(true)}
+      onChange={() => setDirty(true)}
+      className="space-y-6"
+    >
       {orgId && <input type="hidden" name="org_id" value={orgId} />}
       {state.error && (
         <p className="text-sm text-destructive">{state.error}</p>
       )}
 
+      <Sec title={isArtist ? "Name and statement" : "Name and address"} />
       <div className="space-y-2">
         <Label htmlFor="username">
           Username <span className="text-destructive">*</span>
@@ -64,10 +82,15 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
         <Input
           id="username"
           name="username"
-          defaultValue={profile?.username ?? ""}
+          value={username}
+          onChange={(e) => setUsername(e.target.value)}
           placeholder="yourname"
-          pattern="[a-z0-9_-]{3,30}"
           required
+          autoComplete="off"
+          autoCapitalize="none"
+          autoCorrect="off"
+          spellCheck={false}
+          aria-invalid={!!state.fieldErrors?.username || undefined}
           className="border-black"
         />
         {state.fieldErrors?.username && (
@@ -79,7 +102,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="full_name">Full name</Label>
+        <Label htmlFor="full_name">{isOrg ? "Organisation name" : "Full name"}</Label>
         <Input
           id="full_name"
           name="full_name"
@@ -90,7 +113,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
       </div>
 
       <div className="space-y-2">
-        <Label htmlFor="bio">Artist statement</Label>
+        <Label htmlFor="bio">{isArtist ? "Artist statement" : isOrg ? "About the organisation" : "About you"}</Label>
         <RichTextArea
           id="bio"
           name="bio"
@@ -100,6 +123,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
         />
       </div>
 
+      <Sec title={"Where you\u2019re based"} />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <LocationPicker
           cities={cities}
@@ -167,6 +191,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
         </div>
       </div>
 
+      <Sec title={isArtist ? "Practice" : isOrg ? "What you do" : "Taste"} />
       {isArtist && (
         <div className="space-y-2">
           <Label htmlFor="career_stage">Career stage</Label>
@@ -203,6 +228,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
         )}
       </div>
 
+      <Sec title="Links" />
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="website_url">Website</Label>
@@ -232,7 +258,8 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
 
       {/* ── Commissions (artists) ── */}
       {isArtist && (
-        <div className="space-y-3 border-t border-border pt-6">
+        <div className="space-y-3">
+          <Sec title="Commissions" />
           <input type="hidden" name="has_commission_fields" value="1" />
           <label className="flex items-center gap-2 text-sm font-medium cursor-pointer">
             <input
@@ -263,9 +290,9 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
       )}
 
       {/* ── Demographics (opt-in, private, for anonymised reporting) ── */}
-      <div className="space-y-5 border-t border-border pt-6">
+      <div className="space-y-5">
         <div className="space-y-1">
-          <p className="text-sm font-medium">Demographics</p>
+          <Sec title="Demographics" note="Private · optional" />
           <p className="text-sm text-muted-foreground">
             This information is never shown on your public profile. It is used only for anonymised, aggregate reporting to help arts organisations understand who they are reaching.
           </p>
@@ -337,12 +364,38 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
         </div>
       </div>
 
-      <div className="sticky bottom-0 z-10 -mx-4 sm:-mx-6 border-t border-black bg-background px-4 sm:px-6 py-3 flex items-center gap-3">
-        <Button type="submit" disabled={isPending}>
+      <div className="sticky bottom-0 z-10 -mx-4 flex items-center gap-3 border-t border-foreground bg-background px-4 py-3 sm:-mx-6 sm:px-6">
+        <span className={`mr-auto text-[13px] ${dirty ? "text-[color:var(--amber)]" : "text-[color:var(--ink3)]"}`}>
+          {isPending ? "Saving…" : dirty ? "Unsaved changes" : "All changes saved"}
+        </span>
+        {state.success && !dirty && <SaveConfirmation message="Profile saved" visible />}
+        {dirty && !isPending && (
+          <button
+            type="button"
+            onClick={() => {
+              formRef.current?.reset();
+              setYearInput(savedYear ? String(savedYear) : "");
+              setDirty(false);
+            }}
+            className="btn btn-outline h-10"
+          >
+            Discard
+          </button>
+        )}
+        <Button type="submit" disabled={isPending || !dirty}>
           {isPending ? "Saving…" : "Save profile"}
         </Button>
-        {state.success && <SaveConfirmation message="Profile saved" visible />}
       </div>
     </form>
+  );
+}
+
+/** Section heading, as on the settings board. */
+function Sec({ title, note }: { title: string; note?: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-3 border-b border-foreground pb-2 pt-4">
+      <h2 className="text-[12px] font-medium uppercase tracking-[0.12em]">{title}</h2>
+      {note && <span className="text-[12px] text-[color:var(--ink3)]">{note}</span>}
+    </div>
   );
 }

@@ -1,4 +1,5 @@
 "use server";
+import { normaliseUsername, usernameProblem } from "@/lib/username";
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -49,10 +50,9 @@ export async function updateProfileBasics(
   if (!full_name) return { error: "Name is required." };
 
   // Same rule as the artist's own handle step (onboarding/profile/actions.ts).
-  const username = input.username.trim().toLowerCase();
-  if (!/^[a-z0-9_-]{3,30}$/.test(username)) {
-    return { error: "The URL needs 3–30 characters: lowercase letters, numbers, hyphens and underscores." };
-  }
+  const username = normaliseUsername(input.username);
+  const usernameError = usernameProblem(username);
+  if (usernameError) return { error: usernameError };
 
   let website_url: string | null = input.website_url.trim() || null;
   if (website_url) {

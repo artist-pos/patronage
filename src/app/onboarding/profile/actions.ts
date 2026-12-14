@@ -1,4 +1,5 @@
 "use server";
+import { normaliseUsername, usernameProblem } from "@/lib/username";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -36,7 +37,7 @@ export async function saveOnboardingProfile(
   if (!user) redirect("/auth/login");
 
   const fullName = String(formData.get("full_name") ?? "").trim();
-  const username = String(formData.get("username") ?? "").trim().toLowerCase();
+  const username = normaliseUsername(formData.get("username"));
   const country = String(formData.get("country") ?? "").trim();
   const city = String(formData.get("city") ?? "").trim();
   const cityId = String(formData.get("city_id") ?? "").trim();
@@ -63,9 +64,8 @@ export async function saveOnboardingProfile(
   // Only present when signup didn't already collect a name.
   const nameSubmitted = formData.has("full_name");
   if (nameSubmitted && !fullName) return { error: "Add the name you want to show on your profile." };
-  if (!/^[a-z0-9_-]{3,30}$/.test(username)) {
-    return { error: "Your handle needs 3–30 characters: lowercase letters, numbers, hyphens and underscores." };
-  }
+  const usernameError = usernameProblem(username);
+  if (usernameError) return { error: usernameError };
   const { data: taken } = await supabase
     .from("profiles")
     .select("id")

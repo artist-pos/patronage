@@ -14,13 +14,15 @@ interface Props {
   onDark?: boolean;
   /** "icon" for tiles; "button" (labelled) for a detail page. */
   variant?: "icon" | "button";
+  /** Replaces the icon variant's own sizing, e.g. "ui-sq" for the R11 36px square. */
+  className?: string;
 }
 
 /**
  * A private appreciation (225). The viewer only ever sees their own mark: no
  * counts, no list of who, no ranking. The artist gets a count on Mondays.
  */
-export function AppreciateButton({ updateId, appreciated = false, isAuthenticated, onDark = false, variant = "icon" }: Props) {
+export function AppreciateButton({ updateId, appreciated = false, isAuthenticated, onDark = false, variant = "icon", className }: Props) {
   const router = useRouter();
   const [on, setOn] = useState(appreciated);
   const [pending, startTransition] = useTransition();
@@ -74,7 +76,7 @@ export function AppreciateButton({ updateId, appreciated = false, isAuthenticate
       aria-pressed={on}
       aria-label={label}
       title={label}
-      className={`flex h-7 w-7 shrink-0 items-center justify-center transition-colors disabled:opacity-60 ${
+      className={className ? `${className} disabled:opacity-60 ${on ? "text-foreground" : ""}` : `flex h-7 w-7 shrink-0 items-center justify-center transition-colors disabled:opacity-60 ${
         onDark ? "text-white hover:bg-white/15" : "text-muted-foreground hover:bg-muted"
       } ${on ? (onDark ? "text-white" : "text-foreground") : ""}`}
     >

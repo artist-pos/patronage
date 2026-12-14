@@ -1,0 +1,64 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { getServerUser } from "@/lib/supabase/get-server-user";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  cleanItems,
+  cleanWork,
+  getDeliveryForArtist,
+  submitDelivery,
+  type DeliveryItem,
+  type DeliveryWork,
+} from "@/lib/rabobank/delivery";
+
+async function mine() {
+  const { user } = await getServerUser();
+  if (!user) return { error: "Sign in again to keep going." } as const;
+  const d = await getDeliveryForArtist(user.id);
+  if (!d) return { error: "There's no delivery set up for this account." } as const;
+  return { d } as const;
+}
+
+/** Saves the draft. Called as the artist works, so nothing is lost. */
+export async function saveDraft(work: Partial<DeliveryWork>, items: DeliveryItem[], threadTitle: string): Promise<{ error?: string; savedAt?: string }> {
+  const r = await mine();
+  if ("error" in r) return { error: r.error };
+  if (r.d.status === "submitted") return { error: "This has already been submitted." };
+  const w = cleanWork(work);
+  const savedAt = new Date().toISOString();
+  const { error } = await createAdminClient()
+    .from("rabobank_delivery")
+    .update({
+      thread_title: typeof threadTitle === "string" ? threadTitle.trim().slice(0, 120) : "",
+      work_title: w.title || null,
+      work_year: w.year || null,
+      work_medium: w.medium || null,
+      work_dimensions: w.dimensions || null,
+      work_description: w.description || null,
+      work_completed_on: w.completed_on || null,
+      work_image_url: w.image_url || null,
+      work_thumb_url: w.thumb_url,
+      work_width: w.width,
+      work_height: w.height,
+      items: cleanItems(items),
+      updated_at: savedAt,
+    })
+    .eq("id", r.d.id)
+    .eq("status", "draft");
+  return error ? { error: error.message } : { savedAt };
+}
+
+/** Saves, then makes the work, the thread and the transfer. No approval step. */
+export async function submit(work: Partial<DeliveryWork>, items: DeliveryItem[], threadTitle: string): Promise<{ error?: string; ledgerId?: string }> {
+  const saved = await saveDraft(work, items, threadTitle);
+  if (saved.error) return { error: saved.error };
+  const r = await mine();
+  if ("error" in r) return { error: r.error };
+  const res = await submitDelivery(r.d);
+  if (res.error) return { error: res.error };
+  revalidatePath("/rabobank-delivery");
+  revalidatePath("/admin/rabobank/delivery");
+  revalidatePath("/feed");
+  return { ledgerId: res.ledgerId };
+}

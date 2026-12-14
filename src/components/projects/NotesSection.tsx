@@ -245,7 +245,7 @@ export function NotesSection({
   return (
     <section id="notes" className="space-y-3">
       <div className="flex items-center justify-between gap-4">
-        <p className="t-section-label">Notes</p>
+        <p className="text-[11px] uppercase leading-[14px] tracking-[0.14em] text-foreground">Notes</p>
         <div className="flex items-center gap-4 text-[11px] text-[color:var(--fg-muted)]">
           {currentUserId && !notesOff && (
             <button type="button" onClick={toggleMute} className="hover:text-foreground">

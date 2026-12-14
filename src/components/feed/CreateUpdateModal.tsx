@@ -10,11 +10,9 @@ import { resolveLinkPreview } from "@/actions/link-preview";
 import { detectOrientation } from "@/lib/image";
 import { uploadImage } from "@/lib/upload-image";
 import { nzToday } from "@/lib/events";
-import { CollaboratorPicker } from "@/components/profile/CollaboratorPicker";
 import type { ContentTypeEnum } from "@/types/database";
 
-type CollaboratorEntry = { id: string; username: string; full_name: string | null; avatar_url: string | null };
-type Extra = "event" | "newWork" | "project" | "credit";
+type Extra = "event" | "newWork" | "project";
 
 const MAX_PROJ_TITLE = 140;
 const URL_RE = /https?:\/\/[^\s]+/i;
@@ -98,7 +96,7 @@ interface Props {
  * Post a studio update. One box: write, and/or add a photo, video or audio
  * file (Take photo opens the phone's camera). The type comes from what was
  * added, and a YouTube, Vimeo or SoundCloud link becomes a player. Event, New
- * work, Project and Credit are optional chips that stay closed until tapped,
+ * work and Project are optional chips that stay closed until tapped,
  * so a quick post is a photo and Post.
  */
 export function CreateUpdateModal({
@@ -140,8 +138,6 @@ export function CreateUpdateModal({
   const [newProjectTitle, setNewProjectTitle] = useState("");
   const [newProjectLead, setNewProjectLead] = useState("");
 
-  // Collaborators
-  const [collaborators, setCollaborators] = useState<CollaboratorEntry[]>([]);
 
   const cameraRef = useRef<HTMLInputElement>(null);
   const filesRef = useRef<HTMLInputElement>(null);
@@ -196,7 +192,6 @@ export function CreateUpdateModal({
     setSelectedProjectId(defaultProjectId ?? "");
     setNewProjectTitle("");
     setNewProjectLead("");
-    setCollaborators([]);
     onClose?.();
   }
 
@@ -334,7 +329,6 @@ export function CreateUpdateModal({
           event_venue: venue.trim(),
           event_region_id: eventRegionId || null,
         }),
-        ...(extras.has("credit") && collaborators.length > 0 && { collaborator_ids: collaborators.map((c) => c.id) }),
       });
       if (dbErr) { setError("We couldn't post that update. Try again."); setUploading(false); return; }
 
@@ -440,7 +434,7 @@ export function CreateUpdateModal({
               </button>
               <span className="col-span-2 text-center text-[11px] text-[color:var(--fg-subtle)] sm:order-3 sm:ml-auto sm:text-left">
                 <span className="sm:hidden">Photo, video or audio</span>
-                <span className="hidden sm:inline">or drop a file here</span>
+                <span className="hidden sm:inline">Drag a photo, video or sound file here</span>
               </span>
             </div>
           )}
@@ -455,8 +449,7 @@ export function CreateUpdateModal({
         <div className="mt-3 flex flex-wrap gap-1.5">
           {canPostEvent && chip("event", "Event")}
           {chip("newWork", "New work")}
-          {!defaultProjectId && chip("project", "Project")}
-          {chip("credit", "Credit")}
+          {!defaultProjectId && chip("project", "Add to a project")}
         </div>
 
         {extras.has("event") && canPostEvent && (
@@ -524,6 +517,11 @@ export function CreateUpdateModal({
                   {projects.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
                   <option value="new">New project…</option>
                 </select>
+                {projectMode !== "new" && (
+                  <button type="button" onClick={() => setProjectMode("new")} className="mt-2 text-[13px] border-b border-[#A8A29E] hover:border-foreground">
+                    Or start a new project.
+                  </button>
+                )}
                 {projectMode === "new" && (
                   <div className="mt-2 space-y-2">
                     <input
@@ -546,17 +544,6 @@ export function CreateUpdateModal({
                 )}
               </>
             )}
-          </div>
-        )}
-
-        {extras.has("credit") && (
-          <div className="mt-2 bg-muted p-3.5">
-            <CollaboratorPicker
-              value={collaborators}
-              onChange={setCollaborators}
-              excludeIds={[profileId]}
-              label="Credit other artists in this update"
-            />
           </div>
         )}
 

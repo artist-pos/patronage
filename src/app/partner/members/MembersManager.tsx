@@ -105,8 +105,8 @@ export function MembersManager({ orgId, orgName, members, noun = "member", roste
   return (
     <div className="space-y-10">
       <section className="space-y-3">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400">Add {noun === "owner" ? "an owner" : "a member"}</h2>
-        <p className="max-w-xl text-sm text-stone-600">
+        <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">Add {noun === "owner" ? "an owner" : "a member"}</h2>
+        <p className="max-w-xl text-[14px] text-[#57534E]">
           Everyone here has full access to {orgName}: its profile and settings, listings, applications, artists and
           payments. Only add people you trust with all of that.
         </p>
@@ -125,10 +125,10 @@ export function MembersManager({ orgId, orgName, members, noun = "member", roste
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="@username or name@example.com"
-              className="h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-black"
+              className="h-10 w-full border border-[#D6D3D1] bg-white px-3 text-[14px] outline-none focus:border-foreground"
             />
             {isHandleQuery && suggestions.length > 0 && (
-              <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-border bg-white shadow-md">
+              <ul className="absolute z-10 mt-1 w-full overflow-hidden border border-border bg-white shadow-md">
                 {suggestions.map((s) => (
                   <li key={s.id}>
                     <button
@@ -150,7 +150,7 @@ export function MembersManager({ orgId, orgName, members, noun = "member", roste
           <button
             type="submit"
             disabled={pending || !email.trim()}
-            className="h-10 rounded-lg bg-black px-5 text-sm font-medium text-white transition-opacity hover:opacity-85 disabled:opacity-50"
+            className="btn btn-primary h-10 px-5 disabled:opacity-50"
           >
             {pending ? "Adding…" : `Add ${noun}`}
           </button>
@@ -160,10 +160,10 @@ export function MembersManager({ orgId, orgName, members, noun = "member", roste
       </section>
 
       <section className="space-y-3">
-        <h2 className="text-xs font-medium uppercase tracking-widest text-stone-400">
+        <h2 className="border-b border-foreground pb-2 text-[12px] font-medium uppercase tracking-[0.12em]">
           {Noun}s ({members.length})
         </h2>
-        <ul className="max-w-xl divide-y divide-border rounded-xl border border-border bg-white">
+        <ul className="max-w-xl divide-y divide-border border-y border-border">
           {members.map((m) => (
             <li key={m.userId} className="flex items-center justify-between gap-4 px-4 py-3">
               <span className="min-w-0">
@@ -174,14 +174,14 @@ export function MembersManager({ orgId, orgName, members, noun = "member", roste
                 {m.email && <span className="block truncate text-xs text-stone-500">{m.email}</span>}
               </span>
               {m.isPrimary ? (
-                <span className="shrink-0 rounded-full bg-stone-100 px-3 py-1 text-xs text-stone-600">
+                <span className="shrink-0 border border-[#D6D3D1] px-2 py-0.5 text-[12px] text-[#57534E]">
                   Organisation login
                 </span>
               ) : (
                 <span className="flex shrink-0 items-center gap-4">
                   {roster &&
                     (rostered.includes(m.userId) ? (
-                      <span className="rounded-full bg-emerald-50 px-3 py-1 text-xs text-emerald-700">On roster</span>
+                      <span className="border border-[color:var(--brand)] px-2 py-0.5 text-[12px] text-[color:var(--brand)]">On roster</span>
                     ) : (
                       <button
                         type="button"

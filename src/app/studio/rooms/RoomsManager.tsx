@@ -266,7 +266,7 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
               disabled={saving}
               className="px-4 py-2 bg-stone-900 text-white text-xs font-medium hover:bg-stone-700 transition-colors disabled:opacity-50"
             >
-              {saving ? "Creating…" : "Create room"}
+              {saving ? "Creating…" : "Create exhibition"}
             </button>
             <button
               type="button"
@@ -281,9 +281,9 @@ export function RoomsManager({ initialRooms, availableArtworks, username, siteUr
         <button
           type="button"
           onClick={() => setShowCreate(true)}
-          className="text-sm border border-black px-4 py-2 hover:bg-muted transition-colors"
+          className="btn btn-primary"
         >
-          + Create online exhibition
+          New online exhibition
         </button>
       )}
     </div>
