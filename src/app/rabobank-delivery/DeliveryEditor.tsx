@@ -33,8 +33,6 @@ async function shrink(file: File): Promise<Blob> {
   }
 }
 
-/** The file's own date (a phone photo usually keeps when it was taken), as YYYY-MM-DD in NZ. */
-const fileDay = (f: File) => new Intl.DateTimeFormat("en-CA", { timeZone: "Pacific/Auckland" }).format(new Date(f.lastModified || Date.now()));
 
 export function DeliveryEditor({
   profileId,
@@ -110,7 +108,7 @@ export function DeliveryEditor({
         const { error: upErr } = await supabase.storage.from("video").upload(path, file, { contentType: file.type || "video/mp4" });
         if (upErr) throw new Error(upErr.message);
         const url = supabase.storage.from("video").getPublicUrl(path).data.publicUrl;
-        return { id: crypto.randomUUID(), kind: "video", url, thumb_url: null, width: null, height: null, caption: "", date: fileDay(file) };
+        return { id: crypto.randomUUID(), kind: "video", url, thumb_url: null, width: null, height: null, caption: "", date: "" };
       }
       const r = await uploadImage(await shrink(file), {
         bucket: "portfolio",
@@ -121,7 +119,7 @@ export function DeliveryEditor({
         thumbPath: `${profileId}/updates/${ts}-thumb.webp`,
         thumbWidth: 800,
       });
-      return { id: crypto.randomUUID(), kind: "image", url: r.url, thumb_url: r.thumbUrl ?? null, width: r.width, height: r.height, caption: "", date: fileDay(file) };
+      return { id: crypto.randomUUID(), kind: "image", url: r.url, thumb_url: r.thumbUrl ?? null, width: r.width, height: r.height, caption: "", date: "" };
     },
     [profileId, supabase],
   );
