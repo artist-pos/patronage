@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getDeliveryForArtist, provenanceUrl } from "@/lib/rabobank/delivery";
+import { getDeliveryForArtist, workQrUrl } from "@/lib/rabobank/delivery";
 import { DeliveryEditor } from "./DeliveryEditor";
 
 export const dynamic = "force-dynamic";
@@ -63,7 +63,7 @@ export default async function RabobankDeliveryPage() {
             <p className="t-section-label mb-3">For the back of the work</p>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/rabobank-delivery/qr" alt="QR code linking to the work's provenance record" width={240} height={240} className="h-60 w-60" />
-            <p className="mt-3 break-all text-[12px] text-[color:var(--fg-muted)]">{provenanceUrl(d.ledger_id)}</p>
+            <p className="mt-3 break-all text-[12px] text-[color:var(--fg-muted)]">{workQrUrl(d.ledger_id)}</p>
             <a href="/rabobank-delivery/qr" download className="btn btn-primary mt-5 inline-flex">Download QR code</a>
           </div>
         </div>

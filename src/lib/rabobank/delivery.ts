@@ -406,5 +406,9 @@ async function uniqueUsername(seed: string): Promise<string> {
   }
 }
 
+/** What the QR code on the back opens: the work's page, through its permanent /w/ address. */
+export const workQrUrl = (ledgerId: string) =>
+  `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz"}/w/${ledgerId}`;
+
 export const provenanceUrl = (ledgerId: string) =>
   `${process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz"}/provenance/${ledgerId}`;
