@@ -260,7 +260,7 @@ function comparisonHtml(
   c: ProfileComparison,
   lead: string,
   searchName: string | null,
-  opts: { note: boolean },
+  opts: { note: boolean; google: boolean },
 ): string {
   const afterLabel = c.after.placeholder
     ? `With ${joinWords(c.missing)}`
@@ -271,7 +271,7 @@ function comparisonHtml(
   const step = firstStep(c.now);
   return `
   ${lead ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${MUTED};">${esc(lead)}</p>` : ""}
-  ${googleSearchHtml(searchName, c.now.location).replace("margin:18px 0 0;", "margin:0 0 28px;")}
+  ${!opts.google ? "" : googleSearchHtml(searchName, c.now.location).replace("margin:18px 0 0;", "margin:0 0 28px;")}
   ${profileCardHtml(c.now, { label: "What they see now", tone: "now" })}
   <div style="height:18px;line-height:18px;">&nbsp;</div>
   ${profileCardHtml(c.after, { label: afterLabel, tone: "after" })}
@@ -349,8 +349,9 @@ export function buildProfileViewsEmail(opts: {
           ? "Here's what those visits landed on, and what they could have."
           : "Here's what people land on when they find your profile, and what they could.",
         opts.name,
-        // The note is news, and says it once: the first-look email only.
-        { note: false },
+        // The note is news, and says it once: the first-look email only. So is
+        // the Google button: a weekly email keeps to the one next step.
+        { note: false, google: false },
       )
     : "";
   const unsubscribe = `${SITE_URL}/unsubscribe?token=${encodeURIComponent(opts.unsubscribeToken)}&list=views`;
@@ -397,7 +398,7 @@ export function buildFirstLookEmail(opts: {
   <p style="margin:0;font-size:24px;font-weight:600;line-height:1.3;letter-spacing:-.015em;">We've all done it.</p>
   <p style="margin:0 0 18px;font-size:24px;font-weight:400;line-height:1.3;letter-spacing:-.015em;">Have you Googled yourself lately?</p>
   <p style="margin:0 0 26px;font-size:15px;color:${MUTED};line-height:1.6;">People looking to work with you do it too. Here's what they find, and how your Patronage profile could make a better impression.</p>
-  ${comparisonHtml(opts.comparison, "", fullName || null, { note: true })}
+  ${comparisonHtml(opts.comparison, "", fullName || null, { note: true, google: true })}
   <p style="margin:0;font-size:13px;"><a href="${SITE_URL}/${esc(opts.username)}?utm_source=first_look&utm_medium=email" style="color:${MUTED};text-decoration:underline;">See your profile &rarr;</a></p>`;
 
   const footer = `This is a one-off email. After this, you'll only hear from us on Mondays with updates about activity on your profile. <a href="${unsubscribe}" style="color:${SUBTLE};">Stop these emails</a>.`;
