@@ -49,7 +49,7 @@ export function DeliveryEditor({
   initialItems: DeliveryItem[];
   initialThreadTitle: string;
   deliveryId: string;
-  defaultThanks: { profile_id: string; name: string; username: string; kind: ThanksKind }[];
+  defaultThanks: { profile_id: string; name: string; username: string; kind: ThanksKind | null }[];
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);

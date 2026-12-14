@@ -5,6 +5,7 @@ import { getServerUser } from "@/lib/supabase/get-server-user";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getDeliveryForArtist, workQrUrl } from "@/lib/rabobank/delivery";
 import { DeliveryEditor } from "./DeliveryEditor";
+import type { ThanksKind } from "@/lib/thanks-kinds";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Deliver the work", robots: { index: false, follow: false } };
@@ -34,9 +35,12 @@ export default async function RabobankDeliveryPage() {
   ]);
   const ownerName = owner?.full_name ?? "the client";
   // Blake arranged the commission, so the thread thanks @blakeaitken unless the artist removes him.
-  const { data: pat } = await admin.from("profiles").select("id, username, full_name").eq("username", "blakeaitken").maybeSingle();
+  const { data: pat } = await admin.from("profiles").select("id, username, full_name, role").eq("username", "blakeaitken").maybeSingle();
+  // Filed under their own account type, as Thanks does for anyone picked by @username.
+  const kindOf = (role: string | null): ThanksKind | null =>
+    role === "patron" ? "patron" : role === "partner" ? "partner" : role === "artist" || role === "owner" ? "artist" : null;
   const defaultThanks = pat && pat.id !== user.id
-    ? [{ profile_id: pat.id as string, name: (pat.full_name ?? pat.username) as string, username: pat.username as string, kind: "partner" as const }]
+    ? [{ profile_id: pat.id as string, name: (pat.full_name ?? pat.username) as string, username: pat.username as string, kind: kindOf(pat.role as string | null) }]
     : [];
 
   if (d.status === "submitted" && d.ledger_id) {
