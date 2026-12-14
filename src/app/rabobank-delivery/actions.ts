@@ -11,6 +11,7 @@ import {
   type DeliveryItem,
   type DeliveryWork,
 } from "@/lib/rabobank/delivery";
+import { saveThanks, type ThanksEntry } from "@/app/thanks/actions";
 
 async function mine() {
   const { user } = await getServerUser();
@@ -50,15 +51,30 @@ export async function saveDraft(work: Partial<DeliveryWork>, items: DeliveryItem
 }
 
 /** Saves, then makes the work, the thread and the transfer. No approval step. */
-export async function submit(work: Partial<DeliveryWork>, items: DeliveryItem[], threadTitle: string): Promise<{ error?: string; ledgerId?: string }> {
+export async function submit(
+  work: Partial<DeliveryWork>,
+  items: DeliveryItem[],
+  threadTitle: string,
+  thanks: ThanksEntry[] = [],
+): Promise<{ error?: string; ledgerId?: string; thanksError?: string }> {
   const saved = await saveDraft(work, items, threadTitle);
   if (saved.error) return { error: saved.error };
   const r = await mine();
   if ("error" in r) return { error: r.error };
   const res = await submitDelivery(r.d);
   if (res.error) return { error: res.error };
+  // Thanks go on the process thread, once it exists. The delivery stands
+  // either way; a failure here is reported, not undone.
+  let thanksError: string | undefined;
+  if (thanks.length > 0) {
+    const after = await getDeliveryForArtist(r.d.artist_profile_id);
+    if (after?.project_id) {
+      const t = await saveThanks({ projectId: after.project_id }, thanks);
+      thanksError = t.error;
+    }
+  }
   revalidatePath("/rabobank-delivery");
   revalidatePath("/admin/rabobank/delivery");
   revalidatePath("/feed");
-  return { ledgerId: res.ledgerId };
+  return { ledgerId: res.ledgerId, thanksError };
 }

@@ -6,6 +6,8 @@ import { createClient } from "@/lib/supabase/client";
 import { uploadImage } from "@/lib/upload-image";
 import { saveDraft, submit } from "./actions";
 import type { DeliveryItem, DeliveryWork } from "@/lib/rabobank/delivery";
+import { ThanksEditor, thanksDraftProblem, toThanksEntries, type ThanksDraft } from "@/components/thanks/ThanksEditor";
+import type { ThanksKind } from "@/lib/thanks-kinds";
 
 const WRAP = "mx-auto max-w-[1600px] px-6 sm:px-12";
 const FIELD = "w-full border border-border bg-white px-3 py-2 text-[14px] outline-none transition-colors focus:border-foreground";
@@ -40,18 +42,36 @@ export function DeliveryEditor({
   initialWork,
   initialItems,
   initialThreadTitle,
+  deliveryId,
+  defaultThanks,
 }: {
   profileId: string;
   ownerName: string;
   initialWork: DeliveryWork;
   initialItems: DeliveryItem[];
   initialThreadTitle: string;
+  deliveryId: string;
+  defaultThanks: { profile_id: string; name: string; username: string; kind: ThanksKind }[];
 }) {
   const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [work, setWork] = useState<DeliveryWork>(initialWork);
   const [items, setItems] = useState<DeliveryItem[]>(initialItems);
   const [threadTitle, setThreadTitle] = useState(initialThreadTitle);
+  // Thanks on the process thread. Kept on this device until submit (the draft
+  // table has no place for them); starts with whoever the page suggests.
+  const thanksKey = `rabobank-delivery-thanks:${deliveryId}`;
+  const [thanks, setThanks] = useState<ThanksDraft[]>(() => defaultThanks.map((t) => ({ ...t, key: t.profile_id, email: null, message: null })));
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem(thanksKey);
+      if (saved) setThanks(JSON.parse(saved) as ThanksDraft[]);
+    } catch {}
+  }, [thanksKey]);
+  const setAndKeepThanks = (next: ThanksDraft[]) => {
+    setThanks(next);
+    try { localStorage.setItem(thanksKey, JSON.stringify(next)); } catch {}
+  };
   const [pending, setPending] = useState<Pending[]>([]);
   const [workUploading, setWorkUploading] = useState(false);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -167,6 +187,7 @@ export function DeliveryEditor({
     !work.completed_on && "the date it was finished",
     items.length === 0 && "at least one process photo or video",
     items.some((i) => !i.date) && "a date on every process item",
+    thanksDraftProblem(thanks) && "a name for everyone thanked by email",
   ].filter(Boolean) as string[];
   const busy = pending.some((p) => !p.error) || workUploading;
 
@@ -175,12 +196,14 @@ export function DeliveryEditor({
     if (!window.confirm(`Submit "${work.title}"? It goes on your page with the process thread, and into ${ownerName}'s collection.`)) return;
     setSubmitting(true);
     setError(null);
-    const res = await submit(work, items, threadTitle);
+    const res = await submit(work, items, threadTitle, toThanksEntries(thanks));
     if (res.error) {
       setError(res.error);
       setSubmitting(false);
       return;
     }
+    if (res.thanksError) window.alert(`Delivered. The thanks didn\u2019t save (${res.thanksError}); add them with Edit on the thread.`);
+    try { localStorage.removeItem(thanksKey); } catch {}
     router.refresh();
   }
 
@@ -218,6 +241,11 @@ export function DeliveryEditor({
               aria-required="true"
               className={FIELD}
             />
+          </div>
+
+          <div className="mt-6 max-w-[620px]">
+            <p className={LABEL}>Thanks</p>
+            <ThanksEditor draft={thanks} onChange={setAndKeepThanks} />
           </div>
 
           <div
