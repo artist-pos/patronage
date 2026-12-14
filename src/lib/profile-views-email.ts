@@ -238,15 +238,18 @@ function googleButtonHtml(label: string, url: string, margin: string): string {
   </p>`;
 }
 
-/** "Go on, Google yourself": a Google search for the artist's own name. */
-function googleSearchHtml(fullName: string | null): string {
+/**
+ * "Go on, Google yourself": a Google search for the artist as someone looking
+ * for them would type it. The name alone fails for one-word names ("Cherry"
+ * finds the fruit), so it adds "artist" and their town.
+ */
+function googleSearchHtml(fullName: string | null, location: string | null): string {
   const name = (fullName ?? "").trim();
   if (!name) return "";
-  return googleButtonHtml("Go on, Google yourself", `https://www.google.com/search?q=${encodeURIComponent(`"${name}"`)}`, "18px 0 0");
+  const town = (location ?? "").split(",")[0].trim();
+  const q = [`"${name}"`, "artist", town].filter(Boolean).join(" ");
+  return googleButtonHtml("Go on, Google yourself", `https://www.google.com/search?q=${encodeURIComponent(q)}`, "18px 0 0");
 }
-
-/** Where "Google Blake" goes. It's a joke, and a video, so it isn't a search. */
-const GOOGLE_BLAKE_URL = "https://www.youtube.com/watch?v=Aq5WXmQQooo";
 
 /** The example profile is the founder's own (PROFILE_EXAMPLE_USERNAME), and the
  *  note under it is signed by him, so the label owns it. If the example is ever
@@ -263,13 +266,12 @@ function comparisonHtml(
     ? `With ${joinWords(c.missing)}`
     : `For comparison: ${c.after.name}${EXAMPLE_SUFFIX}`;
   const exampleLink = c.exampleUrl
-    ? `${googleButtonHtml("Google Blake", GOOGLE_BLAKE_URL, "14px 0 0")}
-  <p style="margin:10px 0 0;font-family:${SANS};font-size:12px;"><a href="${esc(c.exampleUrl)}" style="color:${MUTED};">See this profile &rarr;</a></p>`
+    ? `<p style="margin:14px 0 0;font-family:${SANS};font-size:12px;"><a href="${esc(c.exampleUrl)}" style="color:${MUTED};">See this profile &rarr;</a></p>`
     : "";
   const step = firstStep(c.now);
   return `
   ${lead ? `<p style="margin:0 0 20px;font-size:15px;line-height:1.6;color:${MUTED};">${esc(lead)}</p>` : ""}
-  ${googleSearchHtml(searchName).replace("margin:18px 0 0;", "margin:0 0 28px;")}
+  ${googleSearchHtml(searchName, c.now.location).replace("margin:18px 0 0;", "margin:0 0 28px;")}
   ${profileCardHtml(c.now, { label: "What they see now", tone: "now" })}
   <div style="height:18px;line-height:18px;">&nbsp;</div>
   ${profileCardHtml(c.after, { label: afterLabel, tone: "after" })}

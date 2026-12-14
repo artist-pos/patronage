@@ -39,6 +39,7 @@ interface ProfileRow {
   bio: string | null;
   avatar_url: string | null;
   disciplines: DisciplineEnum[] | null;
+  city: string | null;
   country: string | null;
   is_minor: boolean | null;
   profile_view_emails: boolean | null;
@@ -46,9 +47,12 @@ interface ProfileRow {
 }
 
 const PROFILE_COLUMNS =
-  "id, username, full_name, email, email_verified_at, bio, avatar_url, disciplines, country, is_minor, profile_view_emails, digest_unsubscribe_token";
+  "id, username, full_name, email, email_verified_at, bio, avatar_url, disciplines, city, country, is_minor, profile_view_emails, digest_unsubscribe_token";
 
 type Admin = ReturnType<typeof createAdminClient>;
+
+/** The one-off first-look email to new artists. Shelved; the Monday email still sends. */
+const FIRST_LOOK_ENABLED = false;
 
 /** Each profile's work count and first three image URLs. */
 async function loadWorks(admin: Admin, ids: string[]): Promise<Map<string, { count: number; images: string[] }>> {
@@ -78,7 +82,7 @@ function toSnapshot(p: ProfileRow, works: { images: string[] } | undefined): Pro
     bio: p.bio,
     avatarUrl: p.avatar_url,
     disciplines: (p.disciplines ?? []).map((d) => DISCIPLINE_TO_MEDIUM[d] ?? d.replace(/_/g, " ")),
-    location: p.country,
+    location: [p.city, p.country].filter(Boolean).join(", ") || null,
     works: works?.images ?? [],
   };
 }
@@ -306,7 +310,9 @@ export async function GET(req: NextRequest) {
   }
 
   // ── First look: new artists with a gap and no news yet, once ───────────────
-  if (logReadable) {
+  // Shelved (Dec 2026): the "Have you Googled yourself lately?" email no longer
+  // sends. Set FIRST_LOOK_ENABLED to true to bring it back.
+  if (FIRST_LOOK_ENABLED && logReadable) {
     const newest = new Date(now - FIRST_LOOK_MIN_DAYS * DAY_MS).toISOString();
     const oldest = new Date(now - FIRST_LOOK_MAX_DAYS * DAY_MS).toISOString();
     const { data: fresh, error: freshErr } = await admin
