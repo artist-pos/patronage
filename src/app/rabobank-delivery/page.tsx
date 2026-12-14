@@ -33,8 +33,8 @@ export default async function RabobankDeliveryPage() {
     admin.from("profiles").select("username").eq("id", user.id).maybeSingle(),
   ]);
   const ownerName = owner?.full_name ?? "the client";
-  // Patronage arranged the commission, so the thread thanks @patronage unless the artist removes it.
-  const { data: pat } = await admin.from("profiles").select("id, username, full_name").eq("username", "patronage").maybeSingle();
+  // Blake arranged the commission, so the thread thanks @blakeaitken unless the artist removes him.
+  const { data: pat } = await admin.from("profiles").select("id, username, full_name").eq("username", "blakeaitken").maybeSingle();
   const defaultThanks = pat && pat.id !== user.id
     ? [{ profile_id: pat.id as string, name: (pat.full_name ?? pat.username) as string, username: pat.username as string, kind: "partner" as const }]
     : [];
