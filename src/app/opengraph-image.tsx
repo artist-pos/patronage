@@ -1,6 +1,8 @@
 import { ImageResponse } from "next/og";
 
-export const runtime = "edge";
+// No `runtime = "edge"`: on the Node runtime this image uses no dynamic data,
+// so Next prerenders it once at build and serves it from the CDN. On edge it
+// ran a function on every request.
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -105,9 +107,10 @@ export default async function Image() {
               color: MUTED,
               lineHeight: 1.5,
               marginBottom: 44,
+              whiteSpace: "pre-wrap",
             }}
           >
-            Professional Profiles and Opportunities{"\n"}for Australasian Artists
+            {"Professional Profiles and Opportunities\nfor Australasian Artists"}
           </div>
 
           {/* Feature bullets */}
