@@ -8,9 +8,14 @@ import { ShareTrigger } from "@/components/share/ShareTrigger";
 import { getBannerGradient } from "@/lib/defaults";
 import { ALL_NZ_LABEL } from "@/lib/all-nz";
 
-/** Back link pinned to a profile cover's top-left; a white label so it reads on any photo. */
+/** Back link pinned to a profile cover's top-left: white text with a soft
+ *  shadow, over COVER_SCRIM, so it reads on any photo without a box. */
 export const COVER_BACK_LINK =
-  "t-section-label absolute top-4 z-10 bg-white/90 px-2.5 py-1.5 text-foreground backdrop-blur-sm transition-colors hover:bg-white sm:top-5";
+  "t-section-label absolute top-4 z-10 !text-white [text-shadow:0_1px_3px_rgba(0,0,0,0.55)] transition-opacity hover:opacity-75 sm:top-5";
+
+/** Faint dark fade along the top of a cover, behind the back link. */
+export const COVER_SCRIM =
+  "pointer-events-none absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-black/35 to-transparent";
 import { ArtistCard } from "@/components/artists/ArtistCard";
 import { SaveButton } from "@/components/opportunities/SaveButton";
 import { OwnerViewToggle } from "@/components/profile/OwnerViewToggle";
@@ -156,6 +161,7 @@ function ProfileCover({ src, focusY, username, alt, back }: { src: string | null
       ) : (
         <div className="absolute inset-0" style={{ background: getBannerGradient(username) }} />
       )}
+      {back && <div className={COVER_SCRIM} aria-hidden />}
       {back && (
         <Link href={back.href} className={`${COVER_BACK_LINK} left-6 sm:left-12`}>
           ← {back.label}

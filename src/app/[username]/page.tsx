@@ -21,6 +21,7 @@ import { FollowButton } from "@/components/profile/FollowButton";
 import { SaveToBoard } from "@/components/boards/SaveToBoard";
 import {
   COVER_BACK_LINK,
+  COVER_SCRIM,
   PartnerProfileView,
   PatronProfileView,
   type ArtistTileData,
@@ -918,6 +919,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
               ) : (
                 <div className="absolute inset-0" style={{ background: getBannerGradient(profile.username) }} />
               )}
+              <div className={COVER_SCRIM} aria-hidden />
               <Link href="/artists" className={`${COVER_BACK_LINK} left-4 sm:left-6 lg:left-12`}>
                 ← Artists
               </Link>
