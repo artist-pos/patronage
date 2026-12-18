@@ -7,6 +7,10 @@ import { TrackedLink } from "@/components/profile/TrackedLink";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
 import { getBannerGradient } from "@/lib/defaults";
 import { ALL_NZ_LABEL } from "@/lib/all-nz";
+
+/** Back link pinned to a profile cover's top-left; a white label so it reads on any photo. */
+export const COVER_BACK_LINK =
+  "t-section-label absolute top-4 z-10 bg-white/90 px-2.5 py-1.5 text-foreground backdrop-blur-sm transition-colors hover:bg-white sm:top-5";
 import { ArtistCard } from "@/components/artists/ArtistCard";
 import { SaveButton } from "@/components/opportunities/SaveButton";
 import { OwnerViewToggle } from "@/components/profile/OwnerViewToggle";
@@ -141,8 +145,9 @@ interface PartnerProps {
   savedIds?: string[];
 }
 
-/** The cover strip across the top, as on an artist's page: their banner, else their gradient. */
-function ProfileCover({ src, focusY, username, alt }: { src: string | null; focusY: number | null; username: string; alt: string }) {
+/** The cover strip across the top, as on an artist's page: their banner, else
+ *  their gradient. An optional back link sits in its top-left corner. */
+function ProfileCover({ src, focusY, username, alt, back }: { src: string | null; focusY: number | null; username: string; alt: string; back?: { href: string; label: string } }) {
   return (
     <div className="relative h-[200px] w-full overflow-hidden sm:h-[300px]">
       {src ? (
@@ -150,6 +155,11 @@ function ProfileCover({ src, focusY, username, alt }: { src: string | null; focu
         <img src={src} alt={alt} fetchPriority="high" decoding="async" className="absolute inset-0 h-full w-full object-cover" style={{ objectPosition: `center ${focusY ?? 50}%` }} />
       ) : (
         <div className="absolute inset-0" style={{ background: getBannerGradient(username) }} />
+      )}
+      {back && (
+        <Link href={back.href} className={`${COVER_BACK_LINK} left-6 sm:left-12`}>
+          ← {back.label}
+        </Link>
       )}
     </div>
   );
@@ -204,11 +214,11 @@ export function PartnerProfileView({
 
   const body = (
     <div className="mx-auto max-w-[1600px]">
-      <ProfileCover src={cover} focusY={profile.banner_focus_y ?? null} username={profile.username} alt={`${displayName} cover`} />
+      <ProfileCover src={cover} focusY={profile.banner_focus_y ?? null} username={profile.username} alt={`${displayName} cover`} back={{ href: "/partners", label: "Organisations" }} />
 
       <section className="px-6 pb-12 sm:px-12">
         <div>
-          <div className="relative -mt-12 flex h-[96px] w-[160px] items-center justify-center border-4 border-background bg-white p-3 sm:-mt-14 sm:h-[120px] sm:w-[200px] sm:p-4">
+          <div className="relative -mt-12 flex size-[112px] items-center justify-center overflow-hidden border-4 border-background bg-white p-2 sm:-mt-14 sm:size-[152px] sm:p-3">
             {profile.avatar_url ? (
               // eslint-disable-next-line @next/next/no-img-element
               <img src={profile.avatar_url} alt={`${displayName} logo`} className="max-h-full max-w-full object-contain" />
@@ -216,8 +226,7 @@ export function PartnerProfileView({
               <span className="text-[28px] font-medium">{initials(displayName)}</span>
             )}
           </div>
-          <Link href="/partners" className="t-section-label mt-5 inline-block hover:text-foreground">← Organisations</Link>
-          <p className="mt-1.5 text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city, profile.is_nationwide ? ALL_NZ_LABEL : null].filter(Boolean).join(" · ")}</p>
+          <p className="mt-5 text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city, profile.is_nationwide ? ALL_NZ_LABEL : null].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-1 text-[40px] font-normal leading-[44px] tracking-[-0.02em] sm:text-[56px] sm:leading-[60px]">{displayName}</h1>
           {profile.bio && <p className="mt-4 max-w-[600px] whitespace-pre-wrap text-[17px] leading-[26px] text-[#44403C]">{profile.bio}</p>}
 

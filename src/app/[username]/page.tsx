@@ -20,6 +20,7 @@ import { LazyCreateUpdateModal } from "@/components/feed/LazyCreateUpdateModal";
 import { FollowButton } from "@/components/profile/FollowButton";
 import { SaveToBoard } from "@/components/boards/SaveToBoard";
 import {
+  COVER_BACK_LINK,
   PartnerProfileView,
   PatronProfileView,
   type ArtistTileData,
@@ -917,6 +918,9 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
               ) : (
                 <div className="absolute inset-0" style={{ background: getBannerGradient(profile.username) }} />
               )}
+              <Link href="/artists" className={`${COVER_BACK_LINK} left-4 sm:left-6 lg:left-12`}>
+                ← Artists
+              </Link>
             </div>
 
             {/* Identity: portrait over the cover edge, name, meta, badges; actions right */}
@@ -928,9 +932,6 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
                   </div>
                 )}
                 <div className={`min-w-0 flex-1 ${profile.avatar_url ? "lg:pt-5" : "pt-6"}`}>
-                  <Link href="/artists" className="t-section-label mb-1.5 inline-block hover:text-foreground">
-                    ← Artists
-                  </Link>
                   <h1 className="text-[40px] font-normal leading-[44px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">{displayName}</h1>
                   <div className="mt-1.5 flex flex-wrap items-center gap-x-3.5 gap-y-1.5 text-[14px] text-[color:var(--ink3)]">
                     {locLabel && <span>{locLabel}</span>}
