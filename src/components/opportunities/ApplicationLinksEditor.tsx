@@ -47,7 +47,7 @@ export function ApplicationLinksEditor({ links, onChange }: Props) {
               value={link.label}
               onChange={(e) => update(i, { label: e.target.value })}
               placeholder="Link label, e.g. Franklin Arts Centre"
-              className={`${FIELD} sm:w-2/5 shrink-0`}
+              className={`${FIELD} min-w-0 flex-1 sm:w-2/5 sm:flex-none`}
             />
             <input
               type="url"

@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { DescriptionToolbar } from "@/components/opportunities/DescriptionToolbar";
 import { ApplicationLinksEditor } from "@/components/opportunities/ApplicationLinksEditor";
@@ -222,6 +223,7 @@ export interface Patch {
   funding_range?: string | null;
   entry_fee?: number | null;
   entry_fee_currency?: string | null;
+  entry_fee_local?: number | null;
   grant_type?: string | null;
   recipients_count?: number | null;
   caption?: string | null;
@@ -261,6 +263,9 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
   const imageRef = useRef<HTMLInputElement>(null);
   const secondaryImageRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
+  const docRef = useRef<HTMLInputElement>(null);
+  const [docUploading, setDocUploading] = useState(false);
+  const [docError, setDocError] = useState<string | null>(null);
   const supabase = createClient();
 
   function handleLinksChange(links: ApplicationLink[]) {
@@ -295,6 +300,33 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
     if (error) return;
     const { data: { publicUrl } } = supabase.storage.from("opportunity-images").getPublicUrl(path);
     onChange({ secondary_image_url: publicUrl });
+  }
+
+  async function handleDocUpload(file: File) {
+    setDocError(null);
+    if (!DOC_TYPES.includes(file.type)) {
+      setDocError("Use a PDF or Word document.");
+      return;
+    }
+    if (file.size > DOC_MAX_MB * 1024 * 1024) {
+      setDocError(`Keep documents under ${DOC_MAX_MB} MB.`);
+      return;
+    }
+    setDocUploading(true);
+    const path = `listings/${opp.id}/docs/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const { error } = await supabase.storage
+      .from("opportunity-images")
+      .upload(path, file, { contentType: file.type, upsert: true });
+    setDocUploading(false);
+    if (error) {
+      setDocError("That upload didn’t work. Try again, or use a PDF.");
+      return;
+    }
+    const { data: { publicUrl } } = supabase.storage.from("opportunity-images").getPublicUrl(path);
+    const label = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Document";
+    // Drop blank rows so the document doesn't sit behind an empty link.
+    const current = (opp.application_links ?? []).filter((l) => l.url.trim() || l.label.trim());
+    handleLinksChange([...current, { label, url: publicUrl }]);
   }
 
   function toggleDiscipline(d: string) {
@@ -572,25 +604,11 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
                 />
               </Field>
               <Field label="Entry fee" opt>
-                <div className="flex">
-                  <select
-                    aria-label="Entry fee currency"
-                    value={opp.entry_fee_currency ?? "NZD"}
-                    onChange={(e) => onChange({ entry_fee_currency: e.target.value })}
-                    className={`${LB_FLD} w-[84px] shrink-0 border-r-0`}
-                  >
-                    {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
-                  </select>
-                  <input
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={fee ?? ""}
-                    onChange={(e) => onChange({ entry_fee: e.target.value ? parseFloat(e.target.value) : null })}
-                    placeholder="0.00"
-                    className={LB_FLD}
-                  />
-                </div>
+                <EntryFeeInput
+                  fee={fee ?? null}
+                  currency={opp.entry_fee_currency ?? "NZD"}
+                  onChange={onChange}
+                />
               </Field>
             </div>
             {(showField(type, "recipients") || showField(type, "grantSubtype") || showField(type, "duration") || showField(type, "contractType")) && (
@@ -692,9 +710,45 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
 
           {acc("apply", "How to apply", <>
             {isFree ? (
-              <Field label="Application links" opt>
-                <ApplicationLinksEditor links={opp.application_links ?? []} onChange={handleLinksChange} />
-              </Field>
+              <>
+                <Field label="Application links" opt>
+                  <ApplicationLinksEditor links={opp.application_links ?? []} onChange={handleLinksChange} />
+                </Field>
+                <Field label="Documents" opt optNote="optional, PDF or Word">
+                  {!canUploadImage ? (
+                    <p className="border border-dashed border-[#A8A29E] bg-white px-4 py-3 text-sm text-[#57534E]">
+                      Add documents once you’ve signed in. Everything you’ve entered is kept.
+                    </p>
+                  ) : (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => docRef.current?.click()}
+                        disabled={docUploading}
+                        className="inline-flex min-h-10 items-center gap-2 border border-dashed border-[#A8A29E] bg-white px-4 text-sm text-[#57534E] transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
+                      >
+                        <FileText className="h-4 w-4" />
+                        {docUploading ? "Uploading…" : "Upload a document"}
+                      </button>
+                      {docError && <p className="mt-1.5 text-[13px] text-[#C8321E]">{docError}</p>}
+                      <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">
+                        Guidelines or an entry form. Each one becomes a button on the listing, named in the links above.
+                      </p>
+                      <input
+                        ref={docRef}
+                        type="file"
+                        accept={DOC_ACCEPT}
+                        className="hidden"
+                        onChange={(e) => {
+                          const f = e.target.files?.[0];
+                          if (f) void handleDocUpload(f);
+                          e.target.value = "";
+                        }}
+                      />
+                    </>
+                  )}
+                </Field>
+              </>
             ) : (
               <p className="mb-[18px] text-[13px] leading-[19px] text-[color:var(--ink3)]">Artists apply on Patronage, using the questions in the next step.</p>
             )}
@@ -814,8 +868,76 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
 
 // ── Layout helpers ────────────────────────────────────────────────────────────
 
+const DOC_TYPES = [
+  "application/pdf",
+  "application/msword",
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+];
+const DOC_ACCEPT = DOC_TYPES.join(",");
+const DOC_MAX_MB = 20;
+
+const LB_FLD_BASE =
+  "min-h-10 border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
+
 const LB_FLD =
   "w-full min-h-10 border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
+
+// Fee is typed in the chosen currency. The server converts non-NZD amounts and
+// keeps what was typed in entry_fee_local, so every change sends the typed
+// amount as entry_fee and clears entry_fee_local; otherwise the field would keep
+// showing the old local amount and the currency switch would convert an
+// already-converted figure.
+function EntryFeeInput({
+  fee,
+  currency,
+  onChange,
+}: {
+  fee: number | null;
+  currency: string;
+  onChange: (patch: Patch) => void;
+}) {
+  // Text buffer so partial input ("12.", "0.0", "") types normally; a number
+  // input with parseFloat would reset or reject those.
+  const [text, setText] = useState(fee != null ? String(fee) : "");
+  const [lastFee, setLastFee] = useState(fee);
+  if (fee !== lastFee) {
+    // Changed from outside (autofill, draft restore): show the new value.
+    setLastFee(fee);
+    const typed = text.trim() === "" ? null : Number(text);
+    if (typed !== fee) setText(fee != null ? String(fee) : "");
+  }
+
+  function handleText(raw: string) {
+    const v = raw.replace(",", ".");
+    if (!/^\d*\.?\d{0,2}$/.test(v)) return;
+    setText(v);
+    const amount = v === "" || v === "." ? null : Number(v);
+    setLastFee(amount);
+    onChange({ entry_fee: amount, entry_fee_local: null, entry_fee_currency: currency });
+  }
+
+  return (
+    <div className="flex">
+      <select
+        aria-label="Entry fee currency"
+        value={currency}
+        onChange={(e) => onChange({ entry_fee_currency: e.target.value, entry_fee: fee, entry_fee_local: null })}
+        className={`${LB_FLD_BASE} w-[84px] shrink-0 border-r-0`}
+      >
+        {CURRENCIES.map((c) => <option key={c}>{c}</option>)}
+      </select>
+      <input
+        type="text"
+        inputMode="decimal"
+        aria-label="Entry fee amount"
+        value={text}
+        onChange={(e) => handleText(e.target.value)}
+        placeholder="0.00"
+        className={`${LB_FLD} min-w-0 flex-1`}
+      />
+    </div>
+  );
+}
 
 function chip(on: boolean) {
   return `inline-flex h-8 items-center border px-3 text-[13px] transition-colors ${
