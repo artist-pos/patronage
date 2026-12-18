@@ -539,7 +539,7 @@ export default async function OpportunityPage({ params }: Props) {
   const related = allOpen
     .map((r) => ({ ...r, _score: scoreRelated(r, opp) }))
     .sort((a, b) => b._score - a._score)
-    .slice(0, 5);
+    .slice(0, 6);
 
   // Redirect UUID-based URLs to the canonical slug URL.
   // Prevents Google from indexing the same page at two different URLs.

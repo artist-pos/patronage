@@ -1591,8 +1591,7 @@ export function OpportunityForm({
           <Field label="Documents (optional, PDF or Word)">
             <DocumentUploadButton
               folder="listings/docs"
-              onUploaded={(doc) => setLinks(withDocumentLink(value.applicationLinks, doc))}
-              className="inline-flex items-center gap-2 border border-dashed border-black/40 px-4 py-2 text-sm text-muted-foreground transition-colors hover:border-black hover:text-foreground disabled:opacity-50"
+              onUploaded={(docs) => setLinks(withDocumentLink(value.applicationLinks, docs))}
             />
             <p className="text-xs text-muted-foreground mt-1">
               Guidelines or an entry form. Each one becomes a button on the listing, named in the links above.

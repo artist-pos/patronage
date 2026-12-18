@@ -696,7 +696,7 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
                     <>
                       <DocumentUploadButton
                         folder={`listings/${opp.id}/docs`}
-                        onUploaded={(doc) => handleLinksChange(withDocumentLink(opp.application_links ?? [], doc))}
+                        onUploaded={(docs) => handleLinksChange(withDocumentLink(opp.application_links ?? [], docs))}
                       />
                       <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">
                         Guidelines or an entry form. Each one becomes a button on the listing, named in the links above.
