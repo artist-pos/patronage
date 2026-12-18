@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { searchCities, cityFullName } from "@/lib/regions";
+import { ALL_NZ, ALL_NZ_LABEL } from "@/lib/all-nz";
 import type { CityWithRegion, LocalBoard } from "@/types/database";
 
 // Major AU cities with state, searched when the query doesn't match NZ results.
@@ -65,6 +66,9 @@ interface Props {
   defaultRegionId?: string | null;
   boards?: LocalBoard[];
   defaultLocalBoardId?: string | null;
+  /** Organisations: offer "All NZ" as a region (migration 239). */
+  allowNationwide?: boolean;
+  defaultNationwide?: boolean;
   required?: boolean;
   error?: string;
 }
@@ -87,6 +91,8 @@ export function CombinedLocationPicker({
   defaultRegionId,
   boards = [],
   defaultLocalBoardId,
+  allowNationwide = false,
+  defaultNationwide = false,
   required,
   error,
 }: Props) {
@@ -114,9 +120,11 @@ export function CombinedLocationPicker({
   );
   const [picked, setPicked] = useState<Picked>(initialPicked);
   const [regionOverride, setRegionOverride] = useState<string | null>(
-    defaultRegionId && defaultRegionId !== initialNzCity?.region_id
-      ? defaultRegionId
-      : null
+    allowNationwide && defaultNationwide
+      ? ALL_NZ
+      : defaultRegionId && defaultRegionId !== initialNzCity?.region_id
+        ? defaultRegionId
+        : null
   );
   const [boardId, setBoardId] = useState<string>(defaultLocalBoardId ?? "");
   const [open, setOpen] = useState(false);
@@ -153,7 +161,8 @@ export function CombinedLocationPicker({
   function chooseNz(city: CityWithRegion) {
     setQuery(city.name);
     setPicked({ kind: "nz", city });
-    setRegionOverride(null);
+    // "All NZ" is not tied to a town, so it survives a town change.
+    setRegionOverride((prev) => (prev === ALL_NZ ? prev : null));
     setOpen(false);
   }
 
@@ -203,8 +212,9 @@ export function CombinedLocationPicker({
     : picked?.kind === "other" ? picked.text
     : query.trim();
   const cityId = picked?.kind === "nz" ? picked.city.id : "";
+  const nationwide = allowNationwide && picked?.kind === "nz" && regionOverride === ALL_NZ;
   const effectiveRegionId =
-    picked?.kind === "nz"
+    picked?.kind === "nz" && !nationwide
       ? (regionOverride ?? picked.city.region_id ?? "")
       : "";
   const regionBoards = boards.filter((b) => b.region_id === effectiveRegionId);
@@ -308,6 +318,10 @@ export function CombinedLocationPicker({
       <input type="hidden" name="city" value={cityText} />
       <input type="hidden" name="city_id" value={cityId} />
       <input type="hidden" name="region_id" value={effectiveRegionId} />
+      {/* Sent only when it is or was set, so saves keep working before 239 runs. */}
+      {allowNationwide && (nationwide || defaultNationwide) && (
+        <input type="hidden" name="is_nationwide" value={nationwide ? "true" : "false"} />
+      )}
       {boards.length > 0 && (
         <input type="hidden" name="local_board_id" value={effectiveBoardId} />
       )}
@@ -348,6 +362,7 @@ export function CombinedLocationPicker({
             className="w-full border border-border bg-background px-3 py-2 text-base focus-visible:outline-none sm:text-sm"
           >
             <option value="">Not in Aotearoa, or rather not say</option>
+            {allowNationwide && <option value={ALL_NZ}>{ALL_NZ_LABEL}</option>}
             {regions.map((r) => (
               <option key={r.id} value={r.id}>
                 {r.name}
@@ -355,6 +370,13 @@ export function CombinedLocationPicker({
             ))}
           </select>
           {(() => {
+            if (nationwide) {
+              return (
+                <p className="text-xs text-muted-foreground">
+                  You will show as working across all of NZ, not on one regional page.
+                </p>
+              );
+            }
             const rId = regionOverride ?? picked.city.region_id ?? null;
             const rName = regions.find((r) => r.id === rId)?.name ?? null;
             if (!rName) return null;

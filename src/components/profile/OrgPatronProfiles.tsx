@@ -6,6 +6,7 @@ import { FollowButton } from "@/components/profile/FollowButton";
 import { TrackedLink } from "@/components/profile/TrackedLink";
 import { ShareTrigger } from "@/components/share/ShareTrigger";
 import { getBannerGradient } from "@/lib/defaults";
+import { ALL_NZ_LABEL } from "@/lib/all-nz";
 import { ArtistCard } from "@/components/artists/ArtistCard";
 import { SaveButton } from "@/components/opportunities/SaveButton";
 import { OwnerViewToggle } from "@/components/profile/OwnerViewToggle";
@@ -216,7 +217,7 @@ export function PartnerProfileView({
             )}
           </div>
           <Link href="/partners" className="t-section-label mt-5 inline-block hover:text-foreground">← Organisations</Link>
-          <p className="mt-1.5 text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city].filter(Boolean).join(" · ")}</p>
+          <p className="mt-1.5 text-[13px] text-[color:var(--ink3)]">{[orgType, profile.city, profile.is_nationwide ? ALL_NZ_LABEL : null].filter(Boolean).join(" · ")}</p>
           <h1 className="mt-1 text-[40px] font-normal leading-[44px] tracking-[-0.02em] sm:text-[56px] sm:leading-[60px]">{displayName}</h1>
           {profile.bio && <p className="mt-4 max-w-[600px] whitespace-pre-wrap text-[17px] leading-[26px] text-[#44403C]">{profile.bio}</p>}
 

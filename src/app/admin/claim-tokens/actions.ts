@@ -6,6 +6,7 @@ import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/admin";
 import { isOrgCategory } from "@/lib/org-categories";
+import { regionFields } from "@/lib/all-nz";
 import { SHADOW_EMAIL_DOMAIN } from "@/lib/shadow";
 import { slugify } from "@/lib/slugify";
 import { buildShadowClaimEmail, shadowClaimUrl } from "@/lib/shadow-claims";
@@ -157,6 +158,8 @@ export async function createShadowProfile(input: {
 
   const isPartner = input.entityType === "partner";
   const orgCategory = isPartner && isOrgCategory(input.orgCategory) ? input.orgCategory : null;
+  // "All NZ" arrives as a region value; it becomes the nationwide flag (239).
+  const region = regionFields(input.regionId);
 
   // profiles.id is the primary key of an auth user, so a profile cannot exist
   // without one. Make a placeholder login the same way the provenance shadow
@@ -178,8 +181,9 @@ export async function createShadowProfile(input: {
       role: isPartner ? "partner" : "artist",
       account_status: "shadow",
       ...(isPartner && orgCategory ? { org_category: orgCategory } : {}),
-      ...(isPartner && input.regionId ? { region_id: input.regionId } : {}),
-      ...(isPartner && input.localBoardId ? { local_board_id: input.localBoardId } : {}),
+      ...(isPartner && region.region_id ? { region_id: region.region_id } : {}),
+      ...(isPartner && region.is_nationwide ? { is_nationwide: true } : {}),
+      ...(isPartner && region.region_id && input.localBoardId ? { local_board_id: input.localBoardId } : {}),
       ...(isPartner && input.bio?.trim() ? { bio: input.bio.trim() } : {}),
     })
     .select("id, username")

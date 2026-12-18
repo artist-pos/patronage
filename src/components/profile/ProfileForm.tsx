@@ -132,6 +132,8 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
           defaultCityId={(profile as Profile & { city_id?: string | null })?.city_id ?? null}
           defaultFreeform={(profile as Profile & { city?: string | null })?.city ?? null}
           defaultRegionId={(profile as Profile & { region_id?: string | null })?.region_id ?? null}
+          allowNationwide={isOrg}
+          defaultNationwide={!!profile?.is_nationwide}
           required
           error={state.fieldErrors?.city}
         />

@@ -469,6 +469,8 @@ export interface Profile {
   // Region taxonomy (migration 182). `city` above stays the freeform text the
   // artist typed; these are the structured reading of it.
   region_id: string | null;
+  /** Organisation works across all of NZ ("All NZ", migration 239). */
+  is_nationwide?: boolean;
   /** Regional arts organisation this artist names as theirs (189). Private to
    *  that organisation; never rendered on a public profile. */
   arts_org_id?: string | null;

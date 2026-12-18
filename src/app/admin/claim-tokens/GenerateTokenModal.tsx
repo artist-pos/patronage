@@ -6,6 +6,7 @@ import type { ClaimEntityType } from "@/types/database";
 import { ORG_CATEGORIES } from "@/lib/org-categories";
 import type { CatalogOrgStatus, RegionCoverage } from "@/lib/region-coverage";
 import { generateClaimToken, createShadowProfile, searchProfiles } from "./actions";
+import { ALL_NZ, ALL_NZ_LABEL } from "@/lib/all-nz";
 
 const SITE_URL = typeof window !== "undefined" ? window.location.origin : "https://patronage.nz";
 
@@ -283,6 +284,7 @@ export function GenerateTokenModal({ onClose, onGenerated, coverage, catalog }: 
                           <label className={labelCls}>Region</label>
                           <select value={regionId} onChange={(e) => setRegionId(e.target.value)} className={inputCls}>
                             <option value="">Not set</option>
+                            <option value={ALL_NZ}>{ALL_NZ_LABEL}</option>
                             {coverage.map((r) => (
                               <option key={r.regionId} value={r.regionId}>
                                 {r.name} ({r.artistCount})

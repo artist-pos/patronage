@@ -253,6 +253,7 @@ function ProfileStep({ role, showBack, onBack, formAction, pending, error, citie
         defaultCountry=""
         defaultRegionId={null}
         defaultLocalBoardId={null}
+        allowNationwide={isPartner}
         required
       />
 

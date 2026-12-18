@@ -86,6 +86,8 @@ export async function completeOnboarding(
     city_id: cityId || null,
     region_id: regionId || null,
     ...(boardSubmitted ? { local_board_id: localBoardId } : {}),
+    // Organisations only, and only when the picker sent it (migration 239).
+    ...(formData.has("is_nationwide") ? { is_nationwide: formData.get("is_nationwide") === "true" } : {}),
   };
 
   // Artist disciplines

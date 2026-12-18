@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { searchCities, cityFullName } from "@/lib/regions";
+import { ALL_NZ, ALL_NZ_LABEL } from "@/lib/all-nz";
 import type { CityWithRegion, LocalBoard } from "@/types/database";
 
 interface Props {
@@ -17,6 +18,9 @@ interface Props {
    *  when the chosen region has some. */
   boards?: LocalBoard[];
   defaultLocalBoardId?: string | null;
+  /** Organisations: offer "All NZ" as a region (migration 239). */
+  allowNationwide?: boolean;
+  defaultNationwide?: boolean;
   required?: boolean;
   error?: string;
 }
@@ -48,6 +52,8 @@ export function LocationPicker({
   defaultRegionId,
   boards = [],
   defaultLocalBoardId,
+  allowNationwide = false,
+  defaultNationwide = false,
   required,
   error,
 }: Props) {
@@ -63,10 +69,13 @@ export function LocationPicker({
   // people leave it as. Seeded from the saved value when it disagrees with the
   // saved town, so an artist's own choice survives a reload.
   const [regionOverride, setRegionOverride] = useState<string | null>(
-    defaultRegionId && defaultRegionId !== initialCity?.region_id
-      ? defaultRegionId
-      : null
+    allowNationwide && defaultNationwide
+      ? ALL_NZ
+      : defaultRegionId && defaultRegionId !== initialCity?.region_id
+        ? defaultRegionId
+        : null
   );
+  const nationwide = allowNationwide && regionOverride === ALL_NZ;
   const [boardId, setBoardId] = useState<string>(defaultLocalBoardId ?? "");
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState(0);
@@ -104,7 +113,8 @@ export function LocationPicker({
     setOpen(false);
     // A town carries its own region. Keeping a previous override here would
     // silently contradict the town they just picked.
-    setRegionOverride(null);
+    // "All NZ" is not tied to a town, so it survives a town change.
+    setRegionOverride((prev) => (prev === ALL_NZ ? prev : null));
   }
 
   function chooseOther() {
@@ -134,7 +144,7 @@ export function LocationPicker({
     }
   }
 
-  const effectiveRegionId = regionOverride ?? selected?.region_id ?? null;
+  const effectiveRegionId = nationwide ? null : regionOverride ?? selected?.region_id ?? null;
   const regionBoards = boards.filter((b) => b.region_id === effectiveRegionId);
   // A board chosen under one region must not survive a switch to another.
   const effectiveBoardId = regionBoards.some((b) => b.id === boardId) ? boardId : "";
@@ -216,8 +226,12 @@ export function LocationPicker({
       <input
         type="hidden"
         name="region_id"
-        value={regionOverride ?? selected?.region_id ?? ""}
+        value={effectiveRegionId ?? ""}
       />
+      {/* Sent only when it is or was set, so saves keep working before 239 runs. */}
+      {allowNationwide && (nationwide || defaultNationwide) && (
+        <input type="hidden" name="is_nationwide" value={nationwide ? "true" : "false"} />
+      )}
       <input type="hidden" name="city" value={selected ? selected.name : query} />
       {boards.length > 0 && (
         <input type="hidden" name="local_board_id" value={effectiveBoardId} />
@@ -238,6 +252,7 @@ export function LocationPicker({
           className="w-full border border-border bg-background px-3 py-2 text-base focus-visible:outline-none sm:text-sm"
         >
           <option value="">Not in Aotearoa, or rather not say</option>
+          {allowNationwide && <option value={ALL_NZ}>{ALL_NZ_LABEL}</option>}
           {regions.map((r) => (
             <option key={r.id} value={r.id}>
               {r.name}
@@ -247,7 +262,13 @@ export function LocationPicker({
       </div>
 
       {(() => {
-        const effectiveRegionId = regionOverride ?? selected?.region_id ?? null;
+        if (nationwide) {
+          return (
+            <p className="text-xs text-muted-foreground">
+              You will show as working across all of NZ, not on one regional page.
+            </p>
+          );
+        }
         const regionName = regions.find((r) => r.id === effectiveRegionId)?.name ?? null;
 
         if (regionName) {

@@ -4,6 +4,7 @@ import { useEffect, useState, useTransition } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { ORG_CATEGORIES } from "@/lib/org-categories";
+import { ALL_NZ, ALL_NZ_LABEL } from "@/lib/all-nz";
 import { createClient } from "@/lib/supabase/client";
 import { createShadowProfile, generateClaimToken } from "@/app/admin/claim-tokens/actions";
 
@@ -117,6 +118,7 @@ export function NewOrganisationModal({ initialName, onCreated, onClose }: Props)
                 <label className={labelCls}>Region</label>
                 <select value={regionId} onChange={(e) => setRegionId(e.target.value)} className={inputCls}>
                   <option value="">Not set</option>
+                  <option value={ALL_NZ}>{ALL_NZ_LABEL}</option>
                   {regions.map((r) => (
                     <option key={r.id} value={r.id}>
                       {r.name}

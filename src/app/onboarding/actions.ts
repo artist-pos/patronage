@@ -146,6 +146,10 @@ export async function upsertProfileAction(
     city,
     city_id,
     region_id,
+    // Organisations only, and only when the picker sent it (migration 239).
+    ...(formData.has("is_nationwide")
+      ? { is_nationwide: formData.get("is_nationwide") === "true" }
+      : {}),
     ...(boardSubmitted
       ? { local_board_id: await validLocalBoardId(supabase, boardRaw, region_id) }
       : {}),
@@ -273,6 +277,10 @@ export async function updateProfileAction(
     city,
     city_id,
     region_id,
+    // Organisations only, and only when the picker sent it (migration 239).
+    ...(formData.has("is_nationwide")
+      ? { is_nationwide: formData.get("is_nationwide") === "true" }
+      : {}),
     ...(boardSubmitted
       ? { local_board_id: await validLocalBoardId(supabase, boardRaw, region_id) }
       : {}),

@@ -72,6 +72,7 @@ export function PartnerStepForm({
         defaultRegionId={defaultRegionId}
         boards={boards}
         defaultLocalBoardId={defaultLocalBoardId}
+        allowNationwide
         required
       />
 

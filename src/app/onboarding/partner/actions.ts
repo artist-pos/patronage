@@ -49,6 +49,7 @@ export async function saveOnboardingPartner(
       city_id: cityId || null,
       region_id: regionId || null,
       ...(boardSubmitted ? { local_board_id: localBoardId } : {}),
+      ...(formData.has("is_nationwide") ? { is_nationwide: formData.get("is_nationwide") === "true" } : {}),
     })
     .eq("id", user.id)
     .select("signup_source")
