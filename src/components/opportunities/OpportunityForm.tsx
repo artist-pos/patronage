@@ -17,6 +17,7 @@ import { CSS } from "@dnd-kit/utilities";
 import { Label } from "@/components/ui/label";
 import { DescriptionToolbar } from "@/components/opportunities/DescriptionToolbar";
 import { ApplicationLinksEditor } from "@/components/opportunities/ApplicationLinksEditor";
+import { DocumentUploadButton, withDocumentLink } from "@/components/opportunities/DocumentUploadButton";
 import { OrganiserField } from "@/components/opportunities/OrganiserField";
 import type { ApplicationLink, Opportunity, PipelineQuestion, PipelineConfig, RecurrencePattern } from "@/types/database";
 import { OPPORTUNITY_SOURCES } from "@/lib/opportunity-sources";
@@ -1582,6 +1583,20 @@ export function OpportunityForm({
               links={value.applicationLinks}
               onChange={setLinks}
             />
+          </Field>
+        )}
+        {/* Admin only: storage needs a signed-in user, and the public
+            submission form (create mode) can be used signed out. */}
+        {value.routingType !== "pipeline" && mode === "admin" && (
+          <Field label="Documents (optional, PDF or Word)">
+            <DocumentUploadButton
+              folder="listings/docs"
+              onUploaded={(doc) => setLinks(withDocumentLink(value.applicationLinks, doc))}
+              className="inline-flex items-center gap-2 border border-dashed border-black/40 px-4 py-2 text-sm text-muted-foreground transition-colors hover:border-black hover:text-foreground disabled:opacity-50"
+            />
+            <p className="text-xs text-muted-foreground mt-1">
+              Guidelines or an entry form. Each one becomes a button on the listing, named in the links above.
+            </p>
           </Field>
         )}
         <Field label="Contact email (optional)">

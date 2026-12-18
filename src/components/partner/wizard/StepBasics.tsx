@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { FileText } from "lucide-react";
+import { DocumentUploadButton, withDocumentLink } from "@/components/opportunities/DocumentUploadButton";
 import { createClient } from "@/lib/supabase/client";
 import { DescriptionToolbar } from "@/components/opportunities/DescriptionToolbar";
 import { ApplicationLinksEditor } from "@/components/opportunities/ApplicationLinksEditor";
@@ -265,9 +265,6 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
   const imageRef = useRef<HTMLInputElement>(null);
   const secondaryImageRef = useRef<HTMLInputElement>(null);
   const descriptionRef = useRef<HTMLTextAreaElement>(null);
-  const docRef = useRef<HTMLInputElement>(null);
-  const [docUploading, setDocUploading] = useState(false);
-  const [docError, setDocError] = useState<string | null>(null);
   const supabase = createClient();
 
   function handleLinksChange(links: ApplicationLink[]) {
@@ -302,33 +299,6 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
     if (error) return;
     const { data: { publicUrl } } = supabase.storage.from("opportunity-images").getPublicUrl(path);
     onChange({ secondary_image_url: publicUrl });
-  }
-
-  async function handleDocUpload(file: File) {
-    setDocError(null);
-    if (!DOC_TYPES.includes(file.type)) {
-      setDocError("Use a PDF or Word document.");
-      return;
-    }
-    if (file.size > DOC_MAX_MB * 1024 * 1024) {
-      setDocError(`Keep documents under ${DOC_MAX_MB} MB.`);
-      return;
-    }
-    setDocUploading(true);
-    const path = `listings/${opp.id}/docs/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
-    const { error } = await supabase.storage
-      .from("opportunity-images")
-      .upload(path, file, { contentType: file.type, upsert: true });
-    setDocUploading(false);
-    if (error) {
-      setDocError("That upload didn’t work. Try again, or use a PDF.");
-      return;
-    }
-    const { data: { publicUrl } } = supabase.storage.from("opportunity-images").getPublicUrl(path);
-    const label = file.name.replace(/\.[^.]+$/, "").replace(/[_-]+/g, " ").trim() || "Document";
-    // Drop blank rows so the document doesn't sit behind an empty link.
-    const current = (opp.application_links ?? []).filter((l) => l.url.trim() || l.label.trim());
-    handleLinksChange([...current, { label, url: publicUrl }]);
   }
 
   function toggleDiscipline(d: string) {
@@ -724,30 +694,13 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
                     </p>
                   ) : (
                     <>
-                      <button
-                        type="button"
-                        onClick={() => docRef.current?.click()}
-                        disabled={docUploading}
-                        className="inline-flex min-h-10 items-center gap-2 border border-dashed border-[#A8A29E] bg-white px-4 text-sm text-[#57534E] transition-colors hover:border-foreground hover:text-foreground disabled:opacity-50"
-                      >
-                        <FileText className="h-4 w-4" />
-                        {docUploading ? "Uploading…" : "Upload a document"}
-                      </button>
-                      {docError && <p className="mt-1.5 text-[13px] text-[#C8321E]">{docError}</p>}
+                      <DocumentUploadButton
+                        folder={`listings/${opp.id}/docs`}
+                        onUploaded={(doc) => handleLinksChange(withDocumentLink(opp.application_links ?? [], doc))}
+                      />
                       <p className="mt-1.5 text-[13px] leading-[19px] text-[color:var(--ink3)]">
                         Guidelines or an entry form. Each one becomes a button on the listing, named in the links above.
                       </p>
-                      <input
-                        ref={docRef}
-                        type="file"
-                        accept={DOC_ACCEPT}
-                        className="hidden"
-                        onChange={(e) => {
-                          const f = e.target.files?.[0];
-                          if (f) void handleDocUpload(f);
-                          e.target.value = "";
-                        }}
-                      />
                     </>
                   )}
                 </Field>
@@ -870,14 +823,6 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
 }
 
 // ── Layout helpers ────────────────────────────────────────────────────────────
-
-const DOC_TYPES = [
-  "application/pdf",
-  "application/msword",
-  "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-];
-const DOC_ACCEPT = DOC_TYPES.join(",");
-const DOC_MAX_MB = 20;
 
 const LB_FLD_BASE =
   "min-h-10 border border-[#D6D3D1] bg-white px-3 text-[15px] placeholder:text-[color:var(--fg-subtle)] focus:border-foreground focus:outline-none";
