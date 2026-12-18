@@ -88,7 +88,7 @@ export function OpportunityGate({ lockedCount, summary }: Props) {
             {summary && summary.closingSoon > 0 && (
               <span className="mb-2 block text-foreground">{summary.closingSoon} closing in the next two weeks.</span>
             )}
-            Join free, no card needed, to see the full list and get the best matches for you each week.
+            Join free, no card needed, to see the full list and get hand-picked matches for you each week.
           </>
         }
         note={

@@ -86,8 +86,8 @@ export function ExitIntentPrompt({ opportunityId }: Props) {
       heading="Don't lose track of this one"
       intro={
         <>
-          Make a free profile and we&rsquo;ll email you before opportunities you save close, plus the best new ones
-          for your practice each week.
+          Make a free profile and we&rsquo;ll email you before opportunities you save close, plus new ones
+          hand-picked for your practice each week.
         </>
       }
       chipsLabel="What do you make?"

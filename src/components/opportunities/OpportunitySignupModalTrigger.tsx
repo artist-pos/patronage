@@ -79,7 +79,7 @@ export function OpportunitySignupModalTrigger() {
           intro={
             <>
               Pick a few. We&rsquo;ll find the grants, residencies, commissions and open calls that fit your
-              practice and send you the best ones each week.
+              practice and send you a hand-picked few each week.
             </>
           }
           note={

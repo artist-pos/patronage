@@ -104,7 +104,7 @@ export function ExternalApplyCTASection({ applyLinks, opportunityId, title, orga
             <div className="text-foreground">
               <BlakeNote>
                 I built Patronage to make finding the next opportunity a little easier. Make a free profile and
-                I&rsquo;ll send you the best ones each week.
+                I&rsquo;ll send you my picks each week.
               </BlakeNote>
             </div>
           }
