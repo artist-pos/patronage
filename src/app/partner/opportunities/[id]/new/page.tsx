@@ -69,6 +69,7 @@ export default async function NewOpportunityWizardPage({ params, searchParams }:
         isPipeline={isPipeline}
         initialCriteria={initialCriteria}
         initialDocuments={docsResult}
+        canCreateOrg={isAdminUser}
       />
     </div>
   );

@@ -28,6 +28,8 @@ interface Props {
   initialDocuments: PartnerDocument[];
   /** Anonymous free-listing mode: persist to localStorage, gate auth at submit. */
   anonymous?: boolean;
+  /** Admins: the organiser "@" search can create a new organisation. */
+  canCreateOrg?: boolean;
 }
 
 const FREE_STEPS = [
@@ -83,6 +85,7 @@ export function WizardShell({
   initialCriteria,
   initialDocuments,
   anonymous = false,
+  canCreateOrg = false,
 }: Props) {
   const steps = isPipeline
     ? (anonymous ? PIPELINE_STEPS_ANON : PIPELINE_STEPS)
@@ -350,6 +353,7 @@ export function WizardShell({
             isFree={!isPipeline}
             onChange={handleBasicsChange}
             canUploadImage={!anonymous}
+            canCreateOrg={canCreateOrg && !anonymous}
             open={basicsOpen}
             onOpen={setBasicsOpen}
           />

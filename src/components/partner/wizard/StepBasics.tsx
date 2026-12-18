@@ -249,12 +249,14 @@ interface Props {
   onChange: (patch: Patch) => void;
   /** Image upload needs auth (storage RLS); off for the anonymous wizard. */
   canUploadImage?: boolean;
+  /** Admins: the organiser "@" search can create a new organisation. */
+  canCreateOrg?: boolean;
   /** Which section is open; owned by the wizard so the Check step can jump back to one. */
   open: BasicsSection | null;
   onOpen: (s: BasicsSection | null) => void;
 }
 
-export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open, onOpen }: Props) {
+export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCreateOrg = false, open, onOpen }: Props) {
   const [imageUploading, setImageUploading] = useState(false);
   const [dragOver, setDragOver] = useState(false);
   const [secondaryImageUploading, setSecondaryImageUploading] = useState(false);
@@ -511,6 +513,7 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, open,
             <Field label="Organising body" req>
               <OrganiserField
                 allowLink={canUploadImage}
+                allowCreate={canCreateOrg}
                 value={opp.organiser ?? ""}
                 linkedProfileId={opp.organiser_profile_id ?? null}
                 onChange={(organiser, organiserProfileId) =>
