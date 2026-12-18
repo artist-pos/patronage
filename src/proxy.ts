@@ -23,6 +23,21 @@ const PROTECTED = ["/onboarding/role", "/onboarding", "/profile/edit", "/admin"]
  * Official pattern: https://supabase.com/docs/guides/auth/server-side/nextjs
  */
 export async function proxy(request: NextRequest) {
+  // Since 2026-12-15 PerplexityBot has loaded /events about 3 times a second
+  // without stopping. Turn it away here, before the Supabase auth call and the
+  // page render. It may still crawl every other page (robots.ts invites it in
+  // for AI search). The Vercel firewall would do this more cheaply, but on our
+  // plan its rate limit costs extra.
+  if (
+    request.nextUrl.pathname === "/events" &&
+    request.headers.get("user-agent")?.includes("PerplexityBot")
+  ) {
+    return new NextResponse(null, {
+      status: 429,
+      headers: { "Retry-After": "86400", "Cache-Control": "no-store" },
+    });
+  }
+
   // Rabobank pilot pages are token-gated and must stay free of sessions,
   // analytics and indexing. They never touch Supabase auth here, and the root
   // layout reads x-rabobank-bare to render without Header, PostHog or Vercel
