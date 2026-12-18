@@ -783,8 +783,11 @@ export default async function OpportunityPage({ params }: Props) {
         </div>
       </div>
 
+      {/* Desktop: main column and related on the left; the facts column spans
+          both rows so its box stays pinned until the end of the page. Mobile
+          keeps DOM order: main, facts, related. */}
       <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-14">
-      <div className="min-w-0">
+      <div className="min-w-0 lg:col-start-1 lg:row-start-1">
 
       {/* ── Featured image — STATIC, borderless per v2 ──────────────────── */}
       {opp.featured_image_url ? (
@@ -823,7 +826,7 @@ export default async function OpportunityPage({ params }: Props) {
           opp.is_recurring ? (opp.recurrence_pattern ? RECURRENCE_LABELS[opp.recurrence_pattern] : "Recurring") : null,
         ].filter(Boolean).join(" · ")}
       </p>
-      <h1 className="max-w-[820px] text-[34px] font-normal leading-[40px] tracking-[-0.03em] sm:text-[56px] sm:leading-[60px]">{opp.title}</h1>
+      <h1 className="max-w-[820px] text-[28px] font-normal leading-[34px] tracking-[-0.025em] sm:text-[42px] sm:leading-[46px] sm:tracking-[-0.03em]">{opp.title}</h1>
       <div className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-2 text-[15px]">
         {partnerProfile ? (
           <>
@@ -954,9 +957,9 @@ export default async function OpportunityPage({ params }: Props) {
       </div>
       </div>{/* end main column */}
 
-      {/* ── Aside: the closing date, the facts, and the actions; then related ── */}
-      <aside className="flex flex-col gap-7 lg:sticky lg:top-[76px] lg:self-start">
-        <div className="border border-border bg-white p-5 sm:p-6">
+      {/* ── Aside: the closing date, the facts, and the actions (pinned on desktop) ── */}
+      <aside className="lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-stretch">
+        <div className="border border-border bg-white p-5 sm:p-6 lg:sticky lg:top-[76px]">
           {deadline ? (
             <>
               <div className="flex items-baseline justify-between gap-3">
@@ -1009,30 +1012,36 @@ export default async function OpportunityPage({ params }: Props) {
               className={ACTION_BTN}
             />
           </div>
-          {!viewerUser && !isClosed && opp.deadline && deadline && (
-            <RemindMeCapture opportunityId={opp.id} deadlineLabel={deadline} />
-          )}
           <div className="mt-3.5 border-t border-[#EFEEEC] pt-3">
             <Suspense fallback={null}>
               <SocialProof opportunityId={opp.id} viewCount={opp.view_count} />
             </Suspense>
           </div>
         </div>
+      </aside>
 
+      {/* Below the pinned box on mobile; under the main column on desktop. Kept
+          out of the box so the pinned part fits a laptop screen. */}
+      {((!viewerUser && !isClosed && opp.deadline && deadline) || related.length > 0) && (
+      <div className="flex min-w-0 flex-col gap-12 lg:col-start-1 lg:row-start-2">
+        {!viewerUser && !isClosed && opp.deadline && deadline && (
+          <RemindMeCapture opportunityId={opp.id} deadlineLabel={deadline} />
+        )}
         {related.length > 0 && (
           <div>
             <p className="t-section-label mb-3">Related opportunities</p>
-            <div className="flex flex-col gap-[2px] bg-feed-bg">
+            <div className="grid grid-cols-1 gap-[2px] bg-feed-bg lg:grid-cols-2">
               {related.map((r) => (
                 <RelatedRow key={r.id} r={r} />
               ))}
             </div>
-            <Link href="/opportunities" className="btn btn-outline mt-3 w-full">
+            <Link href="/opportunities" className="btn btn-outline mt-3 w-full lg:w-auto">
               All {totalOpen} open opportunities
             </Link>
           </div>
         )}
-      </aside>
+      </div>
+      )}
       </div>{/* end grid */}
     </div>
   );
