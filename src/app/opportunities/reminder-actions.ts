@@ -110,7 +110,7 @@ export async function remindMeAction(input: {
 <html><body style="font-family:system-ui,sans-serif;background:#fff;color:#000;max-width:560px;margin:0 auto;padding:40px 24px;">
   <h1 style="font-size:20px;font-weight:600;margin:0 0 24px;">Patronage</h1>
   <p style="margin:0 0 12px;font-size:15px;line-height:1.55;">You're set. <a href="${url}" style="color:#000;">${esc(opp.title)}</a> closes on <strong>${esc(closes)}</strong>, and we'll email you a week before and again two days before.</p>
-  ${stopDigest ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.55;">You also asked for Patronage Weekly: the best new grants, residencies and open calls for New Zealand and Australian artists, once a week.</p>` : ""}
+  ${stopDigest ? `<p style="margin:0 0 12px;font-size:15px;line-height:1.55;">You also asked for Patronage Weekly: hand-picked grants, residencies and open calls for New Zealand and Australian artists, once a week.</p>` : ""}
   <p style="margin:24px 0 0;font-size:12px;color:#888;line-height:1.5;">
     Wrong address? <a href="${stopReminders}" style="color:#888;">Cancel these reminders</a>${stopDigest ? ` · <a href="${stopDigest}" style="color:#888;">Stop the weekly digest</a>` : ""}.
   </p>

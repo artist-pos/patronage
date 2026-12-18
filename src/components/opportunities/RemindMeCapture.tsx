@@ -104,7 +104,7 @@ export function RemindMeCapture({ opportunityId, deadlineLabel }: Props) {
           className="mt-0.5 h-3.5 w-3.5 shrink-0 accent-black"
         />
         <span>
-          Also send me <strong className="font-medium text-foreground">Patronage Weekly</strong>: the best new
+          Also send me <strong className="font-medium text-foreground">Patronage Weekly</strong>: hand-picked
           grants, residencies and open calls for NZ and Australian artists, once a week. Unsubscribe in one click.
         </span>
       </label>
