@@ -74,12 +74,23 @@ const nextConfig: NextConfig = {
       // Negative-lookahead matcher so /embed routes don't inherit
       // X-Frame-Options: DENY from the catch-all.
       {
-        source: "/((?!embed/).*)",
+        source: "/((?!embed/|culture-mode/).*)",
         headers: securityHeaders,
       },
       {
         source: "/embed/:path*",
         headers: embedHeaders,
+      },
+      // The Culture Mode prototype (public/culture-mode, framed by /partners/apple):
+      // only our own pages may frame it, and it stays out of search.
+      {
+        source: "/culture-mode/:path*",
+        headers: [
+          ...securityHeaders.filter((h) => h.key !== "X-Frame-Options"),
+          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          { key: "X-Robots-Tag", value: "noindex, nofollow" },
+        ],
       },
       // Token-gated pilot pages and their admin screens stay out of search.
       {

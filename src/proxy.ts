@@ -125,7 +125,8 @@ export const config = {
      * - the Stripe webhook + cron routes (authenticated by signature/secret,
      *   never by user cookies — no session to refresh, and we must not touch
      *   the raw webhook request)
+     * - the Culture Mode prototype's static files (public/culture-mode)
      */
-    "/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/cron|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|txt|xml)$).*)",
+    "/((?!_next/static|_next/image|favicon.ico|api/stripe/webhook|api/cron|culture-mode/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|ttf|txt|xml)$).*)",
   ],
 };

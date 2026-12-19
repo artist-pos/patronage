@@ -62,3 +62,6 @@ next-env.d.ts
 
 # Scraper session cookies — never commit
 scraper/cookies/
+
+# Culture Mode prototype: downloaded council photos (re-fetch with tools/fetch-auckland-public-art-images.mjs)
+prototypes/culture-mode/data/images/

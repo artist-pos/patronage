@@ -1,0 +1,2031 @@
+<!DOCTYPE html>
+<html lang="en-NZ">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- Added to the Home Screen, it opens full screen like an app (for demos on a real iPhone) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Maps">
+<!-- Inside an iframe (patronage.nz/partners/apple): just the phone, on the host page's background -->
+<script>if (window.self !== window.top) document.documentElement.classList.add("embed");</script>
+<title>Culture Mode — concept prototype</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root {
+    --blue: #0088ff;
+    --green: #34c759;
+    --red: #ff383c;
+    --culture: #e0407b;
+    --label: #000;
+    --label2: rgba(60, 60, 67, 0.6);
+    --label3: rgba(60, 60, 67, 0.3);
+    --fill: rgba(120, 120, 128, 0.14);
+    --sep: rgba(60, 60, 67, 0.11);
+    --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+    --ease: cubic-bezier(.32, .72, 0, 1);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100%; }
+  body {
+    font-family: var(--font); color: var(--label); -webkit-font-smoothing: antialiased;
+    font-feature-settings: "cv11", "ss01";
+    background: #e7e5e0;
+    display: flex; align-items: center; justify-content: center; gap: 64px; overflow: hidden;
+  }
+  button { font-family: inherit; }
+  .embed body { background: transparent; }
+  .embed .caption { display: none; }
+  .caption { width: 280px; }
+  .caption h1 { font-size: 30px; font-weight: 700; letter-spacing: -0.025em; }
+  .caption p { margin-top: 6px; font-size: 14px; color: var(--label2); }
+
+  /* ---------- Device ---------- */
+  #stage { width: 393px; height: 852px; transform-origin: center; flex-shrink: 0; }
+  #phone {
+    position: relative; width: 393px; height: 852px; border-radius: 56px;
+    overflow: hidden; overflow: clip; isolation: isolate; background: #f3f0ea;
+    box-shadow: 0 0 0 10px #101012, 0 0 0 11.5px #3b3b3e, 0 50px 90px rgba(0,0,0,.3);
+  }
+  #map { position: absolute; inset: 0; }
+  .maplibregl-ctrl-bottom-right, .maplibregl-ctrl-bottom-left { display: none; }
+  .topfade { position: absolute; inset: 0 0 auto; height: 64px; z-index: 15; pointer-events: none; background: linear-gradient(180deg, rgba(245,242,236,.92) 0%, rgba(245,242,236,.6) 55%, rgba(245,242,236,0)); }
+  .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%); width: 125px; height: 37px; border-radius: 18.5px; background: #000; z-index: 90; }
+  .status { position: absolute; inset: 0 0 auto; height: 54px; z-index: 89; display: flex; justify-content: space-between; align-items: center; padding: 4px 34px 0 52px; font-weight: 600; font-size: 17px; letter-spacing: -0.01em; pointer-events: none; }
+  .status svg { display: block; fill: currentColor; }
+  .status .icons { display: flex; gap: 6px; align-items: center; }
+  .home-ind { position: absolute; bottom: 8px; left: 50%; transform: translateX(-50%); width: 139px; height: 5px; border-radius: 3px; background: #000; z-index: 95; pointer-events: none; }
+
+  /* ---------- Liquid glass ---------- */
+  .glass {
+    background: rgba(255, 255, 255, 0.6);
+    -webkit-backdrop-filter: blur(24px) saturate(190%); backdrop-filter: blur(24px) saturate(190%);
+    box-shadow: 0 0 0 0.5px rgba(0,0,0,.06), inset 0 1px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.4), 0 12px 32px rgba(0,0,0,.12);
+  }
+  .glass-dark {
+    background: rgba(28, 28, 30, 0.82);
+    -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+    box-shadow: inset 0 1px 1px rgba(255,255,255,.18), 0 12px 32px rgba(0,0,0,.25);
+    color: #fff;
+  }
+  .circle { width: 36px; height: 36px; border-radius: 50%; border: 0; display: grid; place-items: center; cursor: pointer; color: rgba(60,60,67,.75); background: var(--fill); flex-shrink: 0; }
+  .circle svg { width: 16px; height: 16px; }
+  .capsule { display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 50px; padding: 0 22px; border: 0; border-radius: 25px; font: 600 17px var(--font); letter-spacing: -0.01em; cursor: pointer; }
+  .capsule.blue { background: var(--blue); color: #fff; }
+  .capsule.green { background: var(--green); color: #fff; }
+  .capsule.culture { background: var(--culture); color: #fff; }
+  .capsule.red { background: var(--red); color: #fff; height: 44px; padding: 0 20px; font-size: 16px; }
+  .capsule.grey { background: var(--fill); color: var(--blue); }
+  .capsule.full { width: 100%; }
+  .capsule svg { width: 19px; height: 19px; }
+  .textbtn { display: block; width: 100%; border: 0; background: none; color: var(--blue); font: 500 16px var(--font); padding: 13px 0 2px; cursor: pointer; letter-spacing: -0.01em; }
+
+  /* ---------- Map chrome ---------- */
+  .controls { position: absolute; top: 62px; right: 10px; z-index: 20; width: 46px; border-radius: 23px; display: flex; flex-direction: column; overflow: hidden; transition: opacity .3s; }
+  .controls button { height: 48px; border: 0; background: none; color: rgba(0,0,0,.78); display: grid; place-items: center; cursor: pointer; }
+  .controls button svg { width: 21px; height: 21px; }
+  .controls button + button { box-shadow: 0 -0.5px 0 rgba(60,60,67,.16); }
+  .weather { position: absolute; top: 166px; right: 10px; z-index: 20; width: 46px; padding: 8px 0 7px; border-radius: 23px; text-align: center; font-size: 13px; font-weight: 600; transition: opacity .3s; }
+  .weather svg { width: 18px; height: 18px; display: block; margin: 0 auto 2px; }
+  .hide-chrome .controls, .hide-chrome .weather { opacity: 0; pointer-events: none; }
+  .chip { position: absolute; top: 64px; left: 12px; z-index: 20; height: 40px; padding: 0 15px 0 8px; border-radius: 20px; display: none; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; }
+  .chip.on { display: flex; animation: pop .4s var(--ease); }
+  .hide-chrome .chip { display: none; }
+  .chip i { width: 26px; height: 26px; border-radius: 50%; background: var(--culture); display: grid; place-items: center; }
+  .chip i svg { width: 14px; height: 14px; fill: #fff; }
+  @keyframes pop { from { transform: scale(.6); opacity: 0; } to { transform: none; opacity: 1; } }
+
+  /* ---------- Bottom tray ---------- */
+  .tray { position: absolute; left: 0; right: 0; bottom: var(--kb, 0px); z-index: 30; border-radius: 38px 38px 0 0; padding: 8px 20px 34px; max-height: calc(100% - 120px - var(--kb, 0px)); overflow-y: auto; scrollbar-width: none; transition: transform .5s var(--ease), opacity .3s, bottom .38s var(--ease); }
+  .kb-on .tray { padding-bottom: 14px; }
+
+  /* ---------- Photo contribution: invite (place card), camera, Add Photo sheet ---------- */
+  .invite2 { border-radius: 20px; background: #fff; padding: 16px; margin-top: 12px; }
+  .invite2 .hd { display: flex; gap: 12px; align-items: center; }
+  .invite2 .ic { width: 40px; height: 40px; border-radius: 50%; background: rgba(0,136,255,.12); display: grid; place-items: center; flex-shrink: 0; }
+  .invite2 .ic svg { width: 21px; height: 21px; fill: var(--blue); }
+  .invite2 b { display: block; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
+  .invite2 span { display: block; font-size: 14px; color: var(--label2); margin-top: 1px; }
+  .invite2 .btns { display: flex; gap: 8px; margin-top: 14px; }
+  .invite2 .btns button { flex: 1; height: 40px; border: 0; border-radius: 20px; font: 600 15px var(--font); cursor: pointer; background: var(--fill); color: var(--blue); }
+  .invite2 .btns button.go { background: var(--blue); color: #fff; }
+  .mine { display: flex; gap: 12px; align-items: center; border-radius: 20px; background: #fff; padding: 10px 16px 10px 10px; margin-top: 12px; }
+  .mine img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
+  .mine b { display: block; font-size: 16px; font-weight: 600; }
+  .mine span { display: block; font-size: 13px; color: var(--label2); }
+  .mine .st { margin-left: auto; font-size: 12px; font-weight: 600; color: #b25000; background: rgba(255,149,0,.14); border-radius: 10px; padding: 4px 9px; white-space: nowrap; }
+
+  .cam { position: absolute; inset: 0; z-index: 86; background: #000; color: #fff; display: none; flex-direction: column; }
+  .cam.on { display: flex; animation: camIn .35s var(--ease); }
+  @keyframes camIn { from { opacity: 0; transform: scale(1.04); } to { opacity: 1; transform: none; } }
+  .cam-on .status { color: #fff; }
+  .cam-on .home-ind { background: #fff; }
+  .cam .top { height: 104px; display: flex; align-items: flex-end; justify-content: space-between; padding: 0 22px 12px; flex-shrink: 0; }
+  .cam .top svg { width: 22px; height: 22px; fill: #fff; }
+  .cam .top .chev { width: 30px; height: 22px; border-radius: 11px; background: rgba(255,255,255,.16); display: grid; place-items: center; }
+  .cam .top .chev svg { width: 13px; height: 13px; }
+  .cam .vf { position: relative; height: 524px; overflow: hidden; flex-shrink: 0; background: #111; }
+  .cam .vf img { position: absolute; inset: -4%; width: 108%; height: 108%; object-fit: cover; animation: live 9s ease-in-out infinite alternate; }
+  @keyframes live { from { transform: translate(-1.2%, .6%) scale(1.01); } to { transform: translate(1.2%, -.8%) scale(1.04); } }
+  .cam .vf .focus { position: absolute; left: 50%; top: 46%; width: 76px; height: 76px; margin: -38px 0 0 -38px; border: 1.5px solid #ffd60a; opacity: 0; }
+  .cam .vf .focus.go { animation: focus 1s ease forwards; }
+  @keyframes focus { 0% { opacity: 1; transform: scale(1.4); } 25% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: .0; } }
+  .cam .zoom { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 4px; border-radius: 22px; background: rgba(0,0,0,.32); }
+  .cam .zoom span { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 600; background: rgba(0,0,0,.4); }
+  .cam .zoom span.on { color: #ffd60a; font-size: 13px; }
+  .cam .mode { text-align: center; font-size: 14px; font-weight: 600; letter-spacing: .06em; color: #ffd60a; margin-top: 14px; }
+  .cam .ctrls { display: flex; align-items: center; justify-content: space-between; padding: 16px 30px 0; }
+  .cam .ctrls .cancel2 { width: 64px; border: 0; background: none; color: #fff; font: 400 17px var(--font); text-align: left; cursor: pointer; padding: 0; }
+  .cam .shutter { width: 76px; height: 76px; border-radius: 50%; border: 4px solid #fff; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .cam .shutter i { width: 62px; height: 62px; border-radius: 50%; background: #fff; transition: transform .12s; }
+  .cam .shutter:active i { transform: scale(.9); }
+  .cam .flip { width: 64px; display: flex; justify-content: flex-end; }
+  .cam .flip span { width: 46px; height: 46px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; }
+  .cam .flip svg { width: 24px; height: 24px; fill: #fff; }
+  .cam .flash { position: absolute; inset: 0; background: #fff; opacity: 0; pointer-events: none; z-index: 2; }
+  .cam .flash.go { animation: flash .35s ease-out; }
+  @keyframes flash { 0% { opacity: .0; } 15% { opacity: .85; } 100% { opacity: 0; } }
+
+  .addph { position: absolute; left: 0; right: 0; top: 58px; bottom: 0; z-index: 87; border-radius: 38px 38px 0 0; background: #f2f2f7; transform: translateY(105%); transition: transform .5s var(--ease); display: flex; flex-direction: column; box-shadow: 0 -10px 40px rgba(0,0,0,.3); overflow: hidden; }
+  .addph.on { transform: none; }
+  .addph .nav { display: flex; align-items: center; justify-content: space-between; padding: 18px 20px 10px; }
+  .addph .nav button { border: 0; background: none; font: 400 17px var(--font); color: var(--blue); cursor: pointer; padding: 0; min-width: 64px; text-align: left; }
+  .addph .nav button.sub { font-weight: 600; text-align: right; }
+  .addph .nav button:disabled { color: rgba(60,60,67,.3); cursor: default; }
+  .addph .nav h4 { font-size: 17px; font-weight: 600; }
+  .addph .body { flex: 1; overflow-y: auto; padding: 6px 18px 40px; scrollbar-width: none; }
+  .addph .shot { border-radius: 16px; overflow: hidden; aspect-ratio: 3 / 4; max-height: 330px; width: 100%; background: #ddd; }
+  .addph .shot img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .addph .retake { display: block; margin: 10px auto 0; border: 0; background: none; color: var(--blue); font: 400 15px var(--font); cursor: pointer; }
+  .addph .group { margin-top: 14px; }
+  .addph .perm { display: flex; gap: 12px; align-items: flex-start; padding: 13px 0; cursor: pointer; font-size: 15px; line-height: 1.35; }
+  .addph .perm .tk { width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid rgba(60,60,67,.3); flex-shrink: 0; display: grid; place-items: center; margin-top: 1px; transition: background .2s, border-color .2s; }
+  .addph .perm.on .tk { background: var(--blue); border-color: var(--blue); }
+  .addph .perm .tk svg { width: 13px; height: 13px; }
+  .addph .foot { font-size: 13px; color: var(--label2); margin: 8px 16px 0; line-height: 1.4; }
+
+  .hud { position: absolute; left: 50%; top: 42%; z-index: 88; width: 150px; height: 150px; margin-left: -75px; border-radius: 26px; background: rgba(246,246,246,.88); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; font-size: 16px; font-weight: 600; opacity: 0; transform: scale(.9); pointer-events: none; transition: opacity .25s, transform .3s var(--ease); box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+  .hud.on { opacity: 1; transform: none; }
+  .hud svg { width: 54px; height: 54px; }
+
+  /* ---------- Keyboard (drawn in the phone frame only; a real iPhone uses its own) ---------- */
+  .kb { position: absolute; left: 0; right: 0; bottom: 0; height: 291px; z-index: 80; padding: 8px 3px 0; background: rgba(214,216,222,.86); -webkit-backdrop-filter: blur(30px) saturate(1.8); backdrop-filter: blur(30px) saturate(1.8); border-radius: 26px 26px 0 0; box-shadow: 0 -0.5px 0 rgba(0,0,0,.08); transform: translateY(100%); transition: transform .38s var(--ease); user-select: none; -webkit-user-select: none; touch-action: manipulation; }
+  .kb.on { transform: none; }
+  .kb .row { display: flex; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .kb .k { flex: 0 0 33.2px; height: 42px; border-radius: 8.5px; background: #fff; box-shadow: 0 1px 0 rgba(0,0,0,.28); display: grid; place-items: center; font: 400 22.5px var(--font); color: #000; cursor: pointer; position: relative; }
+  .kb .k.fn { background: #abb0ba; }
+  .kb .k.wide { flex-basis: 43px; }
+  .kb .k.mid { flex-basis: 43px; font-size: 16px; }
+  .kb .k.space { flex: 1 1 auto; font-size: 16px; color: rgba(0,0,0,.0); }
+  .kb .k.go { flex-basis: 88px; background: var(--blue); color: #fff; font-size: 16px; font-weight: 500; }
+  .kb .k svg { width: 22px; height: 22px; }
+  .kb .k.down { background: #abb0ba; }
+  .kb .k.fn.down { background: #fff; }
+  .kb .k.go.down { background: #0066cc; }
+  .kb .row.r3 .k.fn:first-child { margin-right: 8px; }
+  .kb .row.r3 .k.fn:last-child { margin-left: 8px; }
+  .kb .bottom { display: flex; justify-content: space-between; padding: 6px 26px 0; }
+  .kb .bottom svg { width: 26px; height: 26px; fill: #50555c; }
+  .kb .pop { position: absolute; width: 52px; height: 104px; border-radius: 12px 12px 10px 10px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); display: flex; justify-content: center; padding-top: 10px; font: 400 34px var(--font); pointer-events: none; z-index: 2; }
+  .tray.hidden { transform: translateY(120%); opacity: 0; }
+  .tray.enter { animation: rise .45s var(--ease); }
+  @keyframes rise { from { transform: translateY(24px); opacity: .4; } to { transform: none; opacity: 1; } }
+  .grabber { width: 36px; height: 5px; border-radius: 3px; background: var(--label3); margin: 0 auto 12px; }
+  .search-row { display: flex; gap: 10px; align-items: center; }
+  .search { flex: 1; height: 44px; border-radius: 22px; background: var(--fill); display: flex; align-items: center; gap: 8px; padding: 0 14px; color: var(--label2); font-size: 17px; cursor: text; }
+  .search svg { width: 18px; height: 18px; flex-shrink: 0; }
+  .search .mic { margin-left: auto; display: flex; }
+  .search-row .search { min-width: 0; }
+  .search input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; outline: none; font: 400 17px var(--font); color: var(--label); caret-color: var(--blue); padding: 0; -webkit-appearance: none; appearance: none; }
+  .search input::placeholder { color: var(--label2); }
+  .search input::-webkit-search-cancel-button, .search input::-webkit-search-decoration { -webkit-appearance: none; }
+  .search .caret { width: 2px; height: 22px; background: var(--blue); margin-left: -4px; animation: blink 1.05s steps(1) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  .cancel { border: 0; background: none; color: var(--blue); font: 400 17px var(--font); cursor: pointer; padding: 0 2px; }
+  .me-avatar { width: 40px; height: 40px; border-radius: 50%; background: linear-gradient(135deg, #a1a1a6, #6e6e73); color: #fff; font-weight: 600; display: grid; place-items: center; font-size: 15px; flex-shrink: 0; }
+  .head-row { display: flex; align-items: flex-start; gap: 12px; }
+  .head-row .grow { flex: 1; min-width: 0; }
+  .tray h2 { font-size: 24px; font-weight: 700; letter-spacing: -0.022em; line-height: 1.15; }
+  .sub { font-size: 15px; color: var(--label2); margin-top: 1px; }
+  .lead { font-size: 15px; line-height: 1.4; color: var(--label2); margin-top: 6px; letter-spacing: -0.005em; }
+  .kicker { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--culture); }
+  .kicker.green { color: #24a148; }
+  .sec-h { font-size: 17px; font-weight: 600; letter-spacing: -0.015em; margin: 18px 2px 0; }
+  .appicon { width: 40px; height: 40px; border-radius: 10px; background: var(--culture); display: grid; place-items: center; flex-shrink: 0; }
+  .appicon svg { width: 22px; height: 22px; fill: #fff; }
+  .new { font-size: 11px; font-weight: 700; color: var(--culture); background: rgba(224,64,123,.12); border-radius: 7px; padding: 3px 7px; letter-spacing: .02em; }
+
+  .list { margin-top: 10px; border-radius: 18px; background: rgba(255,255,255,.78); padding: 0 14px; }
+  .lrow { display: flex; gap: 12px; align-items: center; padding: 10px 0; cursor: pointer; position: relative; }
+  .lrow + .lrow::before { content: ""; position: absolute; left: 52px; right: 0; top: 0; border-top: 1px solid var(--sep); }
+  .lrow.thumbs + .lrow.thumbs::before { left: 58px; }
+  .lrow .ic { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; flex-shrink: 0; }
+  .lrow .ic svg { width: 21px; height: 21px; fill: #fff; }
+  .lrow .t { flex: 1; min-width: 0; }
+  .lrow b { display: block; font-size: 17px; font-weight: 500; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow span.s { display: block; font-size: 14px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lrow.thumbs { padding: 8px 0; }
+  .lrow .thumb { width: 46px; height: 46px; border-radius: 10px; position: relative; overflow: hidden; flex-shrink: 0; }
+  .lrow .idx { color: var(--culture); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .chev { color: var(--label3); display: flex; }
+  .chev svg { width: 14px; height: 14px; }
+
+  .cards { display: flex; gap: 10px; overflow-x: auto; margin: 8px -18px 0; padding: 0 18px 2px; scrollbar-width: none; scroll-snap-type: x mandatory; scroll-padding: 0 18px; }
+  .card { flex: 0 0 152px; min-width: 0; cursor: pointer; scroll-snap-align: start; }
+  .card .img { height: 118px; border-radius: 16px; position: relative; overflow: hidden; }
+  .card b { display: block; font-size: 15px; font-weight: 600; margin-top: 7px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .card span { display: block; font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .modes-row { display: flex; gap: 8px; margin-top: 14px; }
+  .modes-row div { flex: 1; height: 52px; border-radius: 16px; background: var(--fill); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; font-size: 12px; font-weight: 600; color: var(--label2); }
+  .modes-row div.sel { background: var(--blue); color: #fff; }
+  .modes-row svg { width: 20px; height: 20px; }
+  .stops { margin-top: 12px; border-radius: 18px; background: rgba(255,255,255,.78); padding: 4px 14px; }
+  .stop { display: flex; align-items: center; gap: 12px; height: 46px; position: relative; cursor: pointer; }
+  .stop + .stop::before { content: ""; position: absolute; left: 36px; right: 0; top: 0; border-top: 1px solid var(--sep); }
+  .stop .dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700; color: #fff; background: var(--culture); flex-shrink: 0; z-index: 1; }
+  .stop .dot.me { background: var(--blue); border: 4px solid #cfe5ff; }
+  .stop .dot.dest { background: var(--red); }
+  .stop .dot.dest svg { width: 12px; height: 12px; fill: #fff; }
+  .stop:not(:last-child)::after { content: ""; position: absolute; left: 11px; top: 32px; height: 28px; border-left: 2px dotted var(--label3); }
+  .stop b { font-size: 16px; font-weight: 500; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .stop span { font-size: 14px; color: var(--label2); }
+  .route-row { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+  .route-row .big { font-size: 30px; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+  .route-row .sub { margin-top: 4px; }
+  .route-row .capsule { width: 96px; }
+
+
+  /* "Explore along the way": a quiet row under the route, like any other route option */
+  .explore { display: flex; align-items: center; gap: 10px; margin-top: 14px; padding: 12px; border-radius: 18px; background: #fff; cursor: pointer; }
+  .explore { padding: 12px 12px 12px 14px; }
+  .explore .sub2 { display: flex; align-items: center; gap: 6px; margin-top: 6px; }
+  .explore .faces { display: flex; padding-right: 10px; flex-shrink: 0; }
+  .explore .faces div { width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; position: relative; overflow: hidden; margin-right: -12px; box-shadow: 0 1px 3px rgba(0,0,0,.16); }
+  .explore .t { flex: 1; min-width: 0; }
+  .explore b { display: block; font-size: 15px; font-weight: 600; letter-spacing: -0.012em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .explore span { display: block; font-size: 13px; color: var(--label2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pill { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: var(--fill); color: var(--blue); font: 600 14px var(--font); cursor: pointer; flex-shrink: 0; }
+  .unavail { margin-top: 14px; border-radius: 18px; background: #fff; padding: 16px; text-align: center; }
+  .unavail b { display: block; font-size: 17px; font-weight: 600; }
+  .unavail span { display: block; font-size: 14px; color: var(--label2); margin: 2px 0 12px; }
+  .unavail .capsule { height: 40px; font-size: 15px; }
+  .stopcards .card { flex-basis: 108px; }
+  .stopcards .card .img { height: 84px; }
+  .stopcards .card b { font-size: 14px; }
+  .stopcards .card span { font-size: 12px; }
+  .v.danger { color: var(--red, #ff3b30); }
+  .actions .primary.remove { background: var(--fill); color: var(--red, #ff3b30); }
+  /* Selection circle as in Photos' select mode: 22pt, 1.5pt white ring, bottom-right */
+  .stopcards .card .img .ph { transition: opacity .2s; }
+  .stopcards .card:not(.on) .img .ph { opacity: .55; }
+  .stopcards .tick { position: absolute; bottom: 6px; right: 6px; width: 22px; height: 22px; box-sizing: border-box; border-radius: 50%; border: 1.5px solid #fff; background: rgba(0,0,0,.18); z-index: 1; display: grid; place-items: center; box-shadow: 0 0 2px rgba(0,0,0,.3); transition: background .2s; }
+  .stopcards .card.on .tick { background: var(--blue); }
+  .stopcards .tick svg { width: 13px; height: 13px; }
+  .capsule:disabled { opacity: .4; cursor: default; }
+  .stopcards .n { position: absolute; top: 6px; left: 6px; width: 22px; height: 22px; border-radius: 50%; background: var(--culture); color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center; border: 2px solid #fff; z-index: 1; }
+  .fine { font-size: 13px; color: var(--label2); margin: 10px 2px 0; }
+
+  .nav-stats { display: flex; align-items: center; justify-content: space-between; }
+  .nav-stats .cols { display: flex; gap: 26px; }
+  .nav-stats .col b { display: block; font-size: 26px; font-weight: 700; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .nav-stats .col span { font-size: 13px; color: var(--label2); }
+  .progress { display: flex; gap: 6px; margin-top: 16px; }
+  .progress div { flex: 1; height: 4px; border-radius: 2px; background: var(--fill); overflow: hidden; }
+  .progress div i { display: block; height: 100%; width: 0; background: var(--culture); }
+  .progress.plain div i { background: var(--blue); }
+  .next-disc { display: flex; gap: 12px; align-items: center; margin-top: 14px; padding: 10px 12px 10px 10px; border-radius: 18px; background: rgba(255,255,255,.78); }
+  .next-disc .thumb { width: 46px; height: 46px; border-radius: 9px; position: relative; overflow: hidden; flex-shrink: 0; }
+  .next-disc .t { flex: 1; min-width: 0; }
+  .next-disc .k { font-size: 12px; font-weight: 600; color: var(--culture); }
+  .next-disc b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; letter-spacing: -0.01em; }
+  .next-disc .d { font-size: 14px; color: var(--label2); font-variant-numeric: tabular-nums; }
+  .skip { height: 32px; padding: 0 14px; border: 0; border-radius: 16px; background: var(--fill); color: var(--blue); font: 600 14px var(--font); cursor: pointer; flex-shrink: 0; }
+  .arrive-img { height: 150px; border-radius: 18px; position: relative; overflow: hidden; margin-top: 14px; cursor: pointer; }
+
+  .stats { display: flex; gap: 8px; margin-top: 16px; }
+  .stats div { flex: 1; border-radius: 18px; background: rgba(255,255,255,.78); padding: 12px 14px; }
+  .stats b { display: block; font-size: 32px; font-weight: 700; letter-spacing: -0.035em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .stats span { font-size: 13px; color: var(--label2); }
+
+  /* ---------- Navigation banner ---------- */
+  .banner { position: absolute; top: 56px; left: 8px; right: 8px; z-index: 40; border-radius: 34px; padding: 16px 20px 16px 16px; display: flex; gap: 14px; align-items: center; transform: translateY(calc(-100% - 80px)); visibility: hidden; transition: transform .55s var(--ease), visibility 0s .55s; }
+  .banner.on { transform: none; visibility: visible; transition: transform .55s var(--ease); }
+  .banner .man { width: 54px; height: 54px; flex-shrink: 0; display: grid; place-items: center; }
+  .banner .man svg { width: 46px; height: 46px; }
+  .banner .dist { font-size: 34px; font-weight: 700; letter-spacing: -0.03em; line-height: 1.05; font-variant-numeric: tabular-nums; }
+  .banner .ins { font-size: 18px; font-weight: 600; color: rgba(255,255,255,.72); margin-top: 2px; letter-spacing: -0.01em; }
+
+  /* ---------- Pins ---------- */
+  .pin-root { pointer-events: none; z-index: 3; }
+  .dest-root { z-index: 2; }
+  .pin { display: flex; flex-direction: column; align-items: center; cursor: pointer; opacity: 0; transform: translateY(-26px) scale(.6); transition: opacity .35s, transform .6s cubic-bezier(.3,1.6,.5,1); pointer-events: none; }
+  .pin.in { opacity: 1; transform: none; pointer-events: auto; }
+  .pin.in.skipped { opacity: .45; }
+  .pin .g { width: 34px; height: 34px; border-radius: 50%; background: var(--culture); border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.28); position: relative; transition: transform .35s var(--ease); }
+  .pin .g svg { width: 17px; height: 17px; fill: #fff; }
+  .pin .lab { margin-top: 3px; font-size: 12px; font-weight: 700; color: #b0245a; letter-spacing: -0.01em; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+  .pin .num { position: absolute; top: -6px; right: -8px; min-width: 20px; height: 20px; border-radius: 10px; background: #000; color: #fff; font-size: 11px; font-weight: 700; display: none; place-items: center; border: 2px solid #fff; }
+  .pin.numbered .num { display: grid; }
+  .pin .g { transition: transform .35s var(--ease), background .25s; }
+  .pin .g svg { transition: fill .25s; }
+  .pin.opt .g { background: #fff; border-color: var(--culture); }
+  .pin.opt .g svg { fill: var(--culture); }
+  .pin.opt .lab { color: rgba(176,36,90,.75); }
+  .pin.focus .g { transform: scale(1.35); }
+  .pin .lab { transition: opacity .25s; }
+  .far .pin .lab { opacity: 0; }
+  .far .pin .g { transform: scale(.74); }
+  .far .pin.focus .g { transform: scale(1); }
+  .far .pin .num { transform: scale(1.15); }
+  .far .destpin { transform: scale(.82); transform-origin: 50% 100%; }
+  .destpin { display: flex; flex-direction: column; align-items: center; animation: drop .55s cubic-bezier(.3,1.5,.5,1); transition: transform .25s; }
+  .destpin .b { width: 32px; height: 32px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #ff3b30; border: 2px solid #fff; box-shadow: 0 3px 8px rgba(0,0,0,.3); display: grid; place-items: center; }
+  .destpin .b i { width: 10px; height: 10px; border-radius: 50%; background: #fff; }
+  .destpin .lab { margin-top: 6px; font-size: 12px; font-weight: 700; color: #c4291f; white-space: nowrap; text-shadow: 0 0 2px #fff, 0 0 2px #fff, 0 0 3px #fff, 0 0 4px #fff; }
+  @keyframes drop { from { transform: translateY(-40px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .me { width: 22px; height: 22px; border-radius: 50%; background: var(--blue); border: 3.5px solid #fff; box-shadow: 0 1px 6px rgba(0,0,0,.3); position: relative; }
+  .me::after { content: ""; position: absolute; inset: -16px; border-radius: 50%; background: rgba(0,136,255,.2); animation: pulse 2.2s ease-out infinite; z-index: -1; }
+  .me.nav::before { content: ""; position: absolute; left: 50%; bottom: 50%; width: 70px; height: 56px; transform: translateX(-50%); background: radial-gradient(ellipse at 50% 100%, rgba(0,136,255,.45), rgba(0,136,255,0) 72%); clip-path: polygon(50% 100%, 8% 0, 92% 0); z-index: -1; }
+  @keyframes pulse { from { transform: scale(.45); opacity: 1; } to { transform: scale(1.4); opacity: 0; } }
+
+  /* ---------- Choose Map ---------- */
+  .scrim { position: absolute; inset: 0; z-index: 50; background: rgba(0,0,0,.18); opacity: 0; pointer-events: none; transition: opacity .35s; }
+  .scrim.on { opacity: 1; pointer-events: auto; }
+  .modes { position: absolute; left: 0; right: 0; bottom: 0; z-index: 51; border-radius: 38px 38px 0 0; padding: 18px 20px 38px; background: rgba(246,246,246,.86); transform: translateY(110%); transition: transform .5s var(--ease); }
+  .modes.on { transform: none; }
+  .modes header { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 16px; }
+  .modes header h3 { font-size: 22px; font-weight: 700; letter-spacing: -0.02em; }
+  .mgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .mcard { border-radius: 18px; overflow: hidden; cursor: pointer; background: #fff; box-shadow: 0 0 0 3px transparent; transition: box-shadow .2s; }
+  .mcard.sel { box-shadow: 0 0 0 3px var(--blue); }
+  .mcard .art { height: 76px; position: relative; }
+  .mcard .lab { padding: 9px 12px 10px; font-size: 15px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; letter-spacing: -0.01em; }
+  .mcard.wide { grid-column: span 2; }
+  .mcard.wide .art { height: 88px; }
+  .art-explore { background: linear-gradient(140deg, #d4ebc4 0 28%, #f4f1ea 28% 64%, #a9d3f7 64%); }
+  .art-drive { background: linear-gradient(90deg, transparent 47%, #f7cf6b 47% 53%, transparent 53%), linear-gradient(0deg, transparent 44%, #fff 44% 56%, transparent 56%), #ece9e2; }
+  .art-transit { background: linear-gradient(150deg, transparent 47%, #ff453a 47% 51%, transparent 51%), linear-gradient(30deg, transparent 50%, #0a84ff 50% 54%, transparent 54%), linear-gradient(90deg, transparent 63%, #30d158 63% 66%, transparent 66%), #ece9e2; }
+  .art-sat { background: radial-gradient(circle at 28% 40%, #6d8a55, #33503a 55%, #22384a 80%); }
+  .art-culture { background: linear-gradient(172deg, transparent 72%, #a9d3f7 72%), linear-gradient(90deg, transparent 30%, #fff 30% 32%, transparent 32% 61%, #fff 61% 63%, transparent 63%), linear-gradient(0deg, transparent 40%, #fff 40% 43%, transparent 43%), #f1eee7; }
+  .art-culture span { position: absolute; width: 24px; height: 24px; border-radius: 50%; border: 2px solid #fff; background: var(--culture); box-shadow: 0 2px 5px rgba(0,0,0,.2); }
+
+  /* ---------- Place card ---------- */
+  .place { position: absolute; left: 0; right: 0; top: 58px; bottom: 0; z-index: 60; border-radius: 38px 38px 0 0; background: rgba(246,246,246,.92); -webkit-backdrop-filter: blur(30px) saturate(180%); backdrop-filter: blur(30px) saturate(180%); box-shadow: 0 -10px 40px rgba(0,0,0,.18); transform: translateY(105%); transition: transform .55s var(--ease); display: flex; flex-direction: column; overflow: hidden; }
+  .place.on { transform: none; }
+  .place .top { padding: 8px 18px 12px; }
+  .place .title-row { display: flex; gap: 10px; align-items: flex-start; }
+  .place h1 { font-size: 28px; font-weight: 700; letter-spacing: -0.028em; line-height: 1.12; flex: 1; }
+  .place .cat { font-size: 15px; color: var(--label2); margin-top: 3px; }
+  .place .scroll { flex: 1; overflow-y: auto; padding: 0 18px 46px; scrollbar-width: none; }
+  .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .actions button { height: 60px; border: 0; border-radius: 20px; background: var(--fill); color: var(--blue); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font: 600 12px var(--font); cursor: pointer; }
+  .actions button svg { width: 20px; height: 20px; }
+  .actions button.primary { background: var(--blue); color: #fff; }
+  .photos { display: flex; gap: 8px; margin: 14px -18px 0; padding: 0 18px; overflow-x: auto; scrollbar-width: none; }
+  .photos .big { flex: 0 0 248px; height: 196px; border-radius: 20px; position: relative; overflow: hidden; }
+  .photos .small { flex: 0 0 120px; height: 196px; border-radius: 20px; position: relative; overflow: hidden; }
+  .place h3 { font-size: 21px; font-weight: 700; letter-spacing: -0.02em; margin: 24px 2px 8px; }
+  .group { border-radius: 20px; background: #fff; padding: 0 16px; }
+  .group p { font-size: 16px; line-height: 1.45; padding: 14px 0; letter-spacing: -0.005em; }
+  .group p + p { padding-top: 0; }
+  .group .row { padding: 11px 0; display: flex; align-items: center; gap: 12px; }
+  .group .row + .row { border-top: 1px solid var(--sep); }
+  .group .row .l { font-size: 13px; color: var(--label2); }
+  .group .row .v { font-size: 17px; letter-spacing: -0.01em; }
+  .group .row .v.link { color: var(--blue); }
+  .group .row .grow { flex: 1; min-width: 0; }
+  .group .row.tap { cursor: pointer; }
+  .avatar { width: 44px; height: 44px; border-radius: 50%; background: #111; color: #fff; display: grid; place-items: center; font-weight: 600; font-size: 16px; flex-shrink: 0; }
+  .attrib { text-align: center; margin-top: 24px; font-size: 13px; color: var(--label2); line-height: 1.5; }
+  .attrib .kicker { color: var(--label2); font-size: 11px; display: block; margin-bottom: 4px; }
+  .attrib .mark { display: inline-flex; align-items: center; gap: 6px; margin-top: 6px; padding: 7px 13px; border-radius: 15px; background: #fff; color: #000; font-family: "Inter", var(--font); font-weight: 600; font-size: 13px; cursor: pointer; text-decoration: none; }
+  .attrib .mark i { width: 14px; height: 14px; border-radius: 4px; background: #000; display: inline-block; }
+
+  /* ---------- Safari view (Patronage profile) ---------- */
+  .safari { position: absolute; left: 0; right: 0; top: 58px; bottom: 0; z-index: 70; border-radius: 38px 38px 0 0; background: #FAFAF9; transform: translateY(105%); transition: transform .55s var(--ease); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 -10px 40px rgba(0,0,0,.2); }
+  .safari.on { transform: none; }
+  .safari .bar { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px 10px; }
+  .safari .bar .done { border: 0; background: none; color: var(--blue); font: 600 17px var(--font); cursor: pointer; }
+  .safari .bar .url { font-size: 14px; color: var(--label2); display: flex; gap: 5px; align-items: center; font-weight: 500; }
+  .safari .bar .url svg { width: 11px; height: 11px; fill: currentColor; }
+  .safari .bar .aa { font-size: 15px; color: var(--blue); font-weight: 600; width: 40px; text-align: right; }
+  .safari .page { flex: 1; overflow-y: auto; padding: 8px 22px 30px; font-family: "Inter", var(--font); scrollbar-width: none; }
+  .safari .tools { display: flex; justify-content: space-around; align-items: center; height: 64px; padding-bottom: 12px; color: var(--blue); box-shadow: 0 -0.5px 0 rgba(60,60,67,.16); }
+  .safari .tools svg { width: 22px; height: 22px; }
+  .safari .tools .off { color: var(--label3); }
+  .pt-word { font-size: 13px; font-weight: 600; letter-spacing: .01em; padding: 6px 0 2px; }
+  .pt-head { display: flex; gap: 14px; align-items: center; margin-top: 22px; }
+  .pt-head .avatar { width: 66px; height: 66px; font-size: 22px; }
+  .pt-head h2 { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; }
+  .pt-meta { font-size: 13px; color: #78716c; margin-top: 3px; }
+  .pt-bio { margin-top: 16px; font-size: 15px; line-height: 1.55; color: #292524; }
+  .pt-h { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; color: #a8a29e; margin: 26px 0 8px; }
+  .pt-work { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #e7e5e4; }
+  .pt-work .img { width: 56px; height: 56px; border-radius: 8px; background: #e7e5e4; position: relative; overflow: hidden; flex-shrink: 0; }
+  .pt-work b { display: block; font-size: 15px; font-weight: 500; }
+  .pt-work span { font-size: 13px; color: #78716c; }
+  .pt-pill { display: inline-block; margin-left: 6px; font-size: 11px; color: #57534e; background: #f0efed; border-radius: 999px; padding: 2px 8px; vertical-align: 2px; font-weight: 500; }
+  .pt-actions { display: flex; gap: 8px; margin-top: 22px; }
+  .pt-actions a { flex: 1; text-align: center; padding: 12px; border-radius: 10px; font-size: 14px; font-weight: 500; text-decoration: none; }
+  .pt-actions .p { background: #000; color: #fff; }
+  .pt-actions .s { background: #f0efed; color: #1c1917; }
+
+  /* ---------- Cultural record (Patronage's own page) ---------- */
+  .rc-kicker { font-size: 11px; font-weight: 500; text-transform: uppercase; letter-spacing: .14em; color: #a8a29e; margin-top: 22px; display: flex; justify-content: space-between; }
+  .rc-kicker span:last-child { font-variant-numeric: tabular-nums; letter-spacing: .06em; color: #78716c; }
+  .rc-title { font-size: 24px; font-weight: 600; letter-spacing: -0.02em; margin-top: 6px; line-height: 1.2; }
+  .rc-img { height: 190px; border-radius: 10px; position: relative; overflow: hidden; margin-top: 16px; background: #e7e5e4; }
+  .rc-cap { font-size: 12px; color: #a8a29e; margin-top: 6px; }
+  .rc-rows > div { display: flex; gap: 12px; padding: 10px 0; border-bottom: 1px solid #e7e5e4; font-size: 14px; }
+  .rc-rows > div > span:first-child { width: 92px; flex-shrink: 0; color: #78716c; }
+  .rc-rows > div > span:last-child { flex: 1; color: #1c1917; }
+  .rc-rows a { color: #1c1917; text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+  .rc-chain { position: relative; padding-left: 18px; }
+  .rc-chain::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; border-left: 1.5px solid #d6d3d1; }
+  .rc-chain div { position: relative; padding: 7px 0; font-size: 14px; color: #1c1917; }
+  .rc-chain div::before { content: ""; position: absolute; left: -18px; top: 12px; width: 9px; height: 9px; border-radius: 50%; background: #1c1917; }
+  .rc-chain div:last-child::before { background: #FAFAF9; border: 1.5px solid #1c1917; width: 6px; height: 6px; }
+  .rc-chain b { display: block; font-size: 12px; font-weight: 500; color: #78716c; }
+  .rc-check { display: flex; align-items: center; gap: 10px; padding: 9px 0; border-bottom: 1px solid #e7e5e4; font-size: 14px; }
+  .rc-check i { width: 18px; height: 18px; border-radius: 50%; flex-shrink: 0; display: grid; place-items: center; font-style: normal; font-size: 11px; font-weight: 700; }
+  .rc-check i.ok { background: #1c1917; color: #fff; }
+  .rc-check i.no { border: 1.5px dashed #a8a29e; }
+  .rc-check span { flex: 1; }
+  .rc-check em { font-style: normal; font-size: 12px; color: #a8a29e; }
+  .rc-contrib { display: flex; gap: 12px; align-items: center; padding: 6px 0 10px; border-bottom: 1px solid #e7e5e4; }
+  .rc-contrib img { width: 56px; height: 56px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+  .rc-contrib b { display: block; font-size: 14px; font-weight: 600; color: #1c1917; }
+  .rc-contrib span { display: block; font-size: 12px; color: #78716c; margin-top: 2px; }
+  .rc-foot { font-size: 12px; color: #a8a29e; margin-top: 18px; line-height: 1.5; }
+
+  /* ---------- Map credits ("Legal") ---------- */
+  .legal { position: absolute; left: 14px; bottom: 120px; z-index: 25; font-size: 11px; font-weight: 600; color: rgba(60,60,67,.55); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-shadow: 0 0 3px #fff, 0 0 3px #fff; transition: opacity .3s, bottom .45s var(--ease); }
+  .hide-chrome .legal { opacity: 0; pointer-events: none; }
+  .credits { position: absolute; left: 12px; right: 12px; bottom: 140px; z-index: 56; border-radius: 22px; padding: 16px 18px; font-size: 13px; line-height: 1.5; color: var(--label); opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .25s, transform .3s var(--ease); }
+  .credits.on { opacity: 1; transform: none; pointer-events: auto; }
+  .credits h4 { font-size: 15px; font-weight: 600; margin-bottom: 6px; }
+  .credits p + p { margin-top: 6px; }
+  .credits a { color: var(--blue); text-decoration: none; }
+
+  /* ---------- Artwork images ---------- */
+  .ph { position: absolute; inset: 0; }
+  .ph img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .ph-waharoa { background: linear-gradient(180deg, #6b3a24 0 18%, transparent 18%), linear-gradient(90deg, transparent 18%, #7a4128 18% 30%, transparent 30% 70%, #7a4128 70% 82%, transparent 82%), linear-gradient(180deg, #9fc4e4, #dbe9f3 70%, #c9c3b6 70%); }
+  .ph-gallery { background: linear-gradient(170deg, #c08a52 0 26%, transparent 26%), linear-gradient(180deg, transparent 50%, #a9a59c 50%), repeating-linear-gradient(90deg, #e8e4dc 0 14px, #d2cdc2 14px 16px); }
+  .ph-lighthouse { background: linear-gradient(135deg, transparent 38%, #e8e0d0 38% 62%, transparent 62%) 50% 30% / 70% 40% no-repeat, linear-gradient(180deg, transparent 42%, #f1ece2 42% 74%, transparent 74%) 50% 0 / 56% 100% no-repeat, linear-gradient(180deg, #8fb7d9, #cfe0ec 74%, #5d7f99 74%); }
+  .ph.alt { filter: saturate(.6) brightness(1.05); transform: scale(1.6); transform-origin: 70% 40%; }
+
+  @media (max-width: 760px) { .caption { display: none; } }
+  @media (max-width: 500px) {
+    body { display: block; background: #000; }
+    #stage { transform: none !important; margin: 0 !important; width: 100vw; height: 100dvh; }
+    #phone { width: 100%; height: 100%; border-radius: 0; box-shadow: none; }
+    .island, .status, .home-ind { display: none; }
+    .controls, .chip { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+    .weather { top: calc(env(safe-area-inset-top, 0px) + 116px); }
+    .banner { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+    .place, .safari { top: calc(env(safe-area-inset-top, 0px) + 12px); }
+    .tray { padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 18px); max-height: calc(100% - 80px); }
+  }
+</style>
+</head>
+<body>
+
+<div class="caption">
+  <h1>Culture Mode</h1>
+  <p>Concept prototype · Tāmaki Makaurau</p>
+</div>
+
+<div id="stage">
+<div id="phone">
+  <div id="map"></div>
+
+  <div class="topfade"></div>
+  <div class="island"></div>
+  <div class="status" id="status">
+    <span id="clock">9:41</span>
+    <span class="icons">
+      <svg width="19" height="12" viewBox="0 0 19 12"><rect x="0" y="8" width="3.2" height="4" rx="1"/><rect x="5.2" y="5.5" width="3.2" height="6.5" rx="1"/><rect x="10.4" y="3" width="3.2" height="9" rx="1"/><rect x="15.6" y="0" width="3.2" height="12" rx="1"/></svg>
+      <svg width="17" height="12" viewBox="0 0 16 12"><path d="M8 2.5c2.3 0 4.4.9 6 2.4l1.2-1.3A10.3 10.3 0 0 0 8 .7 10.3 10.3 0 0 0 .8 3.6L2 4.9A8.5 8.5 0 0 1 8 2.5Zm0 3.6c1.3 0 2.5.5 3.5 1.3l1.2-1.3A7 7 0 0 0 8 4.3a7 7 0 0 0-4.7 1.8l1.2 1.3c1-.8 2.2-1.3 3.5-1.3Zm0 3.5c-.5 0-1 .2-1.3.5L8 11.5l1.3-1.4c-.3-.3-.8-.5-1.3-.5Z"/></svg>
+      <svg width="27" height="13" viewBox="0 0 27 13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2" y="2" width="18" height="9" rx="2.3"/><rect x="25" y="4.5" width="1.5" height="4" rx=".75" opacity=".4"/></svg>
+    </span>
+  </div>
+
+  <div class="chip glass" id="chip"><i id="chipIcon"></i>Culture</div>
+
+  <div class="controls glass" id="controls">
+    <button id="layersBtn" aria-label="Choose map"></button>
+    <button id="locBtn" aria-label="Current location"></button>
+  </div>
+  <div class="weather glass" id="weather">
+    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2" fill="#ffcc00"/><g stroke="#ffcc00" stroke-width="2" stroke-linecap="round"><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.5 1.5M17.2 17.2l1.5 1.5M5.3 18.7l1.5-1.5M17.2 6.8l1.5-1.5"/></g></svg>
+    19°
+  </div>
+
+  <div class="banner glass-dark" id="banner">
+    <div class="man" id="bMan"></div>
+    <div>
+      <div class="dist" id="bDist"></div>
+      <div class="ins" id="bIns"></div>
+    </div>
+  </div>
+
+  <div class="tray glass" id="tray"></div>
+  <div class="kb" id="kb" aria-hidden="true"></div>
+  <div class="cam" id="cam"></div>
+  <div class="addph" id="addph"></div>
+  <div class="hud" id="hud"></div>
+  <input type="file" id="camInput" accept="image/*" capture="environment" hidden>
+
+  <div class="scrim" id="scrim"></div>
+  <div class="modes glass" id="modes">
+    <header><h3>Choose Map</h3><button class="circle" id="modesClose" aria-label="Close"></button></header>
+    <div class="mgrid">
+      <div class="mcard sel" data-mode="explore"><div class="art art-explore"></div><div class="lab">Explore</div></div>
+      <div class="mcard" data-mode="driving"><div class="art art-drive"></div><div class="lab">Driving</div></div>
+      <div class="mcard" data-mode="transit"><div class="art art-transit"></div><div class="lab">Transit</div></div>
+      <div class="mcard" data-mode="satellite"><div class="art art-sat"></div><div class="lab">Satellite</div></div>
+      <div class="mcard wide" data-mode="culture">
+        <div class="art art-culture"><span style="left:16%;top:22%"></span><span style="left:44%;top:46%"></span><span style="left:72%;top:16%"></span></div>
+        <div class="lab">Culture <span class="new">NEW</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="legal" id="legal" role="button" aria-label="Map credits">Legal</div>
+  <div class="credits glass" id="credits">
+    <h4>Map data</h4>
+    <p>Map tiles: OpenFreeMap © OpenMapTiles · Data from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL)</p>
+    <p>Walking routes: FOSSGIS OSRM · <a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener">Fix the map</a></p>
+    <p>Map rendering: MapLibre GL JS</p>
+    <p>Artwork records and photographs: Auckland Council Art Collection · Cultural records: Patronage</p>
+  </div>
+
+  <div class="place" id="place"></div>
+  <div class="safari" id="safari"></div>
+
+  <div class="home-ind"></div>
+</div>
+</div>
+
+<script src="routing.js"></script>
+<script src="content.js"></script>
+<script>
+/* Content and presentation settings live in content.js: DEMO_CONFIG, WORKS, ARTISTS, DESTS. */
+const START = DEMO_CONFIG.origin.coords;
+
+/* ==================================================================== *
+ *  Icons (SF Symbols-style)                                             *
+ * ==================================================================== */
+const S = (d, extra = "") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${d}</svg>`;
+const I = {
+  search: S('<circle cx="10.5" cy="10.5" r="6.5"/><path d="m20 20-4.8-4.8"/>', 'stroke-width="2.3"'),
+  mic: `<svg viewBox="0 0 24 24" fill="currentColor"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v3.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+  map: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 4.2 3.6 6.4a1 1 0 0 0-.6.9v12.2a.7.7 0 0 0 1 .6L9 18V4.2Zm1.5 0v13.9l5 2V6.2l-5-2Zm6.5 2v13.9l4.4-2.2a1 1 0 0 0 .6-.9V5a.7.7 0 0 0-1-.6L17 6.2Z"/></svg>`,
+  loc: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 3.4 3.3 10.6c-.9.4-.8 1.7.2 1.9l7 1.6 1.6 7c.2 1 1.5 1.1 1.9.2L21.6 4c.3-.4-.5-1-1-.6Z"/></svg>`,
+  xmark: S('<path d="M7 7l10 10M17 7 7 17"/>', 'stroke-width="2.6"'),
+  walk: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="13.5" cy="3.8" r="2.1"/><path d="M10.6 7.8 7.2 9.6a1 1 0 0 0-.5.9V14a1 1 0 0 0 2 0v-2.8l1.4-.7-1.8 9.1a1.1 1.1 0 0 0 2.1.4l1.3-5.4 2 2v4.3a1 1 0 0 0 2 0v-4.8a1 1 0 0 0-.3-.7l-2.1-2.1.6-3a6.6 6.6 0 0 0 4.4 2.5 1 1 0 0 0 .2-2 4.6 4.6 0 0 1-3.6-2.4l-1-1.6a2.2 2.2 0 0 0-2.6-.9l-.7.3Z"/></svg>`,
+  car: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6.3 5.5A2.5 2.5 0 0 1 8.6 4h6.8a2.5 2.5 0 0 1 2.3 1.5L19.4 10H4.6l1.7-4.5ZM3 12.5A2.5 2.5 0 0 1 5.5 10h13a2.5 2.5 0 0 1 2.5 2.5V18a1 1 0 0 1-1 1h-1v1a1 1 0 0 1-2 0v-1H7v1a1 1 0 0 1-2 0v-1H4a1 1 0 0 1-1-1v-5.5Zm3.5 3.3a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Zm11 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg>`,
+  tram: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3l1.6 2.2a.5.5 0 0 1-.4.8h-1.5l-1.8-3H9.1l-1.8 3H5.8a.5.5 0 0 1-.4-.8L7 18a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-1 4v4h12V7H6Zm2 9a1.3 1.3 0 1 0 0-2.6A1.3 1.3 0 0 0 8 16Zm8 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg>`,
+  bike: S('<circle cx="5.5" cy="16" r="3.5"/><circle cx="18.5" cy="16" r="3.5"/><path d="M5.5 16 9 8h6l3.5 8M9 8l3.5 8H15M14 5h2.5"/>'),
+  share: S('<path d="M12 3v12M8 7l4-4 4 4"/><path d="M8 11H6.5A1.5 1.5 0 0 0 5 12.5v7A1.5 1.5 0 0 0 6.5 21h11a1.5 1.5 0 0 0 1.5-1.5v-7a1.5 1.5 0 0 0-1.5-1.5H16"/>'),
+  more: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5.5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="18.5" cy="12" r="2"/></svg>`,
+  person: `<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="7.5" r="4"/><path d="M4 20.2C4 16.4 7.6 14 12 14s8 2.4 8 6.2c0 .4-.4.8-.8.8H4.8a.8.8 0 0 1-.8-.8Z"/></svg>`,
+  chev: S('<path d="m9 5 7 7-7 7"/>', 'stroke-width="2.4"'),
+  back: S('<path d="m15 5-7 7 7 7"/>', 'stroke-width="2.2"'),
+  fwd: S('<path d="m9 5 7 7-7 7"/>', 'stroke-width="2.2"'),
+  compass: S('<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"/>'),
+  book: S('<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H10a2 2 0 0 1 2 2v14a2 2 0 0 0-2-2H4V5.5ZM20 5.5A1.5 1.5 0 0 0 18.5 4H14a2 2 0 0 0-2 2v14a2 2 0 0 1 2-2h6V5.5Z"/>'),
+  lock: `<svg viewBox="0 0 10 12"><rect x="0" y="5" width="10" height="7" rx="1.6"/><path d="M2.5 5V3.6a2.5 2.5 0 0 1 5 0V5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>`,
+  flag: `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3a1 1 0 0 1 1 1v.4c1.6-.8 3.4-.9 5.3-.1 1.8.7 3.3.7 4.9-.2a1 1 0 0 1 1.5.9v9a1 1 0 0 1-.5.9c-2.1 1.2-4.3 1.3-6.6.4-1.7-.7-3.2-.6-4.6.3V21a1 1 0 0 1-2 0V4a1 1 0 0 1 1-1Z"/></svg>`
+};
+const GLYPH = {
+  wave: `<svg viewBox="0 0 24 24"><path d="M2.5 9.2c2.4 0 2.9-2.2 5.3-2.2s2.9 2.2 5.2 2.2 2.9-2.2 5.3-2.2c1.3 0 2 .6 3.2 1.4v2.6c-1.2-.8-1.9-1.4-3.2-1.4-2.4 0-2.9 2.2-5.3 2.2s-2.8-2.2-5.2-2.2-2.9 2.2-5.3 2.2V9.2Zm0 6c2.4 0 2.9-2.2 5.3-2.2s2.9 2.2 5.2 2.2 2.9-2.2 5.3-2.2c1.3 0 2 .6 3.2 1.4V17c-1.2-.8-1.9-1.4-3.2-1.4-2.4 0-2.9 2.2-5.3 2.2s-2.8-2.2-5.2-2.2-2.9 2.2-5.3 2.2v-2.6Z"/></svg>`,
+  ring: `<svg viewBox="0 0 24 24"><path d="M12 3.5a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17Zm0 3a5.5 5.5 0 1 1 0 11 5.5 5.5 0 0 1 0-11Z"/><path d="M11.2 1h1.6v2.6h-1.6z"/></svg>`,
+  figure: `<svg viewBox="0 0 24 24"><circle cx="12" cy="4.6" r="2.6"/><path d="M8.6 8.6h6.8l2.3 12.4H6.3L8.6 8.6Z"/></svg>`,
+  gate: `<svg viewBox="0 0 24 24"><path d="M3.5 5h17v3h-17zM6 8h2.8v12H6zM15.2 8H18v12h-2.8z"/></svg>`,
+  columns: `<svg viewBox="0 0 24 24"><path d="M12 2.8 2.8 7.4V9h18.4V7.4L12 2.8ZM4.8 10.2h2.4v7.3H4.8zM10.8 10.2h2.4v7.3h-2.4zM16.8 10.2h2.4v7.3h-2.4zM2.8 18.7h18.4v2.5H2.8z"/></svg>`,
+  house: `<svg viewBox="0 0 24 24"><path d="M12 3 2.5 11h2.7v9.5h5.2v-6h3.2v6h5.2V11h2.7L12 3Z"/></svg>`,
+  palette: `<svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 0 0 0 19c1.3 0 2-.9 2-1.9 0-.5-.2-.9-.5-1.3a1.9 1.9 0 0 1 1.4-3.1h2.3A4.3 4.3 0 0 0 21.5 11 9 9 0 0 0 12 2.5Zm-5 10.3a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm2.8-4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm4.4 0a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Zm2.8 4a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3Z"/></svg>`,
+  boat: `<svg viewBox="0 0 24 24"><path d="M11 2.5h2V5h4.5a1 1 0 0 1 1 1v5.2l2.1.8a.8.8 0 0 1 .4 1.1L18.6 18H5.4L3 13.1a.8.8 0 0 1 .4-1.1l2.1-.8V6a1 1 0 0 1 1-1H11V2.5ZM7.5 7v3.5L12 9l4.5 1.5V7h-9ZM3 20.2c1.5 0 2.3-.9 3-.9s1.5.9 3 .9 2.3-.9 3-.9 1.5.9 3 .9 2.3-.9 3-.9 1.5.9 3 .9V22c-1.5 0-2.3-.9-3-.9s-1.5.9-3 .9-2.3-.9-3-.9-1.5.9-3 .9-2.3-.9-3-.9-1.5.9-3 .9v-1.8Z"/></svg>`,
+  tram: `<svg viewBox="0 0 24 24"><path d="M7 3h10a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3l1.6 2.2a.5.5 0 0 1-.4.8h-1.5l-1.8-3H9.1l-1.8 3H5.8a.5.5 0 0 1-.4-.8L7 18a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Zm-1 4v4h12V7H6Zm2 9a1.3 1.3 0 1 0 0-2.6A1.3 1.3 0 0 0 8 16Zm8 0a1.3 1.3 0 1 0 0-2.6 1.3 1.3 0 0 0 0 2.6Z"/></svg>`
+};
+function arrow(mod) {
+  const straight = `<path d="M12 21V5M5.5 11.5 12 5l6.5 6.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const turn = `<path d="M7 21v-6.5A5.5 5.5 0 0 1 12.5 9H20M15 4l5 5-5 5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const uturn = `<path d="M16 21V9a5 5 0 0 0-10 0v6M2.5 11.5 6 15l3.5-3.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+  const table = {
+    "straight": [straight, ""], "slight right": [straight, "rotate(35deg)"], "slight left": [straight, "rotate(-35deg)"],
+    "right": [turn, ""], "left": [turn, "scaleX(-1)"], "sharp right": [turn, "rotate(40deg)"], "sharp left": [turn, "scaleX(-1) rotate(40deg)"],
+    "uturn": [uturn, ""]
+  };
+  if (mod === "arrive") return I.flag.replace('fill="currentColor"', 'fill="#fff"');
+  const [p, t] = table[mod] || table.straight;
+  return `<svg viewBox="0 0 24 24" style="transform:${t}">${p}</svg>`;
+}
+
+/* ==================================================================== *
+ *  Helpers                                                              *
+ * ==================================================================== */
+const $ = (s) => document.querySelector(s);
+const tray = $("#tray"), place = $("#place"), safari = $("#safari");
+const WALK_SPEED = DEMO_CONFIG.walkingSpeed; // m/s
+const srcId = (w) => w.sourceId || (w.provenance && w.provenance.sourceId) || null;
+const short = (w) => w.short || w.title;
+const workById = (id) => WORKS.find((w) => w.id === id);
+const ORDERED = DESTS[0].options.map(workById).filter(Boolean);   // every work, in walking order
+const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const NUMWORD = ["no", "one", "two", "three", "four", "five"];
+const ORDINAL = ["first", "second", "third", "fourth", "fifth"];
+const plural = (n, one, many) => n === 1 ? one : many;
+
+function hav(a, b) {
+  const R = 6371000, r = Math.PI / 180;
+  const dLat = (b[1] - a[1]) * r, dLng = (b[0] - a[0]) * r;
+  const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[1] * r) * Math.cos(b[1] * r) * Math.sin(dLng / 2) ** 2;
+  return 2 * R * Math.asin(Math.sqrt(x));
+}
+function brg(a, b) {
+  const r = Math.PI / 180;
+  const y = Math.sin((b[0] - a[0]) * r) * Math.cos(b[1] * r);
+  const x = Math.cos(a[1] * r) * Math.sin(b[1] * r) - Math.sin(a[1] * r) * Math.cos(b[1] * r) * Math.cos((b[0] - a[0]) * r);
+  return (Math.atan2(y, x) / r + 360) % 360;
+}
+const lengthOf = (c) => { let s = 0; for (let i = 1; i < c.length; i++) s += hav(c[i - 1], c[i]); return s; };
+const totalOf = (legs) => legs.reduce((s, l) => s + lengthOf(l.coords), 0);
+const fmtDist = (m) => m < 1000 ? `${m < 100 ? Math.max(10, Math.round(m / 10) * 10) : Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+const mins = (m) => Math.max(1, Math.round(m / WALK_SPEED / 60));
+
+/* Photos: the council collection's downloaded images when the work is in it,
+   else photos/<id>.jpg if you add one, else a drawn placeholder. */
+let RECORDS = {};
+function imagesOf(w) {
+  const rec = srcId(w) && RECORDS[srcId(w)];
+  if (!rec) return [];
+  const all = rec.image_links.map((i) => i.file ? { src: `data/${i.file}`, alt: i.caption } : null);
+  // `photos` picks and orders the council's images (best first, leaving out weak ones)
+  return (w.photos ? w.photos.map((n) => all[n]) : all).filter(Boolean);
+}
+function photo(w, n = "") {
+  const img = imagesOf(w)[n ? Math.max(1, Number(String(n).replace(/\D/g, "")) - 1) : 0];
+  if (img) return `<div class="ph"><img src="${img.src}" alt="${esc(img.alt)}" loading="lazy"></div>`;
+  return `<div class="ph ph-${w.id}${n ? " alt" : ""}"><img src="photos/${w.id}${n}.jpg" alt="" onerror="this.remove()"></div>`;
+}
+
+/* Virtual clock: the status bar moves with the walk */
+const CLOCK_START = DEMO_CONFIG.startClock[0] * 60 + DEMO_CONFIG.startClock[1];
+let clockMin = CLOCK_START;
+const clockStr = (m) => { m = Math.round(m); const h = Math.floor(m / 60) % 24; return `${h % 12 || 12}:${String(m % 60).padStart(2, "0")}`; };
+const setClock = () => $("#clock").textContent = clockStr(clockMin);
+
+/* "Legal" sits just above the sheet, wherever the sheet's top is */
+new ResizeObserver(() => {
+  $("#legal").style.bottom = `${tray.offsetHeight + 10}px`;
+  $("#credits").style.bottom = `${tray.offsetHeight + 32}px`;
+}).observe(tray);
+$("#legal").onclick = (e) => { e.stopPropagation(); $("#credits").classList.toggle("on"); };
+document.addEventListener("click", (e) => { if (!e.target.closest("#credits, #legal")) $("#credits").classList.remove("on"); });
+
+/* ==================================================================== *
+ *  Keyboard. In the phone frame (a mouse and a real keyboard) an iOS    *
+ *  keyboard is drawn; on a touch phone the device's own keyboard opens, *
+ *  and the sheet moves up above it.                                     *
+ * ==================================================================== */
+const TOUCH = matchMedia("(pointer: coarse)").matches;
+const kb = $("#kb");
+let kbInput = null, kbShift = true;
+const KB_ROWS = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
+const KB_ICON = {
+  shift: (on) => `<svg viewBox="0 0 24 24"><path d="M12 3.6 3 13h5v7.4h8V13h5L12 3.6Z" fill="${on ? "#000" : "none"}" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/></svg>`,
+  del: `<svg viewBox="0 0 24 24"><path d="M8.4 5h11.1A1.5 1.5 0 0 1 21 6.5v11a1.5 1.5 0 0 1-1.5 1.5H8.4L2.6 12l5.8-7Z" fill="none" stroke="#000" stroke-width="1.6" stroke-linejoin="round"/><path d="m10.8 9 5.4 6m0-6-5.4 6" stroke="#000" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+  emoji: `<svg viewBox="0 0 24 24" fill="none" stroke="#000" stroke-width="1.5"><circle cx="12" cy="12" r="8.6"/><path d="M8.3 14.2c1 1.5 2.2 2.2 3.7 2.2s2.7-.7 3.7-2.2" stroke-linecap="round"/><circle cx="9.2" cy="10" r=".9" fill="#000" stroke="none"/><circle cx="14.8" cy="10" r=".9" fill="#000" stroke="none"/></svg>`,
+  globe: `<svg viewBox="0 0 24 24"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19Zm6.9 8.6h-3.2a15 15 0 0 0-1.3-6.4 7.7 7.7 0 0 1 4.5 6.4ZM12 4.4c.9 1.2 1.8 3.6 1.9 6.7h-3.8c.1-3.1 1-5.5 1.9-6.7Zm-2.4.3a15 15 0 0 0-1.3 6.4H5.1a7.7 7.7 0 0 1 4.5-6.4Zm-4.5 8.2h3.2a15 15 0 0 0 1.3 6.4 7.7 7.7 0 0 1-4.5-6.4Zm6.9 6.7c-.9-1.2-1.8-3.6-1.9-6.7h3.8c-.1 3.1-1 5.5-1.9 6.7Zm2.4-.3a15 15 0 0 0 1.3-6.4h3.2a7.7 7.7 0 0 1-4.5 6.4Z"/></svg>`,
+  mic: `<svg viewBox="0 0 24 24"><path d="M12 14.6a3.3 3.3 0 0 0 3.3-3.3V5.6a3.3 3.3 0 1 0-6.6 0v5.7a3.3 3.3 0 0 0 3.3 3.3Zm6-3.4a.9.9 0 0 0-1.8 0 4.2 4.2 0 0 1-8.4 0 .9.9 0 0 0-1.8 0 6 6 0 0 0 5.1 5.9v2.4H8.5a.9.9 0 0 0 0 1.8h7a.9.9 0 0 0 0-1.8h-2.6v-2.4a6 6 0 0 0 5.1-5.9Z"/></svg>`
+};
+function drawKeyboard() {
+  const letter = (c) => `<div class="k" data-k="${c}">${kbShift ? c.toUpperCase() : c}</div>`;
+  kb.innerHTML = `
+    <div class="row">${[...KB_ROWS[0]].map(letter).join("")}</div>
+    <div class="row">${[...KB_ROWS[1]].map(letter).join("")}</div>
+    <div class="row r3"><div class="k fn wide" data-k="shift">${KB_ICON.shift(kbShift)}</div>${[...KB_ROWS[2]].map(letter).join("")}<div class="k fn wide" data-k="del">${KB_ICON.del}</div></div>
+    <div class="row"><div class="k fn mid" data-k="123">123</div><div class="k fn mid" data-k="emoji">${KB_ICON.emoji}</div><div class="k space" data-k=" ">space</div><div class="k go" data-k="enter">search</div></div>
+    <div class="bottom">${KB_ICON.globe}${KB_ICON.mic}</div>`;
+}
+function kbType(k) {
+  const q = kbInput;
+  if (!q) return;
+  if (k === "shift") { kbShift = !kbShift; return drawKeyboard(); }
+  if (k === "enter") return q.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  if (k === "123" || k === "emoji") return;
+  if (k === "del") q.value = q.value.slice(0, -1);
+  else q.value += kbShift ? k.toUpperCase() : k;
+  q.dispatchEvent(new Event("input", { bubbles: true }));
+  const shift = q.value === "";             // capital first letter, as the Maps search field does
+  if (kbShift !== shift) { kbShift = shift; drawKeyboard(); }
+}
+kb.addEventListener("pointerdown", (e) => {
+  const key = e.target.closest(".k");
+  e.preventDefault();                       // keep the caret in the search field
+  if (!key) return;
+  key.classList.add("down");
+  const k = key.dataset.k;
+  if (k.length === 1 && k !== " ") {        // letter balloon, as iOS shows above a pressed key
+    const r = key.getBoundingClientRect(), p = kb.getBoundingClientRect(), s = r.width / key.offsetWidth;
+    const pop = document.createElement("div");
+    pop.className = "pop";
+    pop.textContent = key.textContent;
+    pop.style.left = `${(r.left - p.left) / s + key.offsetWidth / 2 - 26}px`;
+    pop.style.top = `${(r.top - p.top) / s - 58}px`;
+    kb.appendChild(pop);
+    setTimeout(() => pop.remove(), 110);
+  }
+  setTimeout(() => key.classList.remove("down"), 110);
+  kbType(k);
+});
+/* Show the keyboard for this field, or hide it */
+function keyboard(input) {
+  kbInput = input || null;
+  if (input && !TOUCH) {
+    kbShift = input.value === ""; drawKeyboard();
+    kb.classList.add("on");
+    $("#phone").classList.add("kb-on");
+    $("#phone").style.setProperty("--kb", `${kb.offsetHeight}px`);
+  } else if (!input) {
+    kb.classList.remove("on");
+    $("#phone").classList.remove("kb-on");
+    if (!TOUCH) $("#phone").style.removeProperty("--kb");
+  }
+}
+/* A real iPhone keyboard covers the page instead of resizing it: lift the sheet above it */
+if (TOUCH && window.visualViewport) {
+  const lift = () => {
+    const vv = window.visualViewport;
+    const cover = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+    $("#phone").style.setProperty("--kb", `${cover}px`);
+    $("#phone").classList.toggle("kb-on", cover > 80);
+    if (vv.offsetTop) window.scrollTo(0, 0);
+  };
+  visualViewport.addEventListener("resize", lift);
+  visualViewport.addEventListener("scroll", lift);
+}
+
+function setTray(html, { animate = true } = {}) {
+  $("#credits").classList.remove("on");
+  keyboard(null);
+  tray.innerHTML = html;
+  tray.scrollTop = 0;
+  if (animate) { tray.classList.remove("enter"); void tray.offsetWidth; tray.classList.add("enter"); }
+}
+
+/* ==================================================================== *
+ *  Device scale                                                         *
+ * ==================================================================== */
+function scalePhone() {
+  if (window.innerWidth <= 500 || !window.innerHeight) { $("#stage").style.transform = ""; $("#stage").style.margin = ""; return; }
+  const pad = document.documentElement.classList.contains("embed") ? 26 : 48;   // room for the bezel
+  const s = Math.min(1, (window.innerHeight - pad) / 852, (window.innerWidth - 24) / 393);
+  $("#stage").style.transform = `scale(${s})`;
+  $("#stage").style.margin = `${(852 * s - 852) / 2}px ${(393 * s - 393) / 2}px`;
+}
+window.addEventListener("resize", scalePhone);
+new ResizeObserver(scalePhone).observe(document.documentElement);
+scalePhone();
+
+$("#layersBtn").innerHTML = I.map;
+$("#locBtn").innerHTML = I.loc;
+$("#modesClose").innerHTML = I.xmark;
+$("#chipIcon").innerHTML = GLYPH.palette;
+
+/* ==================================================================== *
+ *  Map                                                                  *
+ * ==================================================================== */
+const HOME_VIEW = { center: [174.7640, -36.8505], zoom: 15.1, pitch: 0, bearing: 0 };
+const map = new maplibregl.Map({
+  container: "map",
+  style: "https://tiles.openfreemap.org/styles/liberty",
+  center: [174.7645, -36.8490], zoom: 14.6,
+  attributionControl: false, maxPitch: 70
+});
+
+function restyle() {
+  const set = (id, p, v) => { try { map.setPaintProperty(id, p, v); } catch (e) {} };
+  const lay = (id, p, v) => { try { map.setLayoutProperty(id, p, v); } catch (e) {} };
+  for (const l of map.getStyle().layers) {
+    if (l.type === "background") set(l.id, "background-color", "#f5f2ec");
+    if (l.type === "fill" && /^water/.test(l.id)) set(l.id, "fill-color", "#9dd0f8");
+    if (l.type === "fill" && /park|grass|wood|landcover|landuse_park/.test(l.id)) set(l.id, "fill-color", "#cdeab8");
+    if (l.type === "fill" && /landuse/.test(l.id) && !/park/.test(l.id)) set(l.id, "fill-opacity", 0.35);
+    if (l.id === "building") set(l.id, "fill-color", "#ebe7df");
+    if (l.type === "fill-extrusion") { set(l.id, "fill-extrusion-color", "#f6f4f0"); set(l.id, "fill-extrusion-opacity", 0.92); set(l.id, "fill-extrusion-vertical-gradient", false); }
+    if (l.type === "line" && /road|highway|bridge|tunnel/.test(l.id) && !/rail|transit|path|pedestrian|oneway/.test(l.id)) {
+      const casing = /casing/.test(l.id), motorway = /motorway|trunk/.test(l.id);
+      set(l.id, "line-color", casing ? "#dcd7cd" : motorway ? "#fbd27a" : "#ffffff");
+    }
+    if (l.type === "symbol" && l.layout && l.layout["text-field"]) {
+      set(l.id, "text-color", /water/.test(l.id) ? "#3f84c4" : /poi/.test(l.id) ? l.paint && l.paint["text-color"] || "#555" : "#56524c");
+      set(l.id, "text-halo-color", "rgba(255,255,255,.95)");
+    }
+    if (/^road_one_way|highway-shield|road_shield|^label_city/.test(l.id)) lay(l.id, "visibility", "none");
+  }
+  try { map.setLayerZoomRange("poi_transit", 16.8, 24); } catch (e) {}
+}
+function setPois(show) {
+  for (const l of map.getStyle().layers)
+    if (/^poi_|^label_city/.test(l.id)) try { map.setLayoutProperty(l.id, "visibility", show ? "visible" : "none"); } catch (e) {}
+}
+
+new ResizeObserver(() => map.resize()).observe($("#map"));
+map.on("zoom", () => $("#phone").classList.toggle("far", map.getZoom() < 15.4));
+
+let me, mapLoaded;
+const mapReady = new Promise((r) => mapLoaded = r);
+map.on("load", () => {
+  restyle();
+  try { map.setLight({ anchor: "viewport", color: "#ffffff", intensity: 0.32, position: [1.2, 200, 40] }); } catch (e) {}
+
+  // Apple's walking route: round dots that stay round when the map tilts.
+  const dotPaint = (color, scale = 1) => ({
+    "circle-color": color, "circle-stroke-color": "#fff",
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 13, 3.2 * scale, 16, 4.6 * scale, 18, 6.5 * scale],
+    "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 13, 1, 18, 2],
+    "circle-pitch-alignment": "viewport", "circle-pitch-scale": "map"
+  });
+  map.addSource("alt-dots", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "alt-dots", type: "circle", source: "alt-dots", filter: ["==", ["%", ["get", "k"], 4], 0], paint: { ...dotPaint("#8e8e93", 0.85), "circle-opacity": 0.75, "circle-stroke-opacity": 0.75 } });
+  map.addSource("route-dots", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+  map.addLayer({ id: "dots-far", type: "circle", source: "route-dots", maxzoom: 15.2, filter: ["==", ["%", ["get", "k"], 6], 0], paint: dotPaint("#0088ff") });
+  map.addLayer({ id: "dots-mid", type: "circle", source: "route-dots", minzoom: 15.2, maxzoom: 16.6, filter: ["==", ["%", ["get", "k"], 3], 0], paint: dotPaint("#0088ff") });
+  map.addLayer({ id: "dots-near", type: "circle", source: "route-dots", minzoom: 16.6, paint: dotPaint("#0088ff") });
+
+  loadCollection();
+
+  const el = document.createElement("div"); el.className = "me";
+  me = new maplibregl.Marker({ element: el }).setLngLat(START).addTo(map);
+  if (stage === "home" || stage === "search") map.easeTo({ ...HOME_VIEW, duration: 1200 });
+  mapLoaded();
+});
+
+/* Evenly spaced dots (every 8 m) along a line; layers thin them out by zoom */
+function dotsFor(coords) {
+  const features = []; const STEP = 8; let k = 0, carry = 0;
+  for (let i = 1; i < coords.length; i++) {
+    const a = coords[i - 1], b = coords[i], len = hav(a, b);
+    if (!len) continue;
+    let d = carry ? STEP - carry : (features.length ? STEP : 0);
+    for (; d <= len; d += STEP) {
+      const t = d / len;
+      features.push({ type: "Feature", properties: { k: k++ }, geometry: { type: "Point", coordinates: [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t] } });
+    }
+    carry = (len - (d - STEP)) % STEP;
+  }
+  return { type: "FeatureCollection", features };
+}
+function setRouteDots(coords) {
+  const s = map.getSource("route-dots"); if (s) s.setData(dotsFor(coords));
+  // With a route up, the wider collection steps back so the chosen stops lead
+  const on = coords.length > 0;
+  if (map.getLayer("collection-labels")) try {
+    map.setPaintProperty("collection-dots", "circle-opacity", on ? 0.42 : 1);
+    map.setPaintProperty("collection-dots", "circle-stroke-opacity", on ? 0.6 : 1);
+    map.setLayoutProperty("collection-labels", "visibility", cultureOn && !on ? "visible" : "none");
+  } catch (e) {}
+}
+const setAltDots = (coords) => { const s = map.getSource("alt-dots"); if (s) s.setData(dotsFor(coords)); };
+/* Hide the dots already walked, as Apple Maps does */
+function trimWalked(metres) {
+  const kNow = Math.floor(metres / 8);
+  const base = (n) => ["all", [">=", ["get", "k"], kNow], ...(n ? [["==", ["%", ["get", "k"], n], 0]] : [])];
+  if (!map.getLayer("dots-near")) return;
+  try { map.setFilter("dots-far", base(6)); map.setFilter("dots-mid", base(3)); map.setFilter("dots-near", base(0)); } catch (e) {}
+}
+/* Fit to the map area the tray leaves uncovered */
+function fitAbove(coords, duration = 1100) {
+  const bottom = Math.min(620, tray.offsetHeight + 28);
+  fitCoords(coords, { top: 112, bottom, left: 44, right: 64 }, duration);
+}
+function fitCoords(coords, padding, duration = 1100) {
+  if (!coords.length) return;
+  const b = new maplibregl.LngLatBounds(coords[0], coords[0]);
+  coords.forEach((c) => b.extend(c));
+  map.fitBounds(b, { padding, pitch: 0, bearing: 0, duration });
+}
+
+/* ==================================================================== *
+ *  The wider collection: every public artwork Auckland Council lists    *
+ * ==================================================================== */
+let COLLECTION = [];
+const featuredIds = new Set(WORKS.map(srcId).filter(Boolean));
+async function loadCollection() {
+  try {
+    const j = await (await fetch("data/auckland-public-art.json")).json();
+    j.artworks.forEach((a) => RECORDS[a.source_id] = a);
+    COLLECTION = j.artworks.filter((a) => a.lat != null && !featuredIds.has(a.source_id));
+  } catch (e) { return; }
+  map.addSource("collection", {
+    type: "geojson",
+    data: { type: "FeatureCollection", features: COLLECTION.map((a) => ({ type: "Feature", properties: { id: a.id, title: a.title }, geometry: { type: "Point", coordinates: [a.lon, a.lat] } })) }
+  });
+  const hidden = { visibility: "none" };
+  map.addLayer({ id: "collection-dots", type: "circle", source: "collection", layout: hidden, paint: {
+    "circle-color": "#e0407b", "circle-stroke-color": "#fff",
+    "circle-radius": ["interpolate", ["linear"], ["zoom"], 10, 2.5, 14, 4.5, 17, 8],
+    "circle-stroke-width": ["interpolate", ["linear"], ["zoom"], 10, 1, 15, 2],
+    "circle-pitch-alignment": "viewport"
+  } }, "alt-dots");
+  map.addLayer({ id: "collection-labels", type: "symbol", source: "collection", minzoom: 15.6, layout: {
+    ...hidden, "text-field": ["get", "title"], "text-font": ["Noto Sans Bold"], "text-size": 11,
+    "text-offset": [0, 1.1], "text-anchor": "top", "text-max-width": 9, "text-optional": true
+  }, paint: { "text-color": "#b0245a", "text-halo-color": "#fff", "text-halo-width": 1.6 } });
+  map.on("click", "collection-dots", (e) => openPlace(e.features[0].properties.id));
+  map.on("mouseenter", "collection-dots", () => map.getCanvas().style.cursor = "pointer");
+  map.on("mouseleave", "collection-dots", () => map.getCanvas().style.cursor = "");
+  if (cultureOn) setCollection(true);
+  if (stage === "directions") trayDirections();
+  if (stage === "browse") trayBrowse();
+}
+function setCollection(show) {
+  if (!map.getLayer("collection-labels")) return;
+  for (const id of ["collection-dots", "collection-labels"])
+    try { map.setLayoutProperty(id, "visibility", show ? "visible" : "none"); } catch (e) {}
+}
+const nearbyCount = () => COLLECTION.filter((a) => hav(START, [a.lon, a.lat]) < 1200).length + WORKS.length;
+
+/* A place is either one of the featured WORKS or a collection record */
+function getWork(id) {
+  const w = workById(id);
+  if (w) return w;
+  const a = COLLECTION.find((x) => x.id === id);
+  if (!a) return null;
+  return {
+    id: a.id, sourceId: a.source_id, collection: true, category: "Public Artwork", title: a.title,
+    artist: a.artists.join(", "), artistId: null, year: a.date || "Undated", medium: a.medium ? a.medium[0].toUpperCase() + a.medium.slice(1) : "—",
+    place: a.address, coords: [a.lon, a.lat], credit: a.credit, board: a.local_board, sourceUrl: a.source_url
+  };
+}
+
+/* ==================================================================== *
+ *  Culture layer on/off, featured pins, destination pin                 *
+ * ==================================================================== */
+let cultureOn = false, pins = {}, destMarker = null;
+function ensurePins() {
+  if (Object.keys(pins).length) return;
+  WORKS.forEach((w) => {
+    // MapLibre writes an inline opacity on the marker root, so show/hide lives on an inner element.
+    const root = document.createElement("div");
+    root.className = "pin-root";
+    const el = document.createElement("div");
+    el.className = "pin";
+    el.innerHTML = `<div class="g">${GLYPH[w.glyph] || GLYPH.palette}<div class="num"></div></div><div class="lab">${short(w)}</div>`;
+    el.onclick = (e) => { e.stopPropagation(); openPlace(w.id); };
+    root.appendChild(el);
+    new maplibregl.Marker({ element: root, anchor: "top", offset: [0, -17] }).setLngLat(w.coords).addTo(map);
+    pins[w.id] = el;
+  });
+}
+/* Show these works as pins, optionally numbered in this order */
+/* `picked` (optional): only these are numbered stops; the rest show as options */
+function showPins(works, numbered, picked) {
+  ensurePins();
+  const ids = works.map((w) => w.id);
+  const order = ids.filter((id) => !picked || picked.has(id));
+  Object.entries(pins).forEach(([id, el]) => {
+    const i = ids.indexOf(id), n = order.indexOf(id);
+    el.classList.remove("focus", "skipped");
+    el.classList.toggle("numbered", numbered && n >= 0);
+    el.classList.toggle("opt", i >= 0 && n < 0);
+    if (n >= 0) el.querySelector(".num").textContent = n + 1;
+    if (i >= 0) { if (!el.classList.contains("in")) setTimeout(() => el.classList.add("in"), 350 + i * 140); }
+    else el.classList.remove("in");
+  });
+}
+function cultureLayer(on) {
+  cultureOn = on;
+  $("#chip").classList.toggle("on", on);
+  document.querySelectorAll(".mcard").forEach((x) => x.classList.toggle("sel", x.dataset.mode === (on ? "culture" : "explore")));
+  setPois(!on);
+  setCollection(on);
+  if (!on) showPins([], false);
+}
+function placeDestPin(d) {
+  if (destMarker) { destMarker.remove(); destMarker = null; }
+  if (!d) return;
+  const el = document.createElement("div");
+  el.className = "destpin";
+  el.innerHTML = `<div class="b"><i></i></div><div class="lab">${d.name}</div>`;
+  const root = document.createElement("div");
+  root.className = "dest-root";
+  root.appendChild(el);
+  destMarker = new maplibregl.Marker({ element: root, anchor: "top", offset: [0, -38] }).setLngLat(d.coords).addTo(map);
+}
+
+/* ==================================================================== *
+ *  Routing. Presentation mode reads the pre-computed routes in          *
+ *  data/routes.json; live mode asks the router (at most one request a   *
+ *  second, its policy) and falls back to the cache. There is no         *
+ *  straight-line fallback: a leg with no route is reported unavailable. *
+ * ==================================================================== */
+let ROUTES = {};
+const routesReady = fetch(DEMO_CONFIG.routesUrl)
+  .then((r) => (r.ok ? r.json() : { routes: {} }))
+  .then((j) => { ROUTES = j.routes || {}; })
+  .catch(() => {});
+
+let liveQueue = Promise.resolve(), lastLive = 0;
+function liveRoute(a, b) {
+  const run = async () => {
+    const gap = 1050 - (Date.now() - lastLive);
+    if (gap > 0) await new Promise((r) => setTimeout(r, gap));
+    lastLive = Date.now();
+    try {
+      const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 6000);
+      const res = await fetch(routerUrl(a, b), { signal: ctl.signal });
+      clearTimeout(t);
+      const route = parseRoute(a, b, await res.json());
+      if (route) ROUTES[routeKey(a, b)] = route;
+      return route;
+    } catch (e) { return null; }
+  };
+  const p = liveQueue.then(run);
+  liveQueue = p.catch(() => {});
+  return p;
+}
+async function fetchLeg(a, b) {
+  await routesReady;
+  const cached = ROUTES[routeKey(a, b)];
+  if (DEMO_CONFIG.presentationMode && cached) return cached;
+  return (await liveRoute(a, b)) || cached || null;
+}
+async function legsThrough(points) {
+  const legs = [];
+  for (let i = 1; i < points.length; i++) legs.push(await fetchLeg(points[i - 1], points[i]));
+  return legs.every(Boolean) ? legs : null;
+}
+/* From where the walker is now to `to`. Live mode asks the router. Otherwise it joins
+   the known route from this leg's start to `to` at the point nearest the walker. */
+async function legFromHere(here, from, to) {
+  if (!DEMO_CONFIG.presentationMode) { const r = await liveRoute(here, to); if (r) return r; }
+  await routesReady;
+  const base = ROUTES[routeKey(from, to)];
+  if (!base) return null;
+  let best = 0, bestD = Infinity;
+  base.coords.forEach((c, i) => { const d = hav(here, c); if (d < bestD) { bestD = d; best = i; } });
+  if (bestD > 60) return null;
+  let cut = 0;
+  for (let i = 1; i <= best; i++) cut += hav(base.coords[i - 1], base.coords[i]);
+  const lead = hav(here, base.coords[best]);
+  return {
+    coords: [here, ...base.coords.slice(best)],
+    steps: base.steps.filter((s) => s.at > cut + 4).map((s) => ({ ...s, at: s.at - cut + lead })),
+    from, to
+  };
+}
+/* Join legs end to end (used when no new route can be made: keep to the known path) */
+function joinLegs(legs) {
+  const coords = [], steps = []; let off = 0;
+  legs.forEach((l) => {
+    steps.push(...l.steps.filter((s) => s.type !== "depart" || !coords.length).map((s) => ({ ...s, at: s.at + off })));
+    coords.push(...l.coords);
+    off += lengthOf(l.coords);
+  });
+  return { coords, steps, from: legs[0].from, to: legs[legs.length - 1].to };
+}
+/* The street the route spends longest on: "Via Queen Street" */
+function viaStreet(leg) {
+  const by = {};
+  leg.steps.forEach((s, i) => {
+    const next = leg.steps[i + 1] ? leg.steps[i + 1].at : lengthOf(leg.coords);
+    if (s.name) by[s.name] = (by[s.name] || 0) + (next - s.at);
+  });
+  const top = Object.entries(by).sort((a, b) => b[1] - a[1])[0];
+  return top ? top[0] : null;
+}
+
+/* ==================================================================== *
+ *  Story state. One transition() guards every move between stages, so  *
+ *  a double tap or a late network answer can't arrive twice, restart a  *
+ *  finished walk or skip during a reroute.                              *
+ *                                                                       *
+ *  home → search → directions → stops → route → walking ⇄ arrived →     *
+ *  complete;  Choose Map → Culture opens browse                         *
+ * ==================================================================== */
+const FLOW = {
+  home: ["search", "directions", "browse"],
+  search: ["home", "directions", "browse"],
+  directions: ["home", "search", "stops", "walking", "browse"],
+  stops: ["directions", "route", "home", "browse"],
+  route: ["stops", "directions", "walking", "home", "browse"],
+  walking: ["arrived", "complete", "home"],
+  arrived: ["walking", "complete", "home"],
+  complete: ["home", "browse"],
+  browse: ["home", "route"]
+};
+let stage = "home";
+function transition(to, force = false) {
+  if (stage === to) return true;
+  if (!force && !(FLOW[stage] || []).includes(to)) { console.warn(`Ignored ${stage} → ${to}`); return false; }
+  stage = to;
+  return true;
+}
+
+let DEST = null;            // where the user asked to go: stays the destination throughout
+let direct = null;          // the original route to DEST, kept so the stops can be removed
+let detour = null;          // { stops: [works], legs: [...] }: the route via the stops
+let J = null;               // the walk in progress
+
+function resetAll() {
+  cancelAnimationFrame(raf);
+  J = null; walking = false; arrived = false; DEST = null; direct = null; detour = null;
+  $("#banner").classList.remove("on");
+  $("#phone").classList.remove("hide-chrome");
+  setRouteDots([]); setAltDots([]); trimWalked(0);
+  placeDestPin(null);
+  if (me) { me.setLngLat(START); me.getElement().classList.remove("nav"); }
+  map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 0 });
+  clockMin = CLOCK_START; setClock();
+  closePlace();
+}
+
+/* ---------- 1. I want to go somewhere ---------- */
+function trayHome() {
+  transition("home", true);
+  setTray(`
+    <div class="grabber"></div>
+    <div class="search-row">
+      <div class="search" id="searchBar">${I.search}Search Maps<span class="mic">${I.mic}</span></div>
+      <div class="me-avatar">B</div>
+    </div>`);
+  $("#searchBar").onclick = traySearch;
+}
+function goHome() {
+  resetAll(); cultureLayer(false); trayHome();
+  map.easeTo({ ...HOME_VIEW, duration: 900 });
+}
+function traySearch() {
+  if (!transition("search")) return;
+  setTray(`
+    <div class="grabber"></div>
+    <div class="search-row">
+      <label class="search">${I.search}<input id="q" type="search" placeholder="Search Maps" autocomplete="off" autocorrect="off" autocapitalize="sentences" spellcheck="false" enterkeyhint="search"><span class="mic">${I.mic}</span></label>
+      <button class="cancel" id="cancelBtn">Cancel</button>
+    </div>
+    <div class="sec-h" id="qHead">Suggested</div>
+    <div class="list">${DESTS.map((d) => `
+      <div class="lrow" data-dest="${d.id}">
+        <div class="ic" style="background:${d.color}">${GLYPH[d.icon]}</div>
+        <div class="t"><b>${d.name}</b><span class="s">${d.sub} · ${fmtDist(hav(START, d.coords))}</span></div>
+      </div>`).join("")}
+    </div>`);
+  // Type anything: the demo always offers the same three places
+  const q = $("#q");
+  q.oninput = () => { $("#qHead").textContent = q.value.trim() ? "Places" : "Suggested"; };
+  q.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); q.blur(); selectDest(DESTS[0]); } };
+  // Focus inside the tap itself: iOS only opens its keyboard for focus during a user gesture
+  q.focus({ preventScroll: true });
+  q.onfocus = () => keyboard(q);
+  keyboard(q);
+  $("#cancelBtn").onclick = trayHome;
+  tray.querySelectorAll("[data-dest]").forEach((r) => r.onclick = () => { q.blur(); selectDest(DESTS.find((d) => d.id === r.dataset.dest)); });
+}
+
+/* ---------- 2 & 3. Directions, and something along the way ---------- */
+async function selectDest(d) {
+  if (!transition("directions")) return;
+  resetAll(); cultureLayer(false);
+  transition("directions", true);
+  DEST = d;
+  placeDestPin(d);
+  trayDirections();
+  await mapReady;
+  const dir = await fetchLeg(START, d.coords);
+  if (DEST !== d) return;
+  direct = dir || "unavailable";
+  if (dir) setRouteDots(dir.coords);
+  trayDirections({ animate: false });
+  fitAbove(dir ? [...dir.coords, d.coords] : [START, d.coords]);
+  if (!dir) return;
+  const options = d.options.map(workById).filter(Boolean);
+  const picked = new Set(d.picked);
+  const stops = options.filter((w) => picked.has(w.id));
+  const legs = await legsThrough([START, ...stops.map((w) => w.coords), d.coords]);
+  if (DEST !== d || stage !== "directions") return;
+  detour = legs ? { options, picked, stops, legs } : null;
+  trayDirections({ animate: false });
+  fitAbove([...dir.coords, d.coords]);
+}
+
+/* Add or remove one stop: the route is rebuilt through the chosen stops, in walking order */
+let pickToken = 0;
+async function togglePick(id) {
+  if (!detour || !detour.options || (stage !== "stops")) return;
+  const picked = new Set(detour.picked);
+  picked.has(id) ? picked.delete(id) : picked.add(id);
+  const stops = detour.options.filter((w) => picked.has(w.id));
+  const token = ++pickToken;
+  const legs = await legsThrough([START, ...stops.map((w) => w.coords), DEST.coords]);
+  if (token !== pickToken || stage !== "stops") return;
+  if (!legs) return;                       // no route through that choice: leave it as it was
+  Object.assign(detour, { picked, stops, legs });
+  trayStops({ refresh: true });
+  if (place.classList.contains("on") && place.dataset.id === id) openPlace(id);
+}
+
+const extraOf = (legs) => {
+  const base = lengthOf(direct.coords), via = totalOf(legs);
+  return { min: Math.max(1, mins(via) - mins(base)), m: Math.max(0, via - base) };
+};
+
+function trayDirections(opts) {
+  const d = DEST, ok = direct && direct !== "unavailable";
+  const dT = ok ? lengthOf(direct.coords) : null;
+  const t = (speed, extra = 0) => dT ? `${Math.max(1, Math.round(dT / speed / 60 + extra))} min` : "";
+  const via = ok ? viaStreet(direct) : null;
+  const ex = ok && detour ? extraOf(detour.legs) : null;
+  setTray(`
+    <div class="grabber"></div>
+    <div class="head-row">
+      <div class="grow"><h2>${d.name}</h2><div class="sub">From My Location</div></div>
+      <button class="circle" id="dirClose" aria-label="Close">${I.xmark}</button>
+    </div>
+    <div class="modes-row">
+      <div>${I.car}${t(6.5, 3)}</div>
+      <div class="sel">${I.walk}${dT ? `${mins(dT)} min` : ""}</div>
+      <div>${I.tram}${t(4, 6)}</div>
+      <div>${I.bike}${t(4.2, 1)}</div>
+    </div>
+    ${direct === "unavailable" ? `
+    <div class="unavail">
+      <b>Walking route unavailable</b>
+      <span>Check your connection and try again.</span>
+      <button class="capsule grey" id="retryBtn">Try Again</button>
+    </div>` : `
+    <div class="route-row">
+      <div><div class="big">${dT ? `${mins(dT)} min` : "—"}</div><div class="sub">${dT ? `${fmtDist(dT)}${via ? ` · Via ${via}` : ""}` : "Finding a route…"}</div></div>
+      <button class="capsule green" id="goDirect" ${dT ? "" : "disabled"}>Go</button>
+    </div>`}
+    ${ex ? `
+    <div class="explore" id="exploreRow">
+      <div class="t">
+        <b>Explore along the way</b>
+        <div class="sub2">
+          <div class="faces">${(detour.stops.length ? detour.stops : detour.options).slice(0, 3).map((w) => `<div>${photo(w)}</div>`).join("")}</div>
+          <span>${detour.stops.length
+            ? `${detour.stops.length} ${plural(detour.stops.length, "artwork", "artworks")} · +${ex.min} min`
+            : `${detour.options.length} artworks nearby`}</span>
+        </div>
+      </div>
+      <button class="pill" id="seeStops">See Stops</button>
+    </div>` : ""}`, opts);
+  $("#dirClose").onclick = goHome;
+  const go = $("#goDirect"); if (go) go.onclick = () => ok && startJourney(false);
+  const retry = $("#retryBtn"); if (retry) retry.onclick = () => { const dd = DEST; transition("home", true); selectDest(dd); };
+  const see = $("#seeStops"); if (see) see.onclick = trayStops;
+  const row = $("#exploreRow"); if (row) row.onclick = (e) => { if (e.target.id !== "seeStops") trayStops(); };
+}
+
+/* ---------- 4. I see what's around me: the map is the chooser ---------- */
+function trayStops({ refresh = false } = {}) {
+  if (!refresh && !transition("stops")) return;
+  const { options, picked, stops } = detour, n = stops.length, ex = extraOf(detour.legs);
+  if (!refresh) { cultureLayer(true); setAltDots(direct.coords); }
+  showPins(options, true, picked);
+  setRouteDots(detour.legs.flatMap((l) => l.coords));
+  const scrollX = refresh && tray.querySelector(".stopcards") ? tray.querySelector(".stopcards").scrollLeft : 0;
+  const check = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  setTray(`
+    <div class="grabber"></div>
+    <div class="head-row">
+      <div class="grow"><h2>Explore along the way</h2><div class="sub">${n
+        ? `${n} ${plural(n, "stop", "stops")} · +${ex.min} min · +${fmtDist(ex.m)}`
+        : "No stops added"}</div></div>
+      <button class="circle" id="stClose" aria-label="Close">${I.xmark}</button>
+    </div>
+    <div class="cards stopcards">${options.map((w) => {
+      const on = picked.has(w.id);
+      return `
+      <div class="card${on ? " on" : ""}" data-pick="${w.id}" role="checkbox" aria-checked="${on}" aria-label="${esc(short(w))}">
+        <div class="img">${photo(w)}<span class="tick">${on ? check : ""}</span></div>
+        <b>${short(w)}</b>
+        <span>${w.area}</span>
+      </div>`;
+    }).join("")}</div>
+    <div class="fine">Picked from ${nearbyCount()} artworks near your route</div>
+    <button class="capsule blue full" id="addBtn" style="margin-top:12px" ${n ? "" : "disabled"}>${n === 1 ? "Add Stop" : "Add Stops"}</button>
+    <button class="textbtn" id="notNow">Not Now</button>`, { animate: !refresh });
+  if (scrollX) tray.querySelector(".stopcards").scrollLeft = scrollX;
+  tray.querySelectorAll("[data-pick]").forEach((r) => r.onclick = () => togglePick(r.dataset.pick));
+  $("#stClose").onclick = backToDirections;
+  $("#notNow").onclick = backToDirections;
+  $("#addBtn").onclick = () => n && trayRoute();
+  if (!refresh) fitAbove([...options.map((w) => w.coords), ...direct.coords, DEST.coords]);
+}
+/* The original route is always there to go back to */
+function backToDirections() {
+  if (!transition("directions")) return;
+  cultureLayer(false);
+  setAltDots([]);
+  setRouteDots(direct.coords);
+  trayDirections();
+  fitAbove([...direct.coords, DEST.coords]);
+}
+
+/* Route with the stops added (also used by the free-browse "Walk All") */
+function trayRoute() {
+  if (!transition("route")) return;
+  const stops = detour.stops, total = totalOf(detour.legs);
+  const ex = direct && direct !== "unavailable" ? extraOf(detour.legs) : null;
+  setAltDots([]);
+  showPins(stops, true);
+  setRouteDots(detour.legs.flatMap((l) => l.coords));
+  setTray(`
+    <div class="grabber"></div>
+    <div class="head-row">
+      <div class="grow"><h2>${DEST ? DEST.name : "Culture Walk"}</h2><div class="sub">${stops.length} ${plural(stops.length, "stop", "stops")}${ex ? ` · +${ex.min} min` : ""}</div></div>
+      <button class="circle" id="rClose" aria-label="Back">${I.xmark}</button>
+    </div>
+    <div class="stops">
+      <div class="stop"><div class="dot me"></div><b>My Location</b></div>
+      ${stops.map((w, i) => `<div class="stop" data-open="${w.id}"><div class="dot">${i + 1}</div><b>${short(w)}</b><span>${fmtDist(lengthOf(detour.legs[i].coords))}</span></div>`).join("")}
+      ${DEST ? `<div class="stop"><div class="dot dest">${I.flag}</div><b>${DEST.name}</b><span>${fmtDist(lengthOf(detour.legs[stops.length].coords))}</span></div>` : ""}
+    </div>
+    <div class="route-row">
+      <div><div class="big">${mins(total)} min</div><div class="sub">${fmtDist(total)}</div></div>
+      <button class="capsule green" id="goDetour">Go</button>
+    </div>
+    ${DEST ? `<button class="textbtn" id="removeStops">Remove Stops</button>` : ""}`);
+  tray.querySelectorAll("[data-open]").forEach((r) => r.onclick = () => openPlace(r.dataset.open));
+  $("#rClose").onclick = DEST ? trayStops : () => { resetAll(); enterBrowse(true); };
+  const rm = $("#removeStops"); if (rm) rm.onclick = backToDirections;
+  $("#goDetour").onclick = () => startJourney(true);
+  fitAbove(detour.legs.flatMap((l) => l.coords));
+}
+
+/* ==================================================================== *
+ *  5. The walk: turn-by-turn, with a camera that rises mid-leg          *
+ * ==================================================================== */
+const CAM = { zoom: 17.6, pitch: 62, airZoom: 16.3, airPitch: 47 };
+let raf = null, walking = false, arrived = false, legIdx = 0, legProgress = 0, legD = 0, camBearing = 0, lastMod = null;
+let walkedPart = () => [], remainingLeg = () => null;
+
+function startJourney(withDetour) {
+  if (!transition("walking")) return;
+  if (!withDetour) cultureLayer(false);
+  const stops = withDetour ? [...detour.stops] : [];
+  J = {
+    dest: DEST, detour: withDetour, stops, total: stops.length,
+    legs: withDetour ? [...detour.legs] : [direct],
+    num: Object.fromEntries(stops.map((w, i) => [w.id, i + 1])), // keeps "02" after a skip
+    skipped: new Set(), visited: 0, startClock: clockMin,
+    dotBase: 0,   // first leg the route-dot source starts from
+    extraM: 0,    // metres walked on legs a skip replaced
+    trail: [],    // and their coordinates, to draw the whole walk at the end
+    busy: false   // true while a reroute is being worked out
+  };
+  setAltDots([]);
+  setRouteDots(J.legs.flatMap((l) => l.coords));
+  trimWalked(0);
+  if (withDetour) showPins(J.stops, true);
+  startLeg(0);
+}
+const targetOf = (i) => i < J.stops.length ? { kind: "stop", w: J.stops[i], name: short(J.stops[i]) } : { kind: "dest", d: J.dest, name: J.dest ? J.dest.name : "" };
+const remainingAfter = (i) => J.legs.slice(i + 1).reduce((s, l) => s + lengthOf(l.coords), 0);
+
+function instruction(s) {
+  const m = s.mod, turn = /left|right/.test(m);
+  let verb = "Continue";
+  if (m === "uturn") verb = "Turn around";
+  else if (turn) verb = m.startsWith("slight") ? `Bear ${m.split(" ")[1]}` : m.startsWith("sharp") ? `Sharp ${m.split(" ")[1]}` : `Turn ${m}`;
+  if (!s.name) return verb;
+  return turn || m === "uturn" ? `${verb} onto ${s.name}` : `Continue on ${s.name}`;
+}
+function nextManeuver(leg, d, total, name) {
+  const s = leg.steps.find((x) => x.at > d + 4 && x.type !== "depart");
+  if (!s || s.type === "arrive" || total - d < 25) return { dist: total - d, text: name, mod: "arrive" };
+  return { dist: s.at - d, text: instruction(s), mod: s.mod };
+}
+function setBanner(m) {
+  $("#bDist").textContent = m.mod === "arrive" && m.dist < 8 ? "Arrived" : fmtDist(m.dist);
+  $("#bIns").textContent = m.text;
+  if (m.mod !== lastMod) { $("#bMan").innerHTML = arrow(m.mod); lastMod = m.mod; }
+}
+
+/* Nav tray: built once per leg, numbers updated in place (so taps never get lost) */
+function trayNav() {
+  const w = legIdx < J.stops.length ? J.stops[legIdx] : null;
+  setTray(`
+    <div class="grabber"></div>
+    <div class="nav-stats">
+      <div class="cols">
+        <div class="col"><b id="nArr">—</b><span>arrival</span></div>
+        <div class="col"><b id="nMin">—</b><span>min</span></div>
+        <div class="col"><b id="nDist">—</b><span id="nUnit">m</span></div>
+      </div>
+      <button class="capsule red" id="endBtn">End</button>
+    </div>
+    <div class="progress ${J.detour ? "" : "plain"}">${J.legs.map((_, i) => `<div><i id="pg${i}" style="width:${i < legIdx ? 100 : 0}%"></i></div>`).join("")}</div>
+    ${w ? `
+    <div class="next-disc">
+      <div class="thumb">${photo(w)}</div>
+      <div class="t"><div class="k">Next stop · ${String(J.num[w.id]).padStart(2, "0")}</div><b>${short(w)}</b></div>
+      <span class="d" id="nNext"></span>
+      <button class="skip" id="skipBtn" aria-label="Skip ${esc(short(w))}">Skip</button>
+    </div>
+    ${J.dest ? `<button class="textbtn" id="allBtn">Skip All Stops</button>` : ""}` : ""}`, { animate: false });
+  $("#endBtn").onclick = goHome;
+  const sk = $("#skipBtn"); if (sk) sk.onclick = () => skipStops(false);
+  const al = $("#allBtn"); if (al) al.onclick = () => skipStops(true);
+}
+function updateNav(remainLeg) {
+  const remainAll = remainLeg + remainingAfter(legIdx);
+  const n = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  n("nArr", clockStr(clockMin + remainAll / WALK_SPEED / 60));
+  n("nMin", mins(remainAll));
+  const [num, unit] = fmtDist(remainAll).split(" ");
+  n("nDist", num); n("nUnit", unit);
+  const pg = document.getElementById(`pg${legIdx}`); if (pg) pg.style.width = `${legProgress * 100}%`;
+  n("nNext", fmtDist(remainLeg));
+}
+
+/* Skip the stop ahead (or all of them): go from here to whatever comes after */
+async function skipStops(all) {
+  const k = legIdx;
+  if (!J || J.busy || stage !== "walking" || !J.stops[k]) return;
+  J.busy = true;
+  walking = false; cancelAnimationFrame(raf);
+  const journey = J;
+  const dropped = all ? J.stops.slice(k) : [J.stops[k]];
+  const here = [me.getLngLat().lng, me.getLngLat().lat];
+  const lastDropped = k + dropped.length - 1;
+  const nextTarget = J.stops[lastDropped + 1] ? J.stops[lastDropped + 1].coords : J.dest ? J.dest.coords : null;
+  $("#bDist").textContent = "Rerouting";
+  $("#bIns").textContent = J.stops[lastDropped + 1] ? short(J.stops[lastDropped + 1]) : J.dest ? J.dest.name : "";
+  const sk = $("#skipBtn"); if (sk) { sk.disabled = true; sk.textContent = "…"; }
+
+  let leg = null;
+  if (nextTarget) {
+    leg = await legFromHere(here, J.legs[k].from, nextTarget);
+    if (J !== journey) return;                       // walk ended while rerouting
+    // No new route: keep to the known path, passing the skipped stops without stopping
+    if (!leg) leg = joinLegs([remainingLeg(), ...J.legs.slice(k + 1, lastDropped + 2)]);
+  }
+  dropped.forEach((w) => { J.skipped.add(w.id); if (pins[w.id]) { pins[w.id].classList.add("skipped"); pins[w.id].classList.remove("numbered"); } });
+  J.extraM += legD;
+  J.trail.push({ before: k, coords: walkedPart() });
+  J.stops.splice(k, dropped.length);
+  if (!leg) { J.legs.splice(k); J.busy = false; return finishJourney(); }
+  J.legs.splice(k, dropped.length + 1, leg);
+  J.dotBase = k;
+  setRouteDots(J.legs.slice(k).flatMap((l) => l.coords));
+  trimWalked(0);
+  J.busy = false;
+  startLeg(k, true);
+}
+
+function startLeg(i, seamless = false) {
+  if (!transition("walking")) return;
+  legIdx = i; walking = true; arrived = false; legProgress = 0; lastMod = null;
+  const leg = J.legs[i], coords = leg.coords, target = targetOf(i);
+  Object.values(pins).forEach((el) => el.classList.remove("focus"));
+  const cum = [0];
+  for (let k = 1; k < coords.length; k++) cum.push(cum[k - 1] + hav(coords[k - 1], coords[k]));
+  const total = cum[cum.length - 1];
+  const at = (d) => {
+    d = Math.max(0, Math.min(total, d));
+    let k = 1; while (k < cum.length - 1 && cum[k] < d) k++;
+    const seg = cum[k] - cum[k - 1] || 1, t = (d - cum[k - 1]) / seg;
+    return [coords[k - 1][0] + (coords[k][0] - coords[k - 1][0]) * t, coords[k - 1][1] + (coords[k][1] - coords[k - 1][1]) * t];
+  };
+  const before = J.legs.slice(J.dotBase, i).reduce((s, l) => s + lengthOf(l.coords), 0);
+  legD = 0;
+  // The part walked so far, and the rest of this leg from here (kept if a skip replaces it)
+  walkedPart = () => [...coords.filter((_, k) => cum[k] < legD), at(legD)];
+  remainingLeg = () => ({
+    coords: [at(legD), ...coords.filter((_, k) => cum[k] > legD)],
+    steps: leg.steps.filter((s) => s.at > legD).map((s) => ({ ...s, at: s.at - legD })),
+    from: leg.from, to: leg.to
+  });
+
+  closePlace();
+  $("#phone").classList.add("hide-chrome");
+  me.getElement().classList.add("nav");
+  setBanner(nextManeuver(leg, 0, total, target.name));
+  $("#banner").classList.add("on");
+  trayNav(); updateNav(total);
+
+  const startClock = clockMin;
+  const [minS, maxS] = DEMO_CONFIG.legSeconds;
+  const run = () => {
+    const t0 = performance.now(); let lastTrim = 0;
+    // Where the camera already is (after a reroute it may be mid-air): rise from there
+    const u0 = seamless ? Math.max(0, Math.min(1, (CAM.zoom - map.getZoom()) / (CAM.zoom - CAM.airZoom))) : 0;
+    const dur = Math.min(maxS * 1000, Math.max((seamless ? minS * 0.6 : minS) * 1000, total * 9));
+    const ss = (x) => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    const frame = (t) => {
+      if (!walking || J === null) return;
+      const p = Math.min(1, (t - t0) / dur);
+      const e = seamless ? (p > 0.93 ? 1 - (1 - p) * (1 - p) / 0.14 : p) : (p < 0.07 ? p * p / 0.14 : p > 0.93 ? 1 - (1 - p) * (1 - p) / 0.14 : p);
+      const d = e * total, pos = at(d);
+      const diff = ((brg(pos, at(d + 40)) - camBearing + 540) % 360) - 180;
+      camBearing = (camBearing + diff * 0.05 + 360) % 360;
+      me.setLngLat(pos);
+      // Street-level 3D at the start, an aerial 3D view mid-walk, back down near the stop
+      const up = (u0 + (1 - u0) * ss(e / 0.2)) * ss((total - d) / Math.min(220, total * 0.35));
+      map.jumpTo({ center: pos, bearing: camBearing, pitch: CAM.pitch - (CAM.pitch - CAM.airPitch) * up, zoom: CAM.zoom - (CAM.zoom - CAM.airZoom) * up });
+      legProgress = e; legD = d;
+      clockMin = startClock + d / WALK_SPEED / 60; setClock();
+      setBanner(nextManeuver(leg, d, total, target.name));
+      updateNav(total - d);
+      if (t - lastTrim > 120) { trimWalked(before + d); lastTrim = t; }
+      if (p < 1) raf = requestAnimationFrame(frame); else legDone(i);
+    };
+    raf = requestAnimationFrame(frame);
+  };
+  if (seamless) run();
+  else {
+    camBearing = brg(at(0), at(40));
+    map.easeTo({ center: at(0), zoom: CAM.zoom, pitch: CAM.pitch, bearing: camBearing, duration: 1500, padding: { top: 300, bottom: 0, left: 0, right: 0 } });
+    setTimeout(() => { if (walking && legIdx === i) run(); }, 1550);
+  }
+}
+function legDone(i) {
+  if (stage !== "walking" || legIdx !== i) return;
+  if (targetOf(i).kind === "stop") return arriveStop(i);
+  arriveDest();
+}
+
+/* ---------- 5. At a stop ---------- */
+function arriveStop(i) {
+  if (!transition("arrived")) return;
+  arrived = true; legProgress = 1; J.visited++;
+  const w = J.stops[i];
+  setBanner({ dist: 0, text: short(w), mod: "arrive" });
+  pins[w.id] && pins[w.id].classList.add("focus");
+  map.easeTo({ center: w.coords, zoom: 18.2, pitch: 64, bearing: camBearing + 30, duration: 1800, padding: { top: 200, bottom: 330, left: 0, right: 0 } });
+  setTimeout(() => {
+    if (stage !== "arrived" || J.stops[legIdx] !== w) return;
+    setTray(`
+      <div class="grabber"></div>
+      <div class="kicker">Stop ${J.num[w.id]} of ${J.total}</div>
+      <h2 style="margin-top:4px">${short(w)}</h2>
+      <p class="lead" style="margin-top:2px">${w.artistId ? `${w.artist} · ` : ""}${w.year}</p>
+      <div class="arrive-img" id="arrImg">${photo(w)}</div>
+      <button class="capsule blue full" id="discBtn" style="margin-top:14px">About This Work</button>
+      <button class="textbtn" id="contBtn">Keep Walking</button>`);
+    $("#discBtn").onclick = () => openPlace(w.id);
+    $("#arrImg").onclick = () => openPlace(w.id);
+    $("#contBtn").onclick = continueWalk;
+  }, 500);
+}
+function continueWalk() {
+  if (stage !== "arrived") return;
+  closePlace();
+  clockMin += DEMO_CONFIG.minutesAtStop; setClock(); // time spent with the work
+  if (legIdx + 1 < J.legs.length) startLeg(legIdx + 1);
+  else finishJourney();
+}
+/* At the destination */
+function arriveDest() {
+  if (!transition("arrived")) return;
+  arrived = true; legProgress = 1;
+  setBanner({ dist: 0, text: J.dest.name, mod: "arrive" });
+  map.easeTo({ center: J.dest.coords, zoom: 17.8, pitch: 55, duration: 1400, padding: { top: 200, bottom: 300, left: 0, right: 0 } });
+  setTimeout(finishJourney, 1500);
+}
+
+/* ---------- 7. I carry on to where I was going ---------- */
+function finishJourney() {
+  if (!J || !transition("complete")) return;
+  walking = false; arrived = false;
+  $("#banner").classList.remove("on");
+  $("#phone").classList.remove("hide-chrome");
+  me.getElement().classList.remove("nav");
+  Object.values(pins).forEach((el) => el.classList.remove("focus"));
+  J.dotBase = 0;
+  const walked = [];
+  J.legs.forEach((l, i) => { J.trail.filter((t) => t.before === i).forEach((t) => walked.push(...t.coords)); walked.push(...l.coords); });
+  setRouteDots(walked);
+  trimWalked(0);
+  map.easeTo({ padding: { top: 0, bottom: 0, left: 0, right: 0 }, duration: 0 });
+  const km = ((totalOf(J.legs) + J.extraM) / 1000).toFixed(1);
+  const minutes = Math.round(clockMin - J.startClock);
+  const where = J.dest ? `You've arrived at ${J.dest.name}.` : "";
+  setTray(`
+    <div class="grabber"></div>
+    <div class="kicker green">${J.dest ? "Destination reached" : "Walk finished"}</div>
+    <h2 style="margin-top:4px">Walk complete.</h2>
+    <p class="lead" style="margin-top:4px">${where} ${J.detour ? "Along the way, you discovered a little more of Auckland." : `${nearbyCount()} artworks were within a short walk of your route.`}</p>
+    <div class="stats">
+      ${J.detour ? `<div><b>${J.visited}</b><span>${plural(J.visited, "Stop", "Stops")}</span></div>` : ""}
+      <div><b>${km}</b><span>km</span></div>
+      <div><b>${minutes}</b><span>min</span></div>
+    </div>
+    <div class="sec-h">There's more to discover.</div>
+    <button class="capsule blue full" id="nearBtn" style="margin-top:10px">Explore Nearby</button>`);
+  $("#nearBtn").onclick = () => { resetAll(); enterBrowse(true); };
+  fitAbove(walked, 1800);
+}
+
+/* ==================================================================== *
+ *  Culture as a map layer (Choose Map → Culture): free exploring        *
+ * ==================================================================== */
+function enterBrowse(again) {
+  transition("browse", true);
+  cultureLayer(true);
+  showPins(ORDERED, false);
+  trayBrowse(true);
+  fitAbove([START, ...ORDERED.map((w) => w.coords)], again ? 900 : 1500);
+}
+function trayBrowse(animate = false) {
+  setTray(`
+    <div class="grabber"></div>
+    <div class="head-row">
+      <div class="appicon">${GLYPH.palette}</div>
+      <div class="grow"><h2>Culture</h2><div class="sub">${nearbyCount()} artworks within a 15-min walk</div></div>
+      <button class="circle" id="cClose" aria-label="Close">${I.xmark}</button>
+    </div>
+    <div class="sec-h">Featured Walk</div>
+    <div class="cards">${ORDERED.map((w) => `
+      <div class="card" data-open="${w.id}">
+        <div class="img">${photo(w)}</div>
+        <b>${short(w)}</b>
+        <span>${w.artistId ? w.artist : w.category} · ${fmtDist(hav(START, w.coords))}</span>
+      </div>`).join("")}</div>
+    <button class="capsule blue full" id="walkBtn" style="margin-top:16px">${I.walk}Walk All ${ORDERED.length}</button>`, { animate });
+  tray.querySelectorAll("[data-open]").forEach((el) => el.onclick = () => openPlace(el.dataset.open));
+  $("#walkBtn").onclick = freeWalk;
+  $("#cClose").onclick = goHome;
+}
+async function freeWalk() {
+  const btn = $("#walkBtn");
+  btn.textContent = "Finding a route…"; btn.disabled = true;
+  DEST = null; direct = null;
+  const legs = await legsThrough([START, ...ORDERED.map((w) => w.coords)]);
+  if (stage !== "browse") return;
+  if (!legs) { btn.textContent = "Route unavailable · Try Again"; btn.disabled = false; return; }
+  detour = { stops: ORDERED, legs };
+  showPins(ORDERED, true);
+  setRouteDots(legs.flatMap((l) => l.coords));
+  trayRoute();
+}
+
+/* Choose Map sheet */
+$("#layersBtn").onclick = () => { $("#scrim").classList.add("on"); $("#modes").classList.add("on"); };
+const closeModes = () => { $("#scrim").classList.remove("on"); $("#modes").classList.remove("on"); };
+$("#modesClose").onclick = closeModes;
+$("#scrim").onclick = closeModes;
+document.querySelectorAll(".mcard").forEach((c) => c.onclick = () => {
+  document.querySelectorAll(".mcard").forEach((x) => x.classList.toggle("sel", x === c));
+  setTimeout(() => {
+    closeModes();
+    if (c.dataset.mode === "culture") { resetAll(); enterBrowse(); }
+    else if (stage === "browse") goHome();
+  }, 280);
+});
+$("#locBtn").onclick = () => map.easeTo({ center: me.getLngLat(), zoom: 16, pitch: 0, bearing: 0, duration: 800 });
+
+/* ==================================================================== *
+ *  6. The artwork (place card) and the artist (Safari sheet)            *
+ * ==================================================================== */
+function openPlace(id, { keepScroll = false } = {}) {
+  const prevScroll = keepScroll && place.querySelector(".scroll") ? place.querySelector(".scroll").scrollTop : 0;
+  const w = getWork(id);
+  if (!w) return;
+  const a = w.artistId && ARTISTS[w.artistId];
+  const here = walking && arrived && J && targetOf(legIdx).w && targetOf(legIdx).w.id === id;
+  const pos = me ? [me.getLngLat().lng, me.getLngLat().lat] : START;
+  const imgs = imagesOf(w);
+  // While choosing stops, a work on offer can be added or removed from its own card
+  const choosing = stage === "stops" && detour && detour.options && detour.options.some((o) => o.id === id);
+  const isStop = choosing && detour.picked.has(id);
+  place.dataset.id = id;
+  place.innerHTML = `
+    <div class="top">
+      <div class="grabber"></div>
+      <div class="title-row">
+        <h1>${w.title}</h1>
+        <button class="circle" id="pClose" aria-label="Close">${I.xmark}</button>
+      </div>
+      <div class="cat">${w.category} · ${w.collection ? (w.board || "Auckland") : (w.area || w.place)}</div>
+    </div>
+    <div class="scroll">
+      <div class="actions">
+        ${choosing
+          ? `<button class="primary${isStop ? " remove" : ""}" id="aPrimary">${isStop
+              ? `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM7 11h10v2H7z" fill-rule="evenodd"/></svg>Remove Stop`
+              : `<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.5a9.5 9.5 0 1 0 0 19 9.5 9.5 0 0 0 0-19ZM11 7h2v4h4v2h-4v4h-2v-4H7v-2h4z" fill-rule="evenodd"/></svg>Add Stop`}</button>`
+          : `<button class="primary" id="aPrimary">${I.walk}${here ? "Continue" : fmtDist(hav(pos, w.coords))}</button>`}
+        <button ${a ? 'id="aArtist"' : ""}>${a ? I.person : I.book}${a ? "Artist" : "Guide"}</button>
+        <button>${I.share}Share</button>
+        <button>${I.more}More</button>
+      </div>
+      ${imgs.length ? `
+      <div class="photos">${imgs.slice(0, 8).map((im, i) =>
+        `<div class="${i ? "small" : "big"}"><div class="ph"><img src="${im.src}" alt="${esc(im.alt)}" loading="lazy"></div></div>`).join("")}
+      </div>` : w.collection ? "" : `
+      <div class="photos">
+        <div class="big">${photo(w)}</div>
+        <div class="small">${photo(w, "-2")}</div>
+      </div>`}
+      ${contribBlock(w, here)}
+      <h3>About</h3>
+      ${w.story
+        ? `<div class="group">${w.story.map((p) => `<p>${p}</p>`).join("")}</div>`
+        : `<div class="group">
+            <a class="row tap" href="${w.sourceUrl}" target="_blank" rel="noopener" style="text-decoration:none">
+              <div class="grow"><div class="v link">The story of this work</div><div class="l">Auckland Public Art</div></div>
+              <span class="chev">${I.chev}</span>
+            </a>
+          </div>`}
+      ${a ? `
+      <h3>Artist</h3>
+      <div class="group">
+        <div class="row tap" id="rArtist">
+          <div class="avatar">${a.initials}</div>
+          <div class="grow"><div class="v">${a.name}</div><div class="l">On Patronage</div></div>
+          <span class="chev">${I.chev}</span>
+        </div>
+      </div>` : ""}
+      <h3>Details</h3>
+      <div class="group">
+        ${a ? "" : `<div class="row"><div class="grow"><div class="l">${w.collection ? (w.artist.includes(",") ? "Artists" : "Artist") : "Architects"}</div><div class="v">${w.artist}</div></div></div>`}
+        <div class="row"><div class="grow"><div class="l">Date</div><div class="v">${w.year}</div></div></div>
+        <div class="row"><div class="grow"><div class="l">Medium</div><div class="v">${w.medium}</div></div></div>
+        ${w.dimensions ? `<div class="row"><div class="grow"><div class="l">Dimensions</div><div class="v">${w.dimensions}</div></div></div>` : ""}
+        ${w.access ? `<div class="row"><div class="grow"><div class="l">Access</div><div class="v">${w.access}</div></div></div>` : ""}
+        <div class="row"><div class="grow"><div class="l">Address</div><div class="v">${w.place}${w.collection ? "" : ", Auckland"}</div></div></div>
+        ${w.credit ? `<div class="row"><div class="grow"><div class="l">Credit</div><div class="v" style="font-size:15px">${w.credit}</div></div></div>` : ""}
+      </div>
+      <div class="group" style="margin-top:12px">
+        <div class="row tap"><div class="grow v danger">Report an Issue with This Artwork</div></div>
+      </div>
+      ${w.collection ? `
+      <div class="attrib">
+        <span class="kicker">Cultural record</span>
+        Artwork information from<br>
+        <a class="mark" href="${w.sourceUrl}" target="_blank" rel="noopener">Auckland Council · Public Art</a>
+      </div>` : `
+      <div class="attrib">
+        <span class="kicker">Cultural record</span>
+        Artwork information from<br>
+        <span class="mark" id="attrib"><i></i>Patronage</span><br>
+        <span style="font-size:12px">Record ${w.record}</span>
+      </div>`}
+    </div>`;
+  place.classList.add("on");
+  if (prevScroll) place.querySelector(".scroll").scrollTop = prevScroll;
+  $("#pClose").onclick = closePlace;
+  $("#aPrimary").onclick = () => {
+    if (choosing) return togglePick(id);
+    if (here) return continueWalk();
+    closePlace();
+    if (!walking) map.flyTo({ center: w.coords, zoom: 17, pitch: 45, duration: 1400 });
+  };
+  const toArtist = () => a && openProfile(w.artistId);
+  ["#aArtist", "#rArtist"].forEach((s) => { const el = place.querySelector(s); if (el) el.onclick = toArtist; });
+  const at = $("#attrib"); if (at) at.onclick = () => openRecord(w.id);
+  const tp = $("#takePhoto"); if (tp) tp.onclick = () => openCamera(w);
+  const ml = $("#maybeLater"); if (ml) ml.onclick = () => { LATER.add(w.id); openPlace(w.id, { keepScroll: true }); };
+}
+
+/* ==================================================================== *
+ *  Photo contribution. Optional, at the artwork only: a visitor can add  *
+ *  a photo to the work's record. Nothing is published automatically:    *
+ *  the photo goes in with the photographer's permission and waits for   *
+ *  review; the original record is left as it is.                        *
+ * ==================================================================== */
+const CONTRIB = {};          // work id → { src, at }: photos sent this session
+const LATER = new Set();     // works where the visitor chose Maybe Later
+const ICON_CAM = `<svg viewBox="0 0 24 24"><path d="M9.2 4h5.6l1.6 2.2h2.9A2.7 2.7 0 0 1 22 8.9v8.4a2.7 2.7 0 0 1-2.7 2.7H4.7A2.7 2.7 0 0 1 2 17.3V8.9a2.7 2.7 0 0 1 2.7-2.7h2.9L9.2 4ZM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 1.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z"/></svg>`;
+const ICON_TICK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function contribBlock(w, here) {
+  const mine = CONTRIB[w.id];
+  if (mine) return `
+    <div class="mine">
+      <img src="${mine.src}" alt="Your photo of ${esc(short(w))}">
+      <div><b>Your photo</b><span>Sent ${clockStr(mine.at)} · credited to you</span></div>
+      <span class="st">In review</span>
+    </div>`;
+  if (!here || LATER.has(w.id)) return "";
+  return `
+    <div class="invite2">
+      <div class="hd">
+        <div class="ic">${ICON_CAM}</div>
+        <div><b>Capture this artwork</b><span>Your photo could help someone else discover it.</span></div>
+      </div>
+      <div class="btns"><button class="go" id="takePhoto">Take Photo</button><button id="maybeLater">Maybe Later</button></div>
+    </div>`;
+}
+
+/* The camera. On a real phone this is the phone's own camera; in the phone frame,
+   a camera screen with a "live" view of the work. */
+const cam = $("#cam"), addph = $("#addph"), camInput = $("#camInput");
+let camWork = null;
+function openCamera(w) {
+  camWork = w;
+  if (TOUCH) { camInput.value = ""; camInput.click(); return; }   // must run inside the tap
+  const imgs = imagesOf(w), view = imgs[1] || imgs[0];
+  cam.innerHTML = `
+    <div class="top">
+      <svg viewBox="0 0 24 24"><path d="M13.5 2 5 13.5h6L9.8 22l9.2-12.2h-6.2L13.5 2Z" fill="none" stroke="#fff" stroke-width="1.6" stroke-linejoin="round"/></svg>
+      <span class="chev"><svg viewBox="0 0 24 24"><path d="M5 15l7-7 7 7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+      <svg viewBox="0 0 24 24" style="fill:none" stroke="#fff" stroke-width="1.5"><circle cx="12" cy="12" r="3" fill="#fff"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="9.3" stroke-dasharray="1.2 2"/></svg>
+    </div>
+    <div class="vf">
+      ${view ? `<img src="${view.src}" alt="">` : ""}
+      <div class="focus" id="focusSq"></div>
+      <div class="zoom"><span>.5</span><span class="on">1×</span><span>2</span></div>
+      <div class="flash" id="camFlash"></div>
+    </div>
+    <div class="mode">PHOTO</div>
+    <div class="ctrls">
+      <button class="cancel2" id="camCancel">Cancel</button>
+      <button class="shutter" id="shutter" aria-label="Take photo"><i></i></button>
+      <div class="flip"><span><svg viewBox="0 0 24 24"><path d="M9.2 4h5.6l1.6 2.2h2.9A2.7 2.7 0 0 1 22 8.9v8.4a2.7 2.7 0 0 1-2.7 2.7H4.7A2.7 2.7 0 0 1 2 17.3V8.9a2.7 2.7 0 0 1 2.7-2.7h2.9L9.2 4Zm-.6 8.6a3.4 3.4 0 0 1 5.6-2.6l-1 .1 2.4 1.9.4-3-1 .8a4.6 4.6 0 0 0-7.6 2.8h1.2Zm6.8 0a3.4 3.4 0 0 1-5.6 2.6l1-.1-2.4-1.9-.4 3 1-.8a4.6 4.6 0 0 0 7.6-2.8h-1.2Z"/></svg></span></div>
+    </div>`;
+  cam.classList.add("on");
+  $("#phone").classList.add("cam-on");
+  setTimeout(() => $("#focusSq") && $("#focusSq").classList.add("go"), 450);
+  $("#camCancel").onclick = closeCamera;
+  $("#shutter").onclick = () => {
+    $("#camFlash").classList.add("go");
+    setTimeout(() => openAddPhoto(w, view ? view.src : ""), 380);
+  };
+}
+function closeCamera() {
+  cam.classList.remove("on");
+  $("#phone").classList.remove("cam-on");
+}
+camInput.onchange = () => {
+  const f = camInput.files && camInput.files[0];
+  if (f && camWork) openAddPhoto(camWork, URL.createObjectURL(f));
+};
+
+/* Review: the photo, what it's of, and the photographer's permission. Submit sends it for review. */
+function openAddPhoto(w, src) {
+  const a = w.artistId && ARTISTS[w.artistId];
+  addph.innerHTML = `
+    <div class="nav">
+      <button id="apCancel">Cancel</button>
+      <h4>Add Photo</h4>
+      <button class="sub" id="apSubmit" disabled>Submit</button>
+    </div>
+    <div class="body">
+      <div class="shot"><img src="${src}" alt="Your photo"></div>
+      <button class="retake" id="apRetake">Retake</button>
+      <div class="group">
+        <div class="row"><div class="grow"><div class="l">Artwork</div><div class="v">${w.title}</div></div></div>
+        <div class="row"><div class="grow"><div class="l">${a ? "Artist" : "By"}</div><div class="v">${a ? a.name : w.artist}</div></div></div>
+      </div>
+      <div class="group">
+        <div class="perm" id="apPerm" role="checkbox" aria-checked="false">
+          <span class="tk"></span>
+          <span>I took this photo. Patronage may show it with ${esc(short(w))}, credited to me.</span>
+        </div>
+      </div>
+      <div class="foot">Photos are reviewed before they appear on the artwork's record.</div>
+    </div>`;
+  addph.classList.add("on");
+  const perm = $("#apPerm"), sub = $("#apSubmit");
+  perm.onclick = () => {
+    const on = !perm.classList.contains("on");
+    perm.classList.toggle("on", on);
+    perm.setAttribute("aria-checked", on);
+    perm.querySelector(".tk").innerHTML = on ? ICON_TICK : "";
+    sub.disabled = !on;
+  };
+  $("#apCancel").onclick = () => { addph.classList.remove("on"); closeCamera(); };
+  $("#apRetake").onclick = () => { addph.classList.remove("on"); if (TOUCH) openCamera(w); };
+  sub.onclick = () => {
+    if (sub.disabled) return;
+    CONTRIB[w.id] = { src, at: clockMin };
+    addph.classList.remove("on");
+    closeCamera();
+    if (place.classList.contains("on")) openPlace(w.id, { keepScroll: true });
+    hud("Sent for Review");
+  };
+}
+function hud(text) {
+  const h = $("#hud");
+  h.innerHTML = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#3c3c43" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>${text}`;
+  h.classList.add("on");
+  setTimeout(() => h.classList.remove("on"), 1500);
+}
+function closePlace() { place.classList.remove("on"); safari.classList.remove("on"); }
+
+function openProfile(aid) {
+  const a = ARTISTS[aid];
+  safari.innerHTML = `
+    <div class="bar">
+      <button class="done" id="sDone">Done</button>
+      <span class="url">${I.lock}patronage.nz</span>
+      <span class="aa">aA</span>
+    </div>
+    <div class="page">
+      <div class="pt-word">Patronage</div>
+      <div class="pt-head">
+        <div class="avatar">${a.initials}</div>
+        <div><h2>${a.name}</h2><div class="pt-meta">${a.meta}</div></div>
+      </div>
+      <p class="pt-bio">${a.bio}</p>
+      <div class="pt-h">Works</div>
+      ${a.works.map((x) => {
+        const w = x.id && workById(x.id);
+        return `<div class="pt-work" ${w ? `data-open="${w.id}" style="cursor:pointer"` : ""}>
+          <div class="img">${w ? photo(w) : ""}</div>
+          <div><b>${x.title}${x.onMap ? '<span class="pt-pill">On the map</span>' : ""}</b><span>${x.note}</span></div>
+        </div>`;
+      }).join("")}
+      <div class="pt-actions">
+        <a class="p" href="#" onclick="return false">See more from ${a.name.split(" ")[0]}</a>
+      </div>
+    </div>
+    <div class="tools">
+      <span>${I.back}</span><span class="off">${I.fwd}</span><span>${I.share}</span><span>${I.compass}</span>
+    </div>`;
+  safari.classList.add("on");
+  $("#sDone").onclick = () => safari.classList.remove("on");
+  safari.querySelectorAll("[data-open]").forEach((el) => el.onclick = () => { safari.classList.remove("on"); openPlace(el.dataset.open); });
+}
+
+/* The cultural record: what Patronage maintains. Artwork and details first, then who has
+   held it, then where every part came from and what has been checked. */
+function openRecord(id) {
+  const w = workById(id);
+  if (!w) return;
+  const a = w.artistId && ARTISTS[w.artistId];
+  const pv = w.provenance || { verified: {} };
+  const v = pv.verified || {};
+  const checks = [
+    ["Facts match the collection record", v.facts, pv.source && pv.source !== "Stand-in" ? pv.source : "No source yet"],
+    ["Confirmed by the artist", v.artist, a ? "Not yet" : "—"],
+    ["Story reviewed", v.story, "Not yet"],
+    ["Photograph licence", v.images, pv.imageLicence || "To confirm"]
+  ];
+  const row = (k, val) => val ? `<div><span>${k}</span><span>${val}</span></div>` : "";
+  safari.innerHTML = `
+    <div class="bar">
+      <button class="done" id="sDone">Done</button>
+      <span class="url">${I.lock}patronage.nz</span>
+      <span class="aa">aA</span>
+    </div>
+    <div class="page">
+      <div class="pt-word">Patronage</div>
+      <div class="rc-kicker"><span>Cultural record</span><span>${w.record}</span></div>
+      <div class="rc-title">${w.title}</div>
+      <div class="pt-meta">${w.artistId ? `${w.artist} · ` : ""}${w.year}</div>
+      <div class="rc-img">${photo(w)}</div>
+      ${pv.imageCredit ? `<div class="rc-cap">Photograph: ${pv.imageCredit}</div>` : ""}
+
+      <div class="pt-h">Artwork</div>
+      <div class="rc-rows">
+        ${row(a ? "Artist" : "Architects", a ? `<a id="rcArtist">${a.name}</a>` : w.artist)}
+        ${row("Date", w.year)}
+        ${row("Medium", w.medium)}
+        ${row("Dimensions", w.dimensions)}
+        ${row("Location", `${w.place}, Auckland`)}
+      </div>
+
+      ${w.custody ? `
+      <div class="pt-h">Custody</div>
+      <div class="rc-chain">${w.custody.map((c) => `<div><b>${c.when}</b>${c.what}</div>`).join("")}</div>` : ""}
+
+      ${CONTRIB[w.id] ? `
+      <div class="pt-h">Visitor photos</div>
+      <div class="rc-contrib">
+        <img src="${CONTRIB[w.id].src}" alt="">
+        <div><b>1 photo awaiting review</b><span>Sent today from Apple Maps · credited to the photographer</span></div>
+      </div>
+      <div class="rc-check"><i class="ok">✓</i><span>Photographer's permission</span><em></em></div>
+      <div class="rc-check"><i class="ok">✓</i><span>Artist and artwork credit kept</span><em></em></div>
+      <div class="rc-check"><i class="no"></i><span>Relevant, clear and appropriate</span><em>In review</em></div>
+      <div class="rc-check"><i class="ok">✓</i><span>Original record unchanged</span><em></em></div>` : ""}
+
+      <div class="pt-h">Sources</div>
+      <div class="rc-rows">
+        ${row("Facts", pv.sourceUrl ? `<a href="${pv.sourceUrl}" target="_blank" rel="noopener">${pv.source}</a>` : pv.source)}
+        ${row("Story", "Written for Patronage")}
+        ${row("Photograph", pv.imageCredit ? `${pv.imageCredit}${pv.imageLicence ? ` · ${pv.imageLicence}` : ""}` : "None yet")}
+      </div>
+
+      <div class="pt-h">Checked</div>
+      ${checks.map(([label, ok, note]) => `<div class="rc-check"><i class="${ok ? "ok" : "no"}">${ok ? "✓" : ""}</i><span>${label}</span><em>${ok ? "" : note}</em></div>`).join("")}
+      <div class="rc-foot">Last verified: ${pv.lastVerified || "not yet"}. Patronage keeps this record and its history; the artist can correct it at any time.</div>
+    </div>
+    <div class="tools">
+      <span>${I.back}</span><span class="off">${I.fwd}</span><span>${I.share}</span><span>${I.compass}</span>
+    </div>`;
+  safari.classList.add("on");
+  $("#sDone").onclick = () => safari.classList.remove("on");
+  const ra = $("#rcArtist"); if (ra) ra.onclick = () => openProfile(w.artistId);
+}
+
+trayHome();
+setClock();
+</script>
+</body>
+</html>
