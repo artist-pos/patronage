@@ -38,8 +38,7 @@ export default function AppleConceptPage() {
       <div className="hidden md:block max-w-[1600px] mx-auto px-6 lg:px-12">
         <div className="grid grid-cols-[minmax(0,460px)_auto] justify-center items-center gap-12 lg:gap-24 min-h-[calc(100svh-60px)] py-8">
           <div>
-            <p className="text-xs font-medium uppercase tracking-widest text-stone-400">A concept for Apple Maps</p>
-            <h1 className="mt-4 text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.05]">
+            <h1 className="text-4xl lg:text-5xl font-semibold tracking-tight leading-[1.05]">
               Explore along the way
             </h1>
             <p className="mt-6 text-lg lg:text-xl leading-snug text-stone-800">
@@ -51,14 +50,13 @@ export default function AppleConceptPage() {
               meet the works and the people who made them, and still arrive where you were going.
             </p>
             <p className="mt-3 text-[15px] leading-relaxed text-stone-500">
-              Patronage keeps the record behind each artwork: its details, its artist, who has held it, and the
-              photographs visitors add.
-            </p>
-            <p className="mt-8 text-sm text-stone-600">
-              Try it: search for <span className="font-medium text-stone-900">Queens Wharf</span>.
+              Patronage connects the record behind each artwork: its details, its artist, who has held it, and the
+              photographs visitors contribute along the way.
             </p>
             <p className="mt-10 text-xs leading-relaxed text-stone-400">
               Concept prototype, piloted in Tāmaki Makaurau Auckland. Not affiliated with or endorsed by Apple.
+            </p>
+            <p className="mt-2 text-xs leading-relaxed text-stone-400">
               Artwork information and photographs: Auckland Council Art Collection.
             </p>
           </div>

@@ -2035,6 +2035,32 @@ function openRecord(id) {
 
 trayHome();
 setClock();
+
+/* Opening: the demo opens the search and types "Queens Wharf" itself, so nobody has to be told
+   what to do. Any touch on the phone stops it and hands over. */
+async function autoSearch(text) {
+  let stopped = false;
+  const stop = () => { stopped = true; };
+  $("#phone").addEventListener("pointerdown", stop, { once: true, capture: true });
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  await Promise.race([mapReady, wait(4000)]); await wait(900);   // don't wait forever on slow tiles
+  if (stopped || stage !== "home") return;
+  traySearch();
+  const q = $("#q");
+  await wait(650);
+  for (const ch of text) {
+    if (stopped || stage !== "search" || !q.isConnected) return;
+    const upper = ch !== ch.toLowerCase();
+    if (upper !== kbShift && kb.classList.contains("on")) { kbShift = upper; drawKeyboard(); await wait(120); }
+    const key = kb.querySelector(`.k[data-k="${ch === " " ? " " : ch.toLowerCase()}"]`);
+    if (key) { key.classList.add("down"); setTimeout(() => key.classList.remove("down"), 110); }
+    q.value += ch;
+    q.dispatchEvent(new Event("input", { bubbles: true }));
+    if (kbShift && kb.classList.contains("on")) { kbShift = false; drawKeyboard(); }
+    await wait(ch === " " ? 180 : 95 + Math.random() * 70);
+  }
+}
+autoSearch("Queens Wharf");
 </script>
 </body>
 </html>
