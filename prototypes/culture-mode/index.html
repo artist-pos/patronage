@@ -113,11 +113,14 @@
   .invite2 .btns { display: flex; gap: 8px; margin-top: 14px; }
   .invite2 .btns button { flex: 1; height: 40px; border: 0; border-radius: 20px; font: 600 15px var(--font); cursor: pointer; background: var(--fill); color: var(--blue); }
   .invite2 .btns button.go { background: var(--blue); color: #fff; }
-  .mine { display: flex; gap: 12px; align-items: center; border-radius: 20px; background: #fff; padding: 10px 16px 10px 10px; margin-top: 12px; }
-  .mine img { width: 52px; height: 52px; border-radius: 12px; object-fit: cover; flex-shrink: 0; }
-  .mine b { display: block; font-size: 16px; font-weight: 600; }
-  .mine span { display: block; font-size: 13px; color: var(--label2); }
-  .mine .st { margin-left: auto; font-size: 12px; font-weight: 600; color: #b25000; background: rgba(255,149,0,.14); border-radius: 10px; padding: 4px 9px; white-space: nowrap; }
+  .soi { display: flex; gap: 10px; }
+  .soi .tile { width: 132px; }
+  .soi .ph { position: relative; height: 170px; border-radius: 16px; overflow: hidden; background: #ddd; }
+  .soi .ph img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .soi .st { position: absolute; left: 8px; bottom: 8px; font-size: 11px; font-weight: 600; color: #fff; background: rgba(0,0,0,.45); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border-radius: 9px; padding: 3px 8px; }
+  .soi b { display: block; font-size: 14px; font-weight: 600; margin-top: 6px; }
+  .soi span:not(.st) { display: block; font-size: 12px; color: var(--label2); }
+  .invite2 { margin-top: 0 !important; }
 
   .cam { position: absolute; inset: 0; z-index: 86; background: #000; color: #fff; display: none; flex-direction: column; }
   .cam.on { display: flex; animation: camIn .35s var(--ease); }
@@ -1802,16 +1805,21 @@ const LATER = new Set();     // works where the visitor chose Maybe Later
 const ICON_CAM = `<svg viewBox="0 0 24 24"><path d="M9.2 4h5.6l1.6 2.2h2.9A2.7 2.7 0 0 1 22 8.9v8.4a2.7 2.7 0 0 1-2.7 2.7H4.7A2.7 2.7 0 0 1 2 17.3V8.9a2.7 2.7 0 0 1 2.7-2.7h2.9L9.2 4ZM12 9a4 4 0 1 0 0 8 4 4 0 0 0 0-8Zm0 1.8a2.2 2.2 0 1 1 0 4.4 2.2 2.2 0 0 1 0-4.4Z"/></svg>`;
 const ICON_TICK = `<svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
+/* "Shot on iPhone": the public collection of visitors' photos of a work. Approved photos
+   appear here for everyone; your own shows straight away, marked In review. */
 function contribBlock(w, here) {
   const mine = CONTRIB[w.id];
   if (mine) return `
-    <div class="mine">
-      <img src="${mine.src}" alt="Your photo of ${esc(short(w))}">
-      <div><b>Your photo</b><span>Sent ${clockStr(mine.at)} · credited to you</span></div>
-      <span class="st">In review</span>
+    <h3>Shot on iPhone</h3>
+    <div class="soi">
+      <div class="tile">
+        <div class="ph"><img src="${mine.src}" alt="Your photo of ${esc(short(w))}"><span class="st">In review</span></div>
+        <b>Your photo</b><span>${clockStr(mine.at)} · credited to you</span>
+      </div>
     </div>`;
   if (!here || LATER.has(w.id)) return "";
   return `
+    <h3>Shot on iPhone</h3>
     <div class="invite2">
       <div class="hd">
         <div class="ic">${ICON_CAM}</div>
@@ -1884,10 +1892,10 @@ function openAddPhoto(w, src) {
       <div class="group">
         <div class="perm" id="apPerm" role="checkbox" aria-checked="false">
           <span class="tk"></span>
-          <span>I took this photo. Patronage may show it with ${esc(short(w))}, credited to me.</span>
+          <span>I took this photo. It may be shown in Shot on iPhone for ${esc(short(w))}, credited to me.</span>
         </div>
       </div>
-      <div class="foot">Photos are reviewed before they appear on the artwork's record.</div>
+      <div class="foot">Photos are reviewed before they appear in Shot on iPhone.</div>
     </div>`;
   addph.classList.add("on");
   const perm = $("#apPerm"), sub = $("#apSubmit");
@@ -1995,7 +2003,7 @@ function openRecord(id) {
       <div class="rc-chain">${w.custody.map((c) => `<div><b>${c.when}</b>${c.what}</div>`).join("")}</div>` : ""}
 
       ${CONTRIB[w.id] ? `
-      <div class="pt-h">Visitor photos</div>
+      <div class="pt-h">Shot on iPhone</div>
       <div class="rc-contrib">
         <img src="${CONTRIB[w.id].src}" alt="">
         <div><b>1 photo awaiting review</b><span>Sent today from Apple Maps · credited to the photographer</span></div>
