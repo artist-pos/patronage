@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Public art in Aotearoa</title>
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+  :root { --ink: #111; --muted: #78716c; --line: #e7e5e4; --bg: #FAFAF9; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink);
+    font: 14px/1.45 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  #map { position: fixed; inset: 0; }
+
+  .panel { position: fixed; top: 16px; left: 16px; width: 340px; max-height: calc(100% - 32px); display: flex; flex-direction: column;
+    background: rgba(255,255,255,.92); backdrop-filter: blur(20px) saturate(1.6); -webkit-backdrop-filter: blur(20px) saturate(1.6);
+    border-radius: 16px; box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 28px rgba(0,0,0,.10); overflow: hidden; z-index: 2; }
+  .head { padding: 18px 18px 12px; }
+  h1 { margin: 0; font-size: 20px; font-weight: 650; letter-spacing: -0.02em; }
+  .count { margin-top: 2px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .search { margin: 12px 0 0; position: relative; }
+  .search input { width: 100%; height: 36px; border: 0; border-radius: 10px; background: rgba(118,118,128,.12); padding: 0 12px 0 32px;
+    font: inherit; color: inherit; outline: none; }
+  .search input:focus { background: rgba(118,118,128,.18); }
+  .search svg { position: absolute; left: 10px; top: 10px; width: 16px; height: 16px; color: var(--muted); }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 18px 14px; }
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 28px; padding: 0 10px; border-radius: 999px; border: 1px solid var(--line);
+    background: #fff; font: inherit; font-size: 12.5px; color: var(--ink); cursor: pointer; white-space: nowrap; }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; }
+  .chip[aria-pressed="false"] { color: var(--muted); background: transparent; }
+  .chip[aria-pressed="false"] .dot { opacity: .3; }
+  .chip .n { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  .list { border-top: 1px solid var(--line); overflow: auto; flex: 1; min-height: 0; }
+  .row { display: block; width: 100%; text-align: left; border: 0; background: none; font: inherit; color: inherit; padding: 10px 18px; cursor: pointer; border-bottom: 1px solid #f1f0ef; }
+  .row:hover { background: rgba(0,0,0,.035); }
+  .row b { display: block; font-weight: 560; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .row span { display: block; color: var(--muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .more { padding: 10px 18px 14px; color: var(--muted); font-size: 12.5px; }
+
+  .card { position: fixed; right: 16px; top: 16px; width: 340px; background: #fff; border-radius: 16px; z-index: 3; display: none;
+    box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 28px rgba(0,0,0,.12); }
+  .card.open { display: block; }
+  .card .in { padding: 18px; }
+  .card .kicker { font-size: 12px; color: var(--muted); text-transform: capitalize; }
+  .card h2 { margin: 2px 32px 2px 0; font-size: 19px; font-weight: 650; letter-spacing: -0.015em; line-height: 1.25; }
+  .card .by { color: var(--ink); }
+  .card dl { margin: 14px 0 0; display: grid; grid-template-columns: 88px 1fr; gap: 6px 10px; font-size: 13px; }
+  .card dt { color: var(--muted); }
+  .card dd { margin: 0; }
+  .card .src { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); display: grid; gap: 6px; font-size: 13px; }
+  .card .src a { color: #0a66d8; text-decoration: none; }
+  .card .src a:hover { text-decoration: underline; }
+  .card .src small { color: var(--muted); }
+  .close { position: absolute; top: 14px; right: 14px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: rgba(118,118,128,.12);
+    cursor: pointer; display: grid; place-items: center; color: #555; }
+
+  .credits { position: fixed; right: 8px; bottom: 6px; z-index: 2; font-size: 11px; color: #555; background: rgba(255,255,255,.8); padding: 3px 8px; border-radius: 6px; }
+  .credits a { color: inherit; }
+  .maplibregl-ctrl-bottom-right .maplibregl-ctrl-attrib { display: none; }
+
+  @media (max-width: 720px) {
+    .panel { left: 8px; right: 8px; top: 8px; width: auto; max-height: 46%; }
+    .card { left: 8px; right: 8px; top: auto; bottom: 28px; width: auto; max-height: 60%; overflow: auto; }
+  }
+</style>
+</head>
+<body>
+<div id="map"></div>
+
+<aside class="panel">
+  <div class="head">
+    <h1>Public art in Aotearoa</h1>
+    <div class="count" id="count">Loading…</div>
+    <label class="search">
+      <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="7" cy="7" r="5"/><path d="m11 11 3.5 3.5" stroke-linecap="round"/></svg>
+      <input id="q" type="search" placeholder="Title, artist or place" autocomplete="off">
+    </label>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="list" id="list"></div>
+</aside>
+
+<article class="card" id="card">
+  <button class="close" id="close" aria-label="Close"><svg width="12" height="12" viewBox="0 0 12 12" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M2 2l8 8M10 2l-8 8"/></svg></button>
+  <div class="in" id="cardIn"></div>
+</article>
+
+<div class="credits" id="credits"></div>
+
+<script>
+const SOURCES = {
+  "Wikidata":                  { colour: "#7c3aed" },
+  "Christchurch City Council": { colour: "#dc2626" },
+  "Upper Hutt City Council":   { colour: "#0891b2" },
+  "OpenStreetMap":             { colour: "#16a34a" },
+};
+const on = new Set(Object.keys(SOURCES));
+let ALL = [], query = "";
+
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const titleOf = (r) => r.title || (r.type ? `Untitled ${r.type.toLowerCase()}` : "Untitled artwork");
+const primary = (r) => r.sources[0].name;
+
+const map = new maplibregl.Map({
+  container: "map",
+  style: "https://tiles.openfreemap.org/styles/positron",
+  bounds: [[166.2, -47.4], [178.8, -34.2]],
+  fitBoundsOptions: { padding: { top: 40, bottom: 40, left: innerWidth > 720 ? 380 : 20, right: 40 } },
+  attributionControl: false,
+});
+map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "bottom-right");
+
+function visible() {
+  const q = query.trim().toLowerCase();
+  return ALL.filter((r) => r.sources.some((s) => on.has(s.name)) &&
+    (!q || [r.title, r.place, r.type, ...r.artists].some((v) => v && v.toLowerCase().includes(q))));
+}
+
+function geojson(rows) {
+  return { type: "FeatureCollection", features: rows.map((r) => ({
+    type: "Feature", geometry: { type: "Point", coordinates: [r.lng, r.lat] },
+    properties: { id: r.id, colour: SOURCES[primary(r)].colour },
+  })) };
+}
+
+function render() {
+  const rows = visible();
+  document.getElementById("count").textContent = `${rows.length.toLocaleString("en-NZ")} works`;
+  if (map.getSource("art")) map.getSource("art").setData(geojson(rows));
+  const list = document.getElementById("list");
+  const key = (r) => titleOf(r).replace(/^[^\p{L}\p{N}]+/u, "");
+  const shown = rows.filter((r) => r.title).sort((a, b) => key(a).localeCompare(key(b), "en-NZ")).slice(0, 200);
+  list.innerHTML = shown.map((r) => `<button class="row" data-id="${r.id}"><b>${esc(titleOf(r))}</b><span>${esc([r.artists.join(", "), r.place].filter(Boolean).join(" · ") || r.type || "")}</span></button>`).join("")
+    + (rows.length > shown.length ? `<div class="more">${(rows.length - shown.length).toLocaleString("en-NZ")} more on the map</div>` : "");
+}
+
+function chips() {
+  const el = document.getElementById("chips");
+  el.innerHTML = Object.entries(SOURCES).map(([name, s]) => {
+    const n = ALL.filter((r) => r.sources.some((x) => x.name === name)).length;
+    return `<button class="chip" aria-pressed="${on.has(name)}" data-src="${esc(name)}"><span class="dot" style="background:${s.colour}"></span>${esc(name.replace(" City Council", ""))} <span class="n">${n.toLocaleString("en-NZ")}</span></button>`;
+  }).join("");
+}
+
+function open(r) {
+  const rows = [
+    ["Type", r.type], ["Year", r.year], ["Materials", r.materials], ["Place", r.place], ["Status", r.status],
+    ["Location", `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`],
+  ].filter(([, v]) => v != null && v !== "");
+  document.getElementById("cardIn").innerHTML = `
+    <div class="kicker">${esc(r.type || "Artwork")}</div>
+    <h2>${esc(titleOf(r))}</h2>
+    ${r.artists.length ? `<div class="by">${esc(r.artists.join(", "))}</div>` : ""}
+    <dl>${rows.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+    <div class="src">${r.sources.map((s) => `<div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a> <small>${esc(s.licence)}${s.ref ? " · " + esc(s.ref) : ""}</small></div>`).join("")}</div>`;
+  document.getElementById("card").classList.add("open");
+}
+
+document.getElementById("close").onclick = () => document.getElementById("card").classList.remove("open");
+document.getElementById("q").addEventListener("input", (e) => { query = e.target.value; render(); });
+document.getElementById("chips").addEventListener("click", (e) => {
+  const b = e.target.closest(".chip"); if (!b) return;
+  const n = b.dataset.src; on.has(n) ? on.delete(n) : on.add(n);
+  if (!on.size) on.add(n);
+  chips(); render();
+});
+document.getElementById("list").addEventListener("click", (e) => {
+  const b = e.target.closest(".row"); if (!b) return;
+  const r = ALL.find((x) => x.id === b.dataset.id);
+  map.flyTo({ center: [r.lng, r.lat], zoom: Math.max(map.getZoom(), 16), padding: { left: innerWidth > 720 ? 360 : 0 } });
+  open(r);
+});
+
+const data = fetch("data/nz-open-art.json").then((r) => r.json());
+map.on("load", async () => {
+  const d = await data;
+  ALL = d.artworks;
+  document.getElementById("credits").innerHTML =
+    `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · Data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), Wikidata (CC0), Christchurch City Council and Upper Hutt City Council (CC BY 4.0)`;
+  map.addSource("art", { type: "geojson", data: geojson([]), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
+  map.addLayer({ id: "clusters", type: "circle", source: "art", filter: ["has", "point_count"],
+    paint: { "circle-color": "#111", "circle-opacity": 0.86, "circle-stroke-color": "#fff", "circle-stroke-width": 2,
+      "circle-radius": ["step", ["get", "point_count"], 13, 20, 17, 100, 22, 400, 28] } });
+  map.addLayer({ id: "cluster-n", type: "symbol", source: "art", filter: ["has", "point_count"],
+    layout: { "text-field": ["get", "point_count_abbreviated"], "text-size": 12, "text-font": ["Noto Sans Bold"] }, paint: { "text-color": "#fff" } });
+  map.addLayer({ id: "points", type: "circle", source: "art", filter: ["!", ["has", "point_count"]],
+    paint: { "circle-color": ["get", "colour"], "circle-radius": ["interpolate", ["linear"], ["zoom"], 8, 4, 16, 7],
+      "circle-stroke-color": "#fff", "circle-stroke-width": 1.5 } });
+  map.on("click", "clusters", async (e) => {
+    const f = e.features[0];
+    const z = await map.getSource("art").getClusterExpansionZoom(f.properties.cluster_id);
+    map.easeTo({ center: f.geometry.coordinates, zoom: z });
+  });
+  map.on("click", "points", (e) => open(ALL.find((r) => r.id === e.features[0].properties.id)));
+  for (const l of ["clusters", "points"]) {
+    map.on("mouseenter", l, () => (map.getCanvas().style.cursor = "pointer"));
+    map.on("mouseleave", l, () => (map.getCanvas().style.cursor = ""));
+  }
+  chips(); render();
+});
+</script>
+</body>
+</html>
