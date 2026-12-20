@@ -32,7 +32,7 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
 | Upper Hutt City Council, Points of Interest (art layer) | CC BY 4.0 | 62 | Title, artist, type, installation date. |
 
 Open data alone: **2,665 works**. With the facts-only sources below, the map has
-**4,361 works**.
+**4,887 works**.
 
 Credit line in use: "© OpenStreetMap contributors (ODbL), Wikidata (CC0), Christchurch City Council
 and Upper Hutt City Council (CC BY 4.0)".
@@ -63,6 +63,27 @@ Ask the sources below before using their photos or descriptions, or before any p
 | Boon (Kirikiriroa Hamilton) | 119, collected as facts | [Murals and map](https://www.boonarts.co.nz/murals-and-map): artist, festival and year, address, removed or not, coordinates, photos, artist bios | No licence | Boon Arts |
 | New Plymouth District Council, Public Art and Trail Routes | 24 | Title, artist, type, year, commissioner, narrative | No licence on the layer | NPDC GIS team. Their GeoHub may already carry a general open licence: worth one email. |
 | Waka Kotahi NZTA, Kaikōura tekoteko, pouwhenua and murals | 21 | Type and location only | No licence on the layer | NZTA. Small, but culturally significant. |
+
+### Added 20 December 2026 (facts only, no licence stated)
+
+| Source | Works | What it gives | Who to ask |
+|---|---|---|---|
+| Wellington City Council, [pakiTara-toi art on walls](https://www.arcgis.com/home/item.html?id=00b9cd0ead4b4c48974eda125aada3ab) | 80 | Murals: title, artist, year, address, status | Wellington City Council arts team |
+| Rotorua Lakes Council: arts and sculpture trail app layer, and the art trail layer | 167 after merging | Title, artist, type, material, year | Rotorua Lakes Council |
+| [Coastal Arts Trail](https://coastalartstrail.nz/map/) (public art markers only, not galleries) | 163 | Title, artist, year, address, link to each work's page | Coastal Arts Trail |
+| New Plymouth District Council, street art layer | 65 | Title, artist | NPDC |
+| Whanganui street art map (made by a Palmerston North City Council staff account) | 27 | Artist, year | PNCC |
+| Kaikōura street art map (community) | 26 | Artist and year where the notes name them | Map author, via ArcGIS |
+| Gore District Council, street art walk | 15 | Locations only | Gore District Council |
+| South Wairarapa District Council, artwork layer | 13 | Title, type, materials, park | SWDC |
+
+Found but not usable:
+- **Katikati murals:** the Google My Map embedded on katikatiopenairart.co.nz now returns "not found".
+- **Wellington Sculptures:** a student layer that now needs a login.
+- **Far North Twin Coast Cycle Trail:** CC BY 4.0, but it has no art assets.
+- **Iwi pou layers:** left out deliberately, because their cultural data needs the iwi's consent.
+
+Still to look at: Tauranga Art Walk, Whangārei Street Art Trail, Napier Kiwi Art Trail (PDFs), Wellington Sculpture Trust walks, the Wellington Recollect public art index (about 360 works), Palmy art map (blocks scripts).
 
 ### Excluded: terms forbid reuse
 

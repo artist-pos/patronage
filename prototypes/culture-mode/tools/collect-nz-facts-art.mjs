@@ -233,13 +233,148 @@ async function nzta() {
   }));
 }
 
+// ── More council and community map layers (found on ArcGIS Online) ───────────
+async function wellingtonMurals() {
+  const layer = "https://gis.wcc.govt.nz/arcgis/rest/services/Community/WCCMurals/MapServer/0";
+  return (await arcgis(layer)).map(({ attributes: a, geometry: g }) => ({
+    title: clean(a.Title), artists: splitArtists(a.Artist), type: "Mural", year: year(a.Year),
+    materials: null, dimensions: null, lat: g.y, lng: g.x, place: clean(a.Address || a.Location), status: clean(a.Status), wikidata: null,
+    sources: [src("Wellington City Council", "https://www.arcgis.com/home/item.html?id=00b9cd0ead4b4c48974eda125aada3ab", `pakiTara-toi OBJECTID ${a.OBJECTID}`)],
+  }));
+}
+async function rotorua() {
+  const app = "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services/Art_Sculpture_Data_For_app/FeatureServer/0";
+  const trail = "https://services6.arcgis.com/NIWVPpy3nWPIOE2J/arcgis/rest/services/Art_Trail_WFL1/FeatureServer/0";
+  const a1 = (await arcgis(app)).map(({ attributes: a, geometry: g }) => ({
+    // Creator often carries iwi affiliations after a dash: keep the name
+    title: clean(a.Description), artists: a.Creator ? [clean(a.Creator.split(/\s[-–]\s/)[0])] : [], type: clean(a.Art_Type), year: null,
+    materials: clean(a.Material), dimensions: null, lat: g.y, lng: g.x, place: "Rotorua", status: null, wikidata: null,
+    sources: [src("Rotorua Lakes Council", app, `OBJECTID ${a.OBJECTID}`)],
+  }));
+  const a2 = (await arcgis(trail)).filter(({ attributes: a }) => a.Type !== "Architecture").map(({ attributes: a, geometry: g }) => ({
+    title: clean(a.Name), artists: splitArtists(a.Artist), type: clean(a.Type), year: year(a.Year),
+    materials: clean(a.Media), dimensions: null, lat: g.y, lng: g.x, place: "Rotorua", status: null, wikidata: null,
+    sources: [src("Rotorua Lakes Council", trail, `Art trail ${a.Field ?? a.OBJECTID}`)],
+  }));
+  return merge([a1, a2.map((r) => ({ ...r, sources: [{ ...r.sources[0], name: "Rotorua Lakes Council (trail)" }] }))])
+    .map((r) => ({ ...r, sources: r.sources.map((s) => ({ ...s, name: "Rotorua Lakes Council" })) }));
+}
+async function newPlymouthStreetArt() {
+  const layer = "https://services2.arcgis.com/JthOmqz8HxPqljUO/arcgis/rest/services/NP_Street_Art_Locations___Photos___Sheet1/FeatureServer/0";
+  return (await arcgis(layer)).map(({ attributes: a, geometry: g }) => ({
+    title: clean(a.title), artists: splitArtists(a.artist), type: "Mural", year: null,
+    materials: null, dimensions: null, lat: g.y ?? a.y, lng: g.x ?? a.x, place: "Ngāmotu New Plymouth", status: null, wikidata: null,
+    sources: [src("New Plymouth District Council", "https://www.arcgis.com/home/item.html?id=553bca64cd844f9fad2897a9c35acda7", `Street art ${a.location_artwork ?? a.ObjectId}`)],
+  }));
+}
+async function gore() {
+  const layer = "https://services7.arcgis.com/308bMeGCJ1H5zqO0/arcgis/rest/services/Street_Art_Locations/FeatureServer/0";
+  return (await arcgis(layer)).map(({ attributes: a, geometry: g }) => ({
+    title: null, artists: [], type: "Street art", year: null, materials: null, dimensions: null,
+    lat: g.y, lng: g.x, place: clean(String(a.Name || "").replace(/^\d+\.\s*/, "")) + ", Gore", status: null, wikidata: null,
+    sources: [src("Gore District Council", "https://www.arcgis.com/home/item.html?id=9a724eab95fd4e05aadbfad0cd8faee6", `Street art walk ${a.Label ?? a.OBJECTID}`)],
+  }));
+}
+async function southWairarapa() {
+  const layer = "https://services3.arcgis.com/iGy0dsmlSzs6SHAh/arcgis/rest/services/Artwork/FeatureServer/0";
+  return (await arcgis(layer)).map(({ attributes: a, geometry: g }) => ({
+    title: clean(a.artwork_na), artists: [], type: clean(a.specific_t), year: year(a.date_creat),
+    materials: clean(a.constructi), dimensions: null, lat: g.y, lng: g.x, place: clean(a.park_name), status: null, wikidata: null,
+    sources: [src("South Wairarapa District Council", layer, a.gis_id)],
+  }));
+}
+// NZTM2000 (EPSG:2193) to longitude/latitude: inverse transverse Mercator on GRS80
+function nztmToLL(E, N) {
+  const a = 6378137, f = 1 / 298.257222101, k0 = 0.9996, lon0 = 173 * Math.PI / 180, FE = 1600000, FN = 10000000;
+  const e2 = f * (2 - f), ep2 = e2 / (1 - e2), n = f / (2 - f);
+  const A = a / (1 + n) * (1 + n * n / 4 + n ** 4 / 64);
+  const mu = (N - FN) / (k0 * A);
+  const b1 = 3 * n / 2 - 27 * n ** 3 / 32, b2 = 21 * n * n / 16 - 55 * n ** 4 / 32, b3 = 151 * n ** 3 / 96, b4 = 1097 * n ** 4 / 512;
+  const phi1 = mu + b1 * Math.sin(2 * mu) + b2 * Math.sin(4 * mu) + b3 * Math.sin(6 * mu) + b4 * Math.sin(8 * mu);
+  const s = Math.sin(phi1), c = Math.cos(phi1), t = Math.tan(phi1);
+  const N1 = a / Math.sqrt(1 - e2 * s * s), R1 = a * (1 - e2) / (1 - e2 * s * s) ** 1.5, C1 = ep2 * c * c, T1 = t * t;
+  const D = (E - FE) / (N1 * k0);
+  const lat = phi1 - (N1 * t / R1) * (D * D / 2 - (5 + 3 * T1 + 10 * C1 - 4 * C1 * C1 - 9 * ep2) * D ** 4 / 24 + (61 + 90 * T1 + 298 * C1 + 45 * T1 * T1 - 252 * ep2 - 3 * C1 * C1) * D ** 6 / 720);
+  const lon = lon0 + (D - (1 + 2 * T1 + C1) * D ** 3 / 6 + (5 - 2 * C1 + 28 * T1 - 3 * C1 * C1 + 8 * ep2 + 24 * T1 * T1) * D ** 5 / 120) / c;
+  return [lon * 180 / Math.PI, lat * 180 / Math.PI];
+}
+// Web maps that carry their points inside the map itself (Web Mercator or NZTM)
+async function embeddedWebMap(id, layerTitle) {
+  const d = await getJson(`https://www.arcgis.com/sharing/rest/content/items/${id}/data?f=json`);
+  const toLL = (x, y) => [(x / 6378137) * (180 / Math.PI), (Math.atan(Math.exp(y / 6378137)) * 2 - Math.PI / 2) * (180 / Math.PI)];
+  const out = [];
+  for (const ol of d.operationalLayers || []) {
+    if (layerTitle && ol.title !== layerTitle) continue;
+    for (const l of ol.featureCollection?.layers || []) for (const f of l.featureSet?.features || []) {
+      if (!f.geometry || f.geometry.x == null) continue;
+      const wkid = f.geometry.spatialReference?.wkid || l.featureSet.spatialReference?.wkid || l.layerDefinition?.spatialReference?.wkid || 102100;
+      const [lng, lat] = wkid === 4326 ? [f.geometry.x, f.geometry.y] : wkid === 2193 ? nztmToLL(f.geometry.x, f.geometry.y) : toLL(f.geometry.x, f.geometry.y);
+      out.push({ a: f.attributes, lat, lng });
+    }
+  }
+  return out;
+}
+const html2text = (s) => clean(decode(String(s || "").replace(/<br\s*\/?>/gi, " ").replace(/<[^>]+>/g, " ")));
+async function whanganui() {
+  const id = "eb1ac6ce314a498cb0aee4829b9b1c0a";
+  return (await embeddedWebMap(id)).map(({ a, lat, lng }) => {
+    const name = html2text(a.name);
+    const by = name.match(/\bby\s+(.+?)(?:\s+aka\s+(.+))?$/i);
+    return {
+      title: by ? null : name, artists: by ? [clean(by[1])] : [], type: "Mural", year: year(html2text(a.description)),
+      materials: null, dimensions: null, lat, lng, place: "Whanganui", status: null, wikidata: null,
+      sources: [src("Whanganui street art map", `https://www.arcgis.com/home/item.html?id=${id}`)],
+    };
+  });
+}
+async function kaikoura() {
+  const id = "8f11507cdcdb41e1a050c8a673a156d9";
+  return (await embeddedWebMap(id, "Kaikōura Street Art")).map(({ a, lat, lng }) => {
+    const text = html2text(a.DESCRIPTION);
+    const by = text && text.match(/\bby\s+((?:[A-Z][\w'’.-]+)(?:\s+(?:[A-Z][\w'’.-]+|&|and)){0,4})/);
+    return {
+      title: null, artists: by ? splitArtists(by[1]) : [], type: "Mural", year: year(text),
+      materials: null, dimensions: null, lat, lng, place: "Kaikōura", status: null, wikidata: null,
+      sources: [src("Kaikōura street art map", `https://www.arcgis.com/home/item.html?id=${id}`, clean(a.TITLE))],
+    };
+  });
+}
+
+// ── Coastal Arts Trail (Manawatū–Whanganui coast): public art markers only ──
+async function coastalArtsTrail() {
+  const page = "https://coastalartstrail.nz/map/";
+  const html = await getText(page);
+  const out = [];
+  for (const m of html.matchAll(/<div class="single-gallery single-gallery-marker"([\s\S]*?)>([\s\S]*?)<\/div>\s*<\/div>/g)) {
+    const attr = (k) => (m[1].match(new RegExp(`data-${k}="([^"]*)"`)) || [])[1];
+    if (attr("marker-type") !== "2") continue; // 2 = Public Art in the map's legend
+    const name = clean(decode(attr("gallery-name") || ""));
+    // "Title by Artist, 1972" (sometimes "…, 1972, 2003" for a work remade or moved)
+    const parts = name.match(/^(.*?)\s+by\s+(.*?)((?:,\s*(?:19|20)\d\d)*)$/i);
+    if (parts) parts[3] = (parts[3].match(/(?:19|20)\d\d/) || [])[0];
+    const address = clean(decode(m[2].replace(/<h4[\s\S]*?<\/h4>/, "").replace(/<a[\s\S]*?<\/a>/g, " ").replace(/<[^>]+>/g, " ")).replace(/\s+or\s*\.?\s*$/i, "").replace(/^\s*or\s*\.?\s*$/i, "")) || null;
+    const profile = (m[2].match(/href="([^"]*\/gallery\/[^"]*)"/) || [])[1];
+    if (parts) parts[2] = parts[2].replace(/,?\s*(?:installed\s*)?(?:19|20)\d\d\b[\s\S]*$/i, "");
+    out.push({
+      title: parts ? clean(parts[1]) : name, artists: parts ? splitArtists(parts[2]) : [], type: "Public art", year: parts && parts[3] ? Number(parts[3]) : year(name),
+      materials: null, dimensions: null, lat: Number(attr("marker-lat")), lng: Number(attr("marker-long")),
+      place: address ? address.replace(/,?\s*New Zealand\.?$/, "") : null, status: null, wikidata: null,
+      sources: [src("Coastal Arts Trail", profile ? (profile.startsWith("//") ? "https:" + profile : profile) : page)],
+    });
+  }
+  return out.filter((r) => r.lat && r.lng);
+}
+
 // ── Run ──────────────────────────────────────────────────────────────────────
 const got = {};
-for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, boon, myMaps, newPlymouth, nzta, wts: watchThisSpace })) {
+for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, boon, myMaps, newPlymouth, nzta,
+  wcc: wellingtonMurals, rotorua, npStreet: newPlymouthStreetArt, gore, swdc: southWairarapa, whanganui, kaikoura, coastal: coastalArtsTrail,
+  wts: watchThisSpace })) {
   try { got[k] = await fn(); console.log(`${k}: ${got[k].length}`); }
   catch (e) { got[k] = []; console.log(`${k}: FAILED (${e.message})`); }
 }
-const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, got.graffiato, got.boon, got.myMaps, got.nzta]).filter(inNZ);
+const MORE = () => [got.wcc, got.rotorua, got.npStreet, got.coastal, got.whanganui, got.kaikoura, got.swdc, got.gore];
+const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta]).filter(inNZ);
 writeFileSync(join(DATA, "nz-facts-art.json"), JSON.stringify({
   generated: new Date().toISOString(),
   note: "Facts only, from sources that state no licence. No photographs or descriptions. Each record links back to its source. See docs/nz-public-art-sources.md.",
@@ -251,7 +386,7 @@ const open = JSON.parse(readFileSync(join(DATA, "nz-open-art.json"), "utf8"));
 const osmFirst = open.artworks.filter((r) => r.sources[0].name === "OpenStreetMap");
 const restOpen = open.artworks.filter((r) => r.sources[0].name !== "OpenStreetMap");
 const all = merge([restOpen.filter((r) => r.sources[0].name === "Wikidata"), got.publicart, got.auckland,
-  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, got.graffiato, got.boon, got.myMaps, got.nzta, osmFirst])
+  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta, osmFirst])
   .filter(inNZ)
   .map(({ id, ...r }, i) => ({ id: `art-${i + 1}`, ...r }));
 
