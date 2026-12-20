@@ -1,6 +1,6 @@
 # Public art registry and collections: schema design
 
-Status: proposal, revised 2026-12-20 after review. It replaces migration 240 (written, not yet run), so the tables can still change freely.
+Status: revised 2026-12-20 after review. Domain 1 is written as migration 240 (not yet run) with its loader; domains 2–4 are design only.
 
 ## The principle
 
@@ -353,11 +353,11 @@ Opportunities and pipeline applications already exist. The link to the registry 
 Nothing is loaded yet, so this is a rewrite of migration 240 and the loader:
 
 1. `countries`: NZ (`mi`, `en`), AU with `is_live = false`.
-2. `geo_areas`: the 17 regions, 66 districts and localities from the OSM data already fetched, bridged to `regions`/`cities`.
+2. `geo_areas`: 16 regions, 65 districts, 352 towns, 687 suburbs (1,120 areas, depth 4), bridged to `regions`/`cities`. A town that straddles a boundary hangs off its home district; works outside towns sit at district level (27 district pages).
 3. `public_art_types` and NZ labels from today's type list (`pou` becomes `carved-post` with NZ labels "Pou").
 4. `public_art_sources`: one per dataset in the merged file.
 5. Works: each original source record becomes a source link. Works the cleaner flagged as town-centre stand-ins get `location_precision = 'locality'`; any without a usable point get `area`.
-6. Artists: one artist per distinct credited name within a work's sources. Same-named credits across works become pending matches, not merges. The five profile candidates become pending matches.
+6. Artists: credits with the same name are one artist within one district only. The same name in another district is a separate artist with a pending match to the first (750 such matches). The five profile candidates become pending matches.
 7. Media: none loaded. NZ Outdoor Art photos can be added later as `permission = pending`, kept off public pages until granted.
 
 ## Left out on purpose

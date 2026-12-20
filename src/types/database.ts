@@ -1483,82 +1483,211 @@ export interface CityWithRegion extends City {
 }
 
 // ── Public art registry (migration 240) ──────────────────────────────────────
+// Domain 1 of prototypes/culture-mode/data/SCHEMA.md. Institutional collections and condition are not here.
 
-export type PublicArtType =
-  | "sculpture" | "statue" | "memorial" | "fountain" | "mural" | "mosaic" | "window" | "painted-box" | "pou" | "other";
+/** Names keyed by language code: { en: "Wellington", mi: "Te Whanganui-a-Tara" }. Always has "en". */
+export type LocalisedNames = { en: string } & Record<string, string>;
 
+/** Canonical type slugs loaded by migration 240. New types are rows, so treat unknown strings as valid. */
+export type PublicArtTypeSlug =
+  | "sculpture" | "carving" | "mural" | "statue" | "memorial" | "carved-post" | "mosaic" | "fountain"
+  | "window" | "painted-box" | "other" | (string & {});
+
+/** Where a work is. Never its physical condition (that comes from assessments, migration 241). */
 export type PublicArtStatus =
-  | "standing" | "partly-visible" | "in-progress" | "covered" | "removed" | "destroyed" | "in-storage" | "lost" | "private";
+  | "installed" | "partly-visible" | "in-progress" | "covered" | "relocated" | "removed" | "in-storage"
+  | "destroyed" | "lost" | "private";
 
-/** The address level under a country: a town or city, or a district for works outside towns. */
-export interface PublicArtPlace {
+export type PublicArtLocationPrecision = "exact" | "street" | "locality" | "area";
+
+export interface Country {
+  code: string;
+  slug: string;
+  names: LocalisedNames;
+  languages: string[];
+  area_kinds: Record<string, string>;
+  is_live: boolean;
+  created_at: string;
+}
+
+/** A node in the place tree: region/state → district/council → town → suburb, any depth. */
+export interface GeoArea {
   id: string;
   country_code: string;
-  country_slug: string;
+  parent_id: string | null;
+  depth: number;
+  path: string[];
+  kind: string;
   slug: string;
-  name: string;
-  name_maori: string | null;
-  kind: "city" | "town" | "village" | "hamlet" | "district";
-  region_id: string | null;
-  district: string | null;
-  city_id: string | null;
+  names: LocalisedNames;
+  has_page: boolean;
   lat: number | null;
   lng: number | null;
+  osm_id: string | null;
+  wikidata: string | null;
+  region_id: string | null;
+  city_id: string | null;
+  work_count: number;
+  indexable_count: number;
+  coverage: "emerging" | "developing" | "established" | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicArtTypeRow {
+  slug: string;
+  parent_slug: string | null;
+  status: "active" | "merged" | "retired";
+  merged_into: string | null;
+  sort_order: number;
+}
+
+export interface PublicArtTypeLabel {
+  id: string;
+  type_slug: string;
+  lang: string;
+  country_code: string | null;
+  label: string;
+  label_plural: string;
+}
+
+export interface PublicArtSource {
+  id: string;
+  slug: string;
+  name: string;
+  country_code: string | null;
+  url: string | null;
+  licence: string;
+  licence_url: string | null;
+  use: "full" | "facts" | "contributor" | "internal";
+  rank: number;
+  last_imported_at: string | null;
   created_at: string;
 }
 
 export interface PublicArtwork {
   id: string;
-  legacy_id: string | null;
   short_code: number;
-  place_id: string;
+  country_code: string;
+  area_id: string;
+  page_area_id: string;
   slug: string;
-  merged_from: string[];
   title: string | null;
+  title_lang: string | null;
   title_kind: "given" | "place" | "none";
   title_display: string;
-  type: PublicArtType;
+  type_slug: PublicArtTypeSlug;
   type_raw: string | null;
-  year: number | null;
+  year_start: number | null;
+  year_end: number | null;
+  year_circa: boolean;
   materials: string | null;
   dimensions: string | null;
   status: PublicArtStatus;
   status_raw: string | null;
   status_recorded: boolean;
-  country_code: string;
-  region_id: string | null;
-  district: string | null;
-  locality: string | null;
-  suburb: string | null;
-  lat: number;
-  lng: number;
-  location_approximate: boolean;
+  /** Null only when location_precision is "area": never drawn as a map pin. */
+  lat: number | null;
+  lng: number | null;
+  location_precision: PublicArtLocationPrecision;
   wikidata: string | null;
   is_indexable: boolean;
   is_published: boolean;
   hidden_reason: "not-artwork" | "indoor" | "duplicate" | "licence" | "review" | null;
+  merged_into: string | null;
   claimed_by: string | null;
   claimed_at: string | null;
   created_at: string;
   updated_at: string;
 }
 
-export interface PublicArtworkArtist {
+export interface PublicArtworkRedirect {
+  old_path: string;
   artwork_id: string;
-  position: number;
-  name: string;
-  profile_id: string | null;
+  created_at: string;
 }
 
-export interface PublicArtworkSource {
+export interface PublicArtArtist {
+  id: string;
+  slug: string;
+  name: string;
+  name_sort: string;
+  names: Record<string, string>;
+  kind: "person" | "collective" | "studio" | "unknown";
+  wikidata: string | null;
+  ulan: string | null;
+  /** Set only after a confirmed match. */
+  profile_id: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicArtworkArtist {
+  artwork_id: string;
+  artist_id: string;
+  position: number;
+  role: "artist" | "designer" | "fabricator" | "architect" | "community";
+  name_as_credited: string;
+}
+
+export interface PublicArtArtistMatch {
+  id: string;
+  artist_id: string;
+  candidate_artist_id: string | null;
+  candidate_profile_id: string | null;
+  reason: string;
+  status: "pending" | "confirmed" | "rejected";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}
+
+export interface PublicArtworkSourceLink {
   id: string;
   artwork_id: string;
-  name: string;
+  source_id: string;
+  external_id: string;
   url: string | null;
-  licence: string;
-  licence_url: string | null;
-  is_open: boolean;
   retrieved_at: string | null;
+  fields: string[];
+  created_at: string;
+}
+
+export interface PublicArtworkMedia {
+  id: string;
+  artwork_id: string;
+  storage_path: string | null;
+  url: string | null;
+  photographer: string | null;
+  rights_holder: string | null;
+  licence: string | null;
+  licence_url: string | null;
+  source_id: string | null;
+  permission: "not-needed" | "pending" | "granted" | "refused";
+  permission_note: string | null;
+  visibility: "public" | "organisation" | "admin";
+  organisation_id: string | null;
+  uploaded_by: string | null;
+  taken_on: string | null;
+  caption: string | null;
+  alt_text: string | null;
+  position: number;
+  created_at: string;
+}
+
+export interface PublicArtworkEvent {
+  id: string;
+  artwork_id: string;
+  kind:
+    | "created" | "commissioned" | "installed" | "unveiled" | "relocated" | "renamed" | "status-changed"
+    | "ownership-changed" | "restored" | "damaged" | "removed";
+  occurred_on: string | null;
+  occurred_on_precision: "day" | "month" | "year" | "decade";
+  summary: string;
+  details: Record<string, unknown>;
+  visibility: "public" | "admin";
+  source_id: string | null;
+  created_by: string | null;
   created_at: string;
 }
 
@@ -1566,9 +1695,10 @@ export interface PublicArtSuggestion {
   id: string;
   kind: "new" | "correction" | "information" | "own-work";
   artwork_id: string | null;
+  country_code: string | null;
   title: string | null;
   artist: string | null;
-  type: string | null;
+  type_slug: string | null;
   year: number | null;
   materials: string | null;
   lat: number | null;
@@ -1578,8 +1708,11 @@ export interface PublicArtSuggestion {
   source_url: string | null;
   photo_path: string | null;
   photo_licence_given: boolean;
+  /** The photo credit. Required when photo_licence_given. */
+  submitter_name: string | null;
   submitter_email: string | null;
   submitter_profile_id: string | null;
+  wants_patron: boolean;
   status: "new" | "accepted" | "dismissed" | "duplicate";
   reviewed_by: string | null;
   reviewed_at: string | null;
