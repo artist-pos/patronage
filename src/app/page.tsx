@@ -28,7 +28,7 @@ export const metadata: Metadata = {
   },
 };
 
-// Buttons on this page: the system's primary (emerald, ink wipes in on hover)
+// Buttons on this page: the system's primary (emerald, blinks to ink on hover)
 // and secondary tiers, one height so rows line up.
 const BTN = "btn w-full !min-h-[44px] px-5 text-[14px]";
 const BTN_PRIMARY = `${BTN} btn-primary`;

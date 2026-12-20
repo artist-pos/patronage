@@ -6,8 +6,9 @@ import { cn } from "@/lib/utils"
 
 /*
  * Three tiers of button, from the R11 Components board:
- * - default (primary): emerald; ink wipes in from the left on hover and the
- *   icon nudges 2px. One per view, so the movement points at the main thing.
+ * - default (primary): emerald; on hover it blinks (squeezes to 94% and
+ *   springs back), turning ink at the squeeze, and the icon nudges 2px.
+ *   One per view, so the movement points at the main thing.
  * - outline / secondary: line border; border and text firm up to ink.
  * - ghost (quiet): rests faded, comes up to full ink on a light well.
  * Every tier drops 1px when pressed. Square corners throughout.
@@ -18,7 +19,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "relative isolate overflow-hidden border-brand bg-brand font-medium text-white before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-foreground before:transition-transform before:duration-[280ms] before:ease-[cubic-bezier(.2,.7,.2,1)] before:content-[''] hover:border-foreground hover:before:scale-x-100 focus-visible:before:scale-x-100 [&>svg]:transition-transform [&>svg]:duration-[280ms] hover:[&>svg]:translate-x-0.5 motion-reduce:before:transition-none",
+          "border-brand bg-brand font-medium text-white hover:border-foreground hover:bg-foreground hover:animate-[btn-blink_240ms_cubic-bezier(.3,0,.2,1)] focus-visible:bg-foreground [&>svg]:transition-transform [&>svg]:duration-[240ms] hover:[&>svg]:translate-x-0.5 motion-reduce:hover:animate-none",
         destructive:
           "border-alarm bg-white text-alarm hover:bg-alarm hover:text-white",
         outline:

@@ -26,7 +26,7 @@ interface NavBarProps {
 
 // Redesign primary button, as a link (same tier as <Button>, sized for the header).
 const JOIN_CLS =
-  "relative isolate inline-flex h-9 items-center justify-center overflow-hidden border border-brand bg-brand px-4 text-[14px] font-medium text-white transition-colors before:absolute before:inset-0 before:-z-10 before:origin-left before:scale-x-0 before:bg-foreground before:transition-transform before:duration-[280ms] before:content-[''] hover:border-foreground hover:before:scale-x-100 active:translate-y-px";
+  "inline-flex h-9 items-center justify-center border border-brand bg-brand px-4 text-[14px] font-medium text-white transition-colors hover:border-foreground hover:bg-foreground hover:animate-[btn-blink_240ms_cubic-bezier(.3,0,.2,1)] motion-reduce:hover:animate-none active:translate-y-px";
 
 export function NavBar({ isLoggedIn, username, userId, unreadCount, unreadNotifications, signOut, role }: NavBarProps) {
   const isArtist = role === "artist" || role === "owner";
