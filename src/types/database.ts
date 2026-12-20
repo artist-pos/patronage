@@ -1672,6 +1672,10 @@ export interface PublicArtworkMedia {
   caption: string | null;
   alt_text: string | null;
   position: number;
+  /** Migration 241: the assessment or maintenance record this photo documents. */
+  assessment_id: string | null;
+  maintenance_event_id: string | null;
+  stage: "before" | "during" | "after" | null;
   created_at: string;
 }
 
@@ -1717,4 +1721,122 @@ export interface PublicArtSuggestion {
   reviewed_by: string | null;
   reviewed_at: string | null;
   created_at: string;
+}
+
+// ── Collections, conservation and maintenance (migration 241) ───────────────
+// Private to each organisation (a partner profile). Public pages never read these tables, only
+// public_artwork_organisations and the public timeline.
+
+/** partner_members.role. The organisation's own login is always an owner. */
+export type OrgMemberRole = "owner" | "collection-manager" | "assessor" | "viewer";
+
+export type MaintenanceKind =
+  | "inspection" | "cleaning" | "repair" | "restoration" | "conservation" | "graffiti-removal"
+  | "component-replacement" | "relocation" | "deinstallation" | "other";
+
+export interface OrganisationArtwork {
+  id: string;
+  organisation_id: string;
+  artwork_id: string;
+  role: "owner" | "custodian" | "commissioner" | "maintainer" | "funder" | "landowner" | "lender";
+  starts_on: string | null;
+  ends_on: string | null;
+  accession_number: string | null;
+  is_public: boolean;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+/** Row of the public_artwork_organisations view: what the public may see of a relationship. */
+export type PublicArtworkOrganisation = Pick<OrganisationArtwork, "artwork_id" | "organisation_id" | "role" | "starts_on" | "ends_on">;
+
+export type ArtworkCondition = "excellent" | "good" | "fair" | "poor" | "critical";
+
+/** Append-only: a correction is a new row with supersedes_id. */
+export interface ArtworkConditionAssessment {
+  id: string;
+  artwork_id: string;
+  organisation_id: string;
+  assessed_on: string;
+  assessor_name: string;
+  assessor_profile_id: string | null;
+  condition: ArtworkCondition;
+  observations: string | null;
+  risks: string[];
+  recommended_action: string | null;
+  next_assessment_on: string | null;
+  supersedes_id: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+/** Row of the artwork_current_condition view. */
+export interface ArtworkCurrentCondition {
+  organisation_id: string;
+  artwork_id: string;
+  assessment_id: string;
+  assessed_on: string;
+  condition: ArtworkCondition;
+  risks: string[];
+  recommended_action: string | null;
+  next_assessment_on: string | null;
+}
+
+export interface ArtworkMaintenanceTask {
+  id: string;
+  artwork_id: string;
+  organisation_id: string;
+  title: string;
+  description: string | null;
+  kind: MaintenanceKind | null;
+  priority: "urgent" | "high" | "normal" | "low";
+  due_on: string | null;
+  assigned_to_profile_id: string | null;
+  assigned_to_name: string | null;
+  status: "open" | "scheduled" | "in-progress" | "done" | "cancelled";
+  completed_on: string | null;
+  source_assessment_id: string | null;
+  recurrence_months: number | null;
+  follows_task_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface ArtworkMaintenanceEvent {
+  id: string;
+  artwork_id: string;
+  organisation_id: string;
+  kind: MaintenanceKind;
+  started_on: string | null;
+  completed_on: string | null;
+  performed_by: string | null;
+  performed_by_profile_id: string | null;
+  description: string | null;
+  cost_amount: number | null;
+  cost_currency: string | null;
+  task_id: string | null;
+  /** When set on a completed event, this wording (only) goes on the public timeline. */
+  public_summary: string | null;
+  public_event_id: string | null;
+  created_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface CollectionDocument {
+  id: string;
+  organisation_id: string;
+  artwork_id: string | null;
+  assessment_id: string | null;
+  maintenance_event_id: string | null;
+  task_id: string | null;
+  kind: "quote" | "invoice" | "report" | "contract" | "risk-assessment" | "drawing" | "correspondence" | "other";
+  title: string;
+  /** In the private "collection-documents" bucket, under org/<organisation_id>/. */
+  storage_path: string;
+  uploaded_by: string | null;
+  uploaded_at: string;
 }
