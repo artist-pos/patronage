@@ -7,7 +7,9 @@
  * inputs. Server actions check `formData.get(HONEYPOT_FIELD)` (or the
  * equivalent object field) and silently no-op when it's filled.
  */
-export const HONEYPOT_FIELD = "hp_url";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
+
+export { HONEYPOT_FIELD };
 
 export function HoneypotField() {
   return (

@@ -1,6 +1,6 @@
 # Public art registry and collections: schema design
 
-Status: revised 2026-12-20 after review. Domain 1 is written as migration 240 (not yet run) with its loader; domains 2–4 are design only.
+Status: 2026-12-20. Domain 1 is migration 240 (run, 8,199 works loaded); domains 2 and 3 are migration 241 (run, empty); migration 242 adds the suggestion photo buckets (not yet run). Domain 4 is design only. Pages: `/public-art/[country]/[place]/[work]`, `/public-art/suggest`, `/a/[code]`, review at `/admin/public-art`.
 
 ## The principle
 

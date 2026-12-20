@@ -110,7 +110,8 @@ export function MobileTabBar({ isLoggedIn, username, role }: Props) {
 
   // A work page is the artwork and its buy or enquire actions; the bar only
   // sits on top of them, so it steps aside there.
-  const onWorkPage = /^\/[^/]+\/works\/[^/]+/.test(pathname);
+  // Public art work pages have their own Directions bar in the same place.
+  const onWorkPage = /^\/[^/]+\/works\/[^/]+/.test(pathname) || /^\/public-art\/[^/]+\/[^/]+\/[^/]+/.test(pathname);
 
   const homeActive = pathname === "/";
   const exploreActive = pathname === "/feed" || pathname.startsWith("/feed/") || pathname === "/works";

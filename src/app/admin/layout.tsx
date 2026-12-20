@@ -21,6 +21,7 @@ const NAV = [
   { href: "/admin/orphaned-users", label: "Orphaned Users" },
   { href: "/admin/social", label: "Social" },
   { href: "/admin/rabobank", label: "Rabobank pilot" },
+  { href: "/admin/public-art", label: "Public art" },
   { href: "/dashboard?view=partner", label: "Open Calls" },
 ];
 
