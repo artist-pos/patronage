@@ -32,7 +32,7 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
 | Upper Hutt City Council, Points of Interest (art layer) | CC BY 4.0 | 62 | Title, artist, type, installation date. |
 
 Open data alone: **2,665 works**. With the facts-only sources below, the map has
-**4,242 works**, 475 of them confirmed by more than one source. 2,592 name an artist.
+**4,361 works**.
 
 Credit line in use: "© OpenStreetMap contributors (ODbL), Wikidata (CC0), Christchurch City Council
 and Upper Hutt City Council (CC BY 4.0)".
@@ -46,7 +46,7 @@ link back on every work. We take no photographs and no written descriptions.
 `data/nz-facts-art.json`, then merges everything into `data/nz-public-art.json`, which the map reads.
 
 Collected as facts only: publicart.nz, Watch This Space (its public mural pages, about one every
-0.7 seconds, never its `/api`), Auckland Council Art Collection, Graffiato, the Horowhenua and
+0.7 seconds, never its `/api`), Auckland Council Art Collection, Graffiato, Boon, the Horowhenua and
 Horowhenua Chorus cabinet Google My Map, New Plymouth District Council and Waka Kotahi.
 
 **Not collected, because their terms forbid it:** Marlborough District Council and Street Art Cities.
@@ -60,7 +60,7 @@ Ask the sources below before using their photos or descriptions, or before any p
 | Auckland Council, [aucklandpublicart.com](https://www.aucklandpublicart.com) | 385 (already in the Culture Mode demo) | Full collection records and photos | No licence on the site | Auckland Council Public Art team. **The live demo already shows six of these works' photos, so this one is urgent.** |
 | [Graffiato](https://taupostreetart.com/map/) (Taupō) | 75 | Title, coordinates, status (completed, work in progress, "gone, but not forgotten"), thumbnail, link | No licence | Graffiato festival team |
 | Chorus cabinet art | Hundreds nationally. Example: Horowhenua's map has 23. | Council-made Google My Maps per district, which export cleanly to KML. Chorus's gallery has photos but no locations. | Chorus owns the designs. Council maps have no stated licence. | Chorus, with an offer: a better map with images for their programme. Then each council that made a map. |
-| Boon (Kirikiriroa Hamilton) | About 100 murals (not collected yet) | Boon's own map page is gone (404), and no other Hamilton mural map was found. (tourismhamilton.com is Hamilton, Ontario.) | No licence | Boon Arts: ask for their mural list. |
+| Boon (Kirikiriroa Hamilton) | 119, collected as facts | [Murals and map](https://www.boonarts.co.nz/murals-and-map): artist, festival and year, address, removed or not, coordinates, photos, artist bios | No licence | Boon Arts |
 | New Plymouth District Council, Public Art and Trail Routes | 24 | Title, artist, type, year, commissioner, narrative | No licence on the layer | NPDC GIS team. Their GeoHub may already carry a general open licence: worth one email. |
 | Waka Kotahi NZTA, Kaikōura tekoteko, pouwhenua and murals | 21 | Type and location only | No licence on the layer | NZTA. Small, but culturally significant. |
 

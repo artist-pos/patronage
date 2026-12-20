@@ -144,6 +144,51 @@ async function graffiato() {
   });
 }
 
+// ── Boon (Kirikiriroa Hamilton street art festival, sculpture trail, light works) ──
+// Its murals-and-map page carries a JSON list of markers.
+const BOON_TYPES = { SAF: "Mural", BOC: "Mural", BST: "Sculpture (temporary trail)", BAD: "Light installation (temporary)" };
+async function boon() {
+  const page = "https://www.boonarts.co.nz/murals-and-map";
+  const html = await getText(page);
+  const at = html.indexOf('"artworkMapUrl"');
+  if (at < 0) throw new Error("marker list not found");
+  // walk back to the array's opening bracket, then match brackets to its end
+  let start = html.lastIndexOf('[{"id":', at);
+  let depth = 0, end = -1, inStr = false;
+  for (let i = start; i < html.length; i++) {
+    const ch = html[i];
+    if (inStr) { if (ch === "\\") i++; else if (ch === '"') inStr = false; continue; }
+    if (ch === '"') inStr = true;
+    else if (ch === "[" || ch === "{") depth++;
+    else if ((ch === "]" || ch === "}") && --depth === 0) { end = i + 1; break; }
+  }
+  const markers = JSON.parse(html.slice(start, end));
+  return markers.filter((m) => m.position?.lat).map((m) => {
+    const artists = [];
+    (function walk(o) {
+      if (!o || typeof o !== "object") return;
+      if (o.taxonomy === "boon_artist" && o.name) artists.push(decode(o.name));
+      for (const v of Object.values(o)) if (v && typeof v === "object") walk(v);
+    })(m);
+    const festival = (m.festivals || [])[0]?.name || "";
+    const code = festival.split(" ")[0];
+    const t = clean(decode(m.title || ""));
+    const gone = /removed|no longer/i.test(`${m.title} ${m.location} ${m.note}`);
+    return {
+      title: t && !/^(19|20)\d\d\b/.test(t) ? t : null,
+      artists: [...new Set(artists)].map(clean).filter(Boolean),
+      type: BOON_TYPES[code] || "Mural",
+      year: year(festival) ?? year(m.title),
+      materials: null, dimensions: null,
+      lat: m.position.lat, lng: m.position.lng,
+      place: gone ? "Kirikiriroa Hamilton" : clean(decode(m.location || "")) || "Kirikiriroa Hamilton",
+      status: gone ? "Removed" : null,
+      wikidata: null,
+      sources: [src("Boon", m.artistUrl || page, festival || null)],
+    };
+  });
+}
+
 // ── Council Google My Maps (Chorus cabinets) ─────────────────────────────────
 const MY_MAPS = [
   { mid: "16-cE7Bi6V8sw-nKf-GF6SgjvxzbZGys", name: "Horowhenua District Council", type: "Chorus cabinet", place: "Horowhenua" },
@@ -190,11 +235,11 @@ async function nzta() {
 
 // ── Run ──────────────────────────────────────────────────────────────────────
 const got = {};
-for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, myMaps, newPlymouth, nzta, wts: watchThisSpace })) {
+for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, boon, myMaps, newPlymouth, nzta, wts: watchThisSpace })) {
   try { got[k] = await fn(); console.log(`${k}: ${got[k].length}`); }
   catch (e) { got[k] = []; console.log(`${k}: FAILED (${e.message})`); }
 }
-const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, got.graffiato, got.myMaps, got.nzta]).filter(inNZ);
+const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, got.graffiato, got.boon, got.myMaps, got.nzta]).filter(inNZ);
 writeFileSync(join(DATA, "nz-facts-art.json"), JSON.stringify({
   generated: new Date().toISOString(),
   note: "Facts only, from sources that state no licence. No photographs or descriptions. Each record links back to its source. See docs/nz-public-art-sources.md.",
@@ -206,7 +251,7 @@ const open = JSON.parse(readFileSync(join(DATA, "nz-open-art.json"), "utf8"));
 const osmFirst = open.artworks.filter((r) => r.sources[0].name === "OpenStreetMap");
 const restOpen = open.artworks.filter((r) => r.sources[0].name !== "OpenStreetMap");
 const all = merge([restOpen.filter((r) => r.sources[0].name === "Wikidata"), got.publicart, got.auckland,
-  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, got.graffiato, got.myMaps, got.nzta, osmFirst])
+  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, got.graffiato, got.boon, got.myMaps, got.nzta, osmFirst])
   .filter(inNZ)
   .map(({ id, ...r }, i) => ({ id: `art-${i + 1}`, ...r }));
 
