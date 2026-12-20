@@ -1481,3 +1481,101 @@ export interface LocalBoard {
 export interface CityWithRegion extends City {
   region: Pick<Region, "id" | "slug" | "name" | "name_maori">;
 }
+
+// ── Public art registry (migration 240) ──────────────────────────────────────
+
+export type PublicArtType =
+  | "sculpture" | "statue" | "memorial" | "fountain" | "mural" | "mosaic" | "window" | "painted-box" | "pou" | "other";
+
+export type PublicArtStatus =
+  | "standing" | "partly-visible" | "in-progress" | "covered" | "removed" | "destroyed" | "in-storage" | "lost" | "private";
+
+/** The address level under a country: a town or city, or a district for works outside towns. */
+export interface PublicArtPlace {
+  id: string;
+  country_code: string;
+  country_slug: string;
+  slug: string;
+  name: string;
+  name_maori: string | null;
+  kind: "city" | "town" | "village" | "hamlet" | "district";
+  region_id: string | null;
+  district: string | null;
+  city_id: string | null;
+  lat: number | null;
+  lng: number | null;
+  created_at: string;
+}
+
+export interface PublicArtwork {
+  id: string;
+  legacy_id: string | null;
+  short_code: number;
+  place_id: string;
+  slug: string;
+  title: string | null;
+  type: PublicArtType;
+  type_raw: string | null;
+  year: number | null;
+  materials: string | null;
+  dimensions: string | null;
+  status: PublicArtStatus;
+  status_raw: string | null;
+  country_code: string;
+  region_id: string | null;
+  district: string | null;
+  locality: string | null;
+  suburb: string | null;
+  lat: number;
+  lng: number;
+  wikidata: string | null;
+  is_indexable: boolean;
+  is_published: boolean;
+  claimed_by: string | null;
+  claimed_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface PublicArtworkArtist {
+  artwork_id: string;
+  position: number;
+  name: string;
+  profile_id: string | null;
+}
+
+export interface PublicArtworkSource {
+  id: string;
+  artwork_id: string;
+  name: string;
+  url: string | null;
+  licence: string;
+  licence_url: string | null;
+  is_open: boolean;
+  retrieved_at: string | null;
+  created_at: string;
+}
+
+export interface PublicArtSuggestion {
+  id: string;
+  kind: "new" | "correction" | "information" | "own-work";
+  artwork_id: string | null;
+  title: string | null;
+  artist: string | null;
+  type: string | null;
+  year: number | null;
+  materials: string | null;
+  lat: number | null;
+  lng: number | null;
+  address: string | null;
+  details: string | null;
+  source_url: string | null;
+  photo_path: string | null;
+  photo_licence_given: boolean;
+  submitter_email: string | null;
+  submitter_profile_id: string | null;
+  status: "new" | "accepted" | "dismissed" | "duplicate";
+  reviewed_by: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+}

@@ -1,0 +1,604 @@
+{
+ "total": 8364,
+ "completeness": {
+  "title": "6672 (80%)",
+  "artists": "5955 (71%)",
+  "type": "7970 (95%)",
+  "year": "4217 (50%)",
+  "materials": "1608 (19%)",
+  "dimensions": "864 (10%)",
+  "place": "6672 (80%)",
+  "status": "1677 (20%)",
+  "wikidata": "691 (8%)"
+ },
+ "untitled": 1848,
+ "coords": {
+  "outsideNZ": 0,
+  "outsideNZSample": [],
+  "lowPrecision": 81,
+  "stackedPoints": 9,
+  "stackedWorks": 42,
+  "worstStacks": [
+   [
+    "-37.787669561861236,175.28354947567138",
+    15
+   ],
+   [
+    "-36.85927861278465,174.78360772132874",
+    5
+   ],
+   [
+    "-43.52323,172.584499",
+    4
+   ],
+   [
+    "-36.88730966868115,174.6355175971985",
+    3
+   ],
+   [
+    "-37.7885318,175.3196417",
+    3
+   ],
+   [
+    "-40.38542226292441,175.61736702919006",
+    3
+   ],
+   [
+    "-38.683516938404,176.05192191740898",
+    3
+   ],
+   [
+    "-36.85937,174.75396",
+    3
+   ]
+  ]
+ },
+ "duplicates": {
+  "count": 883,
+  "strong": 365,
+  "probable": 225,
+  "review": 293,
+  "withinOneSource": 636,
+  "sample": [
+   {
+    "a": "art-70",
+    "b": "art-8060",
+    "m": 3,
+    "why": "artist",
+    "ta": "The Bucket Fountain",
+    "tb": null,
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "probable",
+    "sameSource": false
+   },
+   {
+    "a": "art-119",
+    "b": "art-2167",
+    "m": 56,
+    "why": "title",
+    "ta": "Call Me Snake",
+    "tb": "Call me snake",
+    "src": [
+     "Wikidata",
+     "Watch This Space"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-137",
+    "b": "art-3628",
+    "m": 41,
+    "why": "title",
+    "ta": "Crossed Horns",
+    "tb": "Crossed Horns",
+    "src": [
+     "Wikidata",
+     "NZ Outdoor Art"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-142",
+    "b": "art-3389",
+    "m": 60,
+    "why": "title",
+    "ta": "Manurewa",
+    "tb": "Manurewa",
+    "src": [
+     "Wikidata",
+     "NZ Outdoor Art"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-151",
+    "b": "art-3421",
+    "m": 55,
+    "why": "title",
+    "ta": "Thought Pattern",
+    "tb": "Thought Pattern",
+    "src": [
+     "Wikidata",
+     "NZ Outdoor Art"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-236",
+    "b": "art-3274",
+    "m": 58,
+    "why": "title",
+    "ta": "Rongo-Ma-Tane",
+    "tb": "Rongo ma Tane",
+    "src": [
+     "Wikidata",
+     "NZ Outdoor Art"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-249",
+    "b": "art-7293",
+    "m": 12,
+    "why": "title",
+    "ta": "Urban Forest",
+    "tb": "Urban Forest",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-249",
+    "b": "art-7294",
+    "m": 16,
+    "why": "title",
+    "ta": "Urban Forest",
+    "tb": "Urban Forest",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7489",
+    "m": 9,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7490",
+    "m": 11,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7491",
+    "m": 6,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7492",
+    "m": 3,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7493",
+    "m": 7,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7494",
+    "m": 9,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   },
+   {
+    "a": "art-267",
+    "b": "art-7495",
+    "m": 13,
+    "why": "title",
+    "ta": "Akau Tangi",
+    "tb": "Ākau Tangi",
+    "src": [
+     "Wikidata",
+     "OpenStreetMap"
+    ],
+    "grade": "strong",
+    "sameSource": false
+   }
+  ]
+ },
+ "openBacked": 2665,
+ "types": {
+  "distinct": 167,
+  "top": [
+   [
+    "Mural",
+    3158
+   ],
+   [
+    "sculpture",
+    1104
+   ],
+   [
+    "Painted utility box",
+    958
+   ],
+   [
+    "Sculpture",
+    696
+   ],
+   [
+    "(none)",
+    394
+   ],
+   [
+    "statue",
+    305
+   ],
+   [
+    "mural",
+    217
+   ],
+   [
+    "Public art",
+    180
+   ],
+   [
+    "Pou",
+    153
+   ],
+   [
+    "Graffiti",
+    97
+   ],
+   [
+    "pouwhenua",
+    85
+   ],
+   [
+    "installation",
+    68
+   ],
+   [
+    "Window(s)",
+    44
+   ],
+   [
+    "Power box paintings",
+    40
+   ],
+   [
+    "Small stuff",
+    37
+   ],
+   [
+    "Transitional City Project",
+    37
+   ],
+   [
+    "big thing in New Zealand",
+    36
+   ],
+   [
+    "Utility box",
+    32
+   ],
+   [
+    "Painting",
+    30
+   ],
+   [
+    "painting",
+    29
+   ],
+   [
+    "Paste-Up / Paper",
+    28
+   ],
+   [
+    "Artwork",
+    27
+   ],
+   [
+    "Culture / Heritage",
+    27
+   ],
+   [
+    "Wall Mounted Sculpture",
+    26
+   ],
+   [
+    "Chorus cabinet",
+    23
+   ]
+  ]
+ },
+ "statuses": {
+  "distinct": 16,
+  "all": [
+   [
+    "(none)",
+    6687
+   ],
+   [
+    "Viewable",
+    542
+   ],
+   [
+    "Publicly visible",
+    481
+   ],
+   [
+    "Gone",
+    263
+   ],
+   [
+    "In Service",
+    143
+   ],
+   [
+    "Active",
+    68
+   ],
+   [
+    "Completed",
+    64
+   ],
+   [
+    "Removed",
+    28
+   ],
+   [
+    "Partly viewable",
+    23
+   ],
+   [
+    "In storage",
+    22
+   ],
+   [
+    "Destroyed",
+    17
+   ],
+   [
+    "Lost, whereabouts unknown",
+    13
+   ],
+   [
+    "Decommissioned",
+    5
+   ],
+   [
+    "In a private location",
+    4
+   ],
+   [
+    "Covered or painted over",
+    3
+   ],
+   [
+    "Work in Progress",
+    1
+   ]
+  ]
+ },
+ "years": {
+  "present": 4217,
+  "outOfRange": [
+   [
+    "art-2858",
+    "John Ballance",
+    1839
+   ],
+   [
+    "art-4902",
+    "Berrymans Lane 6",
+    207
+   ],
+   [
+    "art-6463",
+    "Three Portraits",
+    202
+   ]
+  ]
+ },
+ "sources": [
+  {
+   "source": "NZ Outdoor Art",
+   "works": 4064,
+   "onlySource": 3463,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "OpenStreetMap",
+   "works": 2075,
+   "onlySource": 1537,
+   "licence": "ODbL 1.0"
+  },
+  {
+   "source": "Watch This Space",
+   "works": 832,
+   "onlySource": 767,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Wikidata",
+   "works": 683,
+   "onlySource": 195,
+   "licence": "CC0 1.0"
+  },
+  {
+   "source": "publicart.nz",
+   "works": 546,
+   "onlySource": 433,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Auckland Council Art Collection",
+   "works": 385,
+   "onlySource": 115,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Rotorua Lakes Council",
+   "works": 167,
+   "onlySource": 154,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Coastal Arts Trail",
+   "works": 163,
+   "onlySource": 129,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Christchurch City Council",
+   "works": 143,
+   "onlySource": 123,
+   "licence": "CC BY 4.0"
+  },
+  {
+   "source": "Boon",
+   "works": 119,
+   "onlySource": 119,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "New Plymouth District Council",
+   "works": 89,
+   "onlySource": 86,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Wellington City Council",
+   "works": 80,
+   "onlySource": 77,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Graffiato",
+   "works": 75,
+   "onlySource": 75,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Upper Hutt City Council",
+   "works": 62,
+   "onlySource": 59,
+   "licence": "CC BY 4.0"
+  },
+  {
+   "source": "Wellington Sculpture Trust",
+   "works": 29,
+   "onlySource": 1,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Whanganui street art map",
+   "works": 27,
+   "onlySource": 22,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Kaikōura street art map",
+   "works": 26,
+   "onlySource": 26,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Horowhenua District Council",
+   "works": 23,
+   "onlySource": 23,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Waka Kotahi NZ Transport Agency",
+   "works": 21,
+   "onlySource": 21,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Palmerston North City Council",
+   "works": 17,
+   "onlySource": 13,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "Gore District Council",
+   "works": 15,
+   "onlySource": 15,
+   "licence": "No licence stated · facts only"
+  },
+  {
+   "source": "South Wairarapa District Council",
+   "works": 13,
+   "onlySource": 12,
+   "licence": "No licence stated · facts only"
+  }
+ ]
+}

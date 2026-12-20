@@ -1,0 +1,289 @@
+{
+ "boundaries": {
+  "regions": 17,
+  "districts": 66,
+  "places": 6432
+ },
+ "noRegion": 0,
+ "noDistrict": 7,
+ "placedByLocality": 7473,
+ "placedByDistrict": 891,
+ "distinctPlaces": 379,
+ "placesWithOneWork": 134,
+ "placesWith10Plus": 74,
+ "topPlaces": [
+  [
+   "auckland",
+   2428
+  ],
+  [
+   "christchurch",
+   1522
+  ],
+  [
+   "wellington",
+   414
+  ],
+  [
+   "rotorua",
+   276
+  ],
+  [
+   "hamilton",
+   249
+  ],
+  [
+   "taupo",
+   189
+  ],
+  [
+   "new-plymouth",
+   157
+  ],
+  [
+   "palmerston-north",
+   132
+  ],
+  [
+   "dunedin",
+   128
+  ],
+  [
+   "whangarei",
+   124
+  ],
+  [
+   "whanganui",
+   111
+  ],
+  [
+   "gisborne",
+   106
+  ],
+  [
+   "nelson",
+   81
+  ],
+  [
+   "napier",
+   75
+  ],
+  [
+   "pukekohe",
+   75
+  ]
+ ],
+ "regions": [
+  [
+   "Auckland",
+   2768
+  ],
+  [
+   "Canterbury",
+   1918
+  ],
+  [
+   "Waikato",
+   987
+  ],
+  [
+   "Wellington",
+   607
+  ],
+  [
+   "Bay of Plenty",
+   530
+  ],
+  [
+   "Manawatū-Whanganui",
+   325
+  ],
+  [
+   "Northland",
+   212
+  ],
+  [
+   "Otago",
+   209
+  ],
+  [
+   "Taranaki",
+   177
+  ],
+  [
+   "Hawke's Bay",
+   141
+  ],
+  [
+   "Southland",
+   128
+  ],
+  [
+   "Gisborne",
+   110
+  ],
+  [
+   "Nelson",
+   94
+  ],
+  [
+   "West Coast",
+   78
+  ],
+  [
+   "Tasman",
+   56
+  ],
+  [
+   "Marlborough",
+   24
+  ]
+ ],
+ "types": [
+  [
+   "mural",
+   3637
+  ],
+  [
+   "sculpture",
+   2052
+  ],
+  [
+   "painted-box",
+   1054
+  ],
+  [
+   "other",
+   845
+  ],
+  [
+   "pou",
+   325
+  ],
+  [
+   "statue",
+   323
+  ],
+  [
+   "mosaic",
+   58
+  ],
+  [
+   "window",
+   44
+  ],
+  [
+   "memorial",
+   17
+  ],
+  [
+   "fountain",
+   9
+  ]
+ ],
+ "statuses": [
+  [
+   "standing",
+   7985
+  ],
+  [
+   "removed",
+   296
+  ],
+  [
+   "partly-visible",
+   23
+  ],
+  [
+   "in-storage",
+   22
+  ],
+  [
+   "destroyed",
+   17
+  ],
+  [
+   "lost",
+   13
+  ],
+  [
+   "private",
+   4
+  ],
+  [
+   "covered",
+   3
+  ],
+  [
+   "in-progress",
+   1
+  ]
+ ],
+ "slugCollisionsResolved": 1245,
+ "longestUrl": 117,
+ "cityMatch": {
+  "patronageCities": 93,
+  "placesMatchingACity": 74,
+  "worksInMatchingPlaces": 7085,
+  "citiesWithNoWorks": 19
+ },
+ "sample": [
+  [
+   "Sir Dove-Myer Robinson statue",
+   "Auckland",
+   "Aotea Arts Quarter",
+   "Auckland",
+   "/public-art/new-zealand/auckland/sir-dove-myer-robinson-statue-tobias-twiss"
+  ],
+  [
+   "Energy Device",
+   "Christchurch",
+   "University Of Canterbury",
+   "Christchurch City",
+   "/public-art/new-zealand/christchurch/energy-device-andrew-drummond"
+  ],
+  [
+   "Welles St",
+   "Christchurch",
+   "Sydenham",
+   "Christchurch City",
+   "/public-art/new-zealand/christchurch/welles-st-jacob-yikes"
+  ],
+  [
+   "Ngaa uri whakaheke o Tamaoho",
+   "Pukekohe",
+   "Reynolds Green",
+   "Auckland",
+   "/public-art/new-zealand/pukekohe/ngaa-uri-whakaheke-o-tamaoho"
+  ],
+  [
+   "Seccombes Rd",
+   "Auckland",
+   "Newmarket",
+   "Auckland",
+   "/public-art/new-zealand/auckland/seccombes-rd"
+  ],
+  [
+   "Henderson",
+   "Auckland",
+   null,
+   "Auckland",
+   "/public-art/new-zealand/auckland/henderson-kakano-youth-arts-collective-2"
+  ],
+  [
+   "All Together Now",
+   "Invercargill",
+   "Avenal",
+   "Invercargill City",
+   "/public-art/new-zealand/invercargill/all-together-now-kell-sunshine"
+  ],
+  [
+   null,
+   "Rotorua",
+   "Pukeroa (Rotorua Hospital)",
+   "Rotorua Lakes District",
+   "/public-art/new-zealand/rotorua/untitled-pukeroa-rotorua-hospital"
+  ]
+ ],
+ "unplaced": []
+}
