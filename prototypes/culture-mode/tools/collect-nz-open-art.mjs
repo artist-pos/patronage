@@ -1,5 +1,5 @@
 // Collects public artworks in Aotearoa from openly licensed sources only, into one dataset:
-//   data/nz-open-art.json   (read by map.html)
+//   data/nz-open-art.json   (then collect-nz-facts-art.mjs adds the rest for map.html)
 //
 //   node prototypes/culture-mode/tools/collect-nz-open-art.mjs
 //
@@ -20,7 +20,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const OUT = join(dirname(fileURLToPath(import.meta.url)), "..", "data", "nz-open-art.json");
-const UA = { "User-Agent": "nz-public-art-map/0.1 (concept prototype)" };
+import { getJson, clean, year, splitArtists, merge, inNZ } from "./art-merge.mjs";
 
 const LIC = {
   osm: { name: "OpenStreetMap", licence: "ODbL 1.0", credit: "© OpenStreetMap contributors", licenceUrl: "https://www.openstreetmap.org/copyright" },
@@ -28,28 +28,6 @@ const LIC = {
   ccc: { name: "Christchurch City Council", licence: "CC BY 4.0", credit: "Christchurch City Council, Public Place Art", licenceUrl: "https://creativecommons.org/licenses/by/4.0/" },
   uhcc: { name: "Upper Hutt City Council", licence: "CC BY 4.0", credit: "Upper Hutt City Council, Points of Interest", licenceUrl: "https://creativecommons.org/licenses/by/4.0/" },
 };
-
-async function getJson(url, init = {}) {
-  for (let attempt = 1; ; attempt++) {
-    try {
-      const r = await fetch(url, { ...init, headers: { ...UA, ...(init.headers || {}) }, signal: AbortSignal.timeout(180000) });
-      if (!r.ok) throw new Error(`HTTP ${r.status} ${url.slice(0, 80)}`);
-      return await r.json();
-    } catch (e) {
-      if (attempt >= 3) throw e;
-      await new Promise((res) => setTimeout(res, 5000 * attempt));
-    }
-  }
-}
-
-const clean = (s) => (typeof s === "string" ? s.replace(/\s+/g, " ").trim() : s) || null;
-const year = (v) => {
-  if (v == null || v === "") return null;
-  if (typeof v === "number") return v > 3000 ? new Date(v).getUTCFullYear() : v;
-  const m = String(v).match(/\b(1[6-9]\d\d|20\d\d)\b/);
-  return m ? Number(m[1]) : null;
-};
-const splitArtists = (s) => (s ? String(s).split(/\s*(?:;|\s&\s|\band\b|,\s(?=[A-Z]))\s*/).map(clean).filter((a) => a && !/^(unknown|anonymous|n\/?a|\?)$/i.test(a)) : []);
 
 // ── OpenStreetMap ────────────────────────────────────────────────────────────
 async function osm() {
@@ -184,52 +162,6 @@ async function upperHutt() {
     });
 }
 
-// ── Merge duplicates across sources ──────────────────────────────────────────
-const norm = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9 ]/g, " ").replace(/\b(the|a|of|and)\b/g, " ").replace(/\s+/g, " ").trim();
-const tokens = (s) => new Set(norm(s).split(" ").filter((w) => w.length > 2));
-function similar(a, b) {
-  if (!a || !b) return false;
-  if (norm(a) === norm(b)) return true;
-  const A = tokens(a), B = tokens(b);
-  if (!A.size || !B.size) return false;
-  let n = 0; for (const t of A) if (B.has(t)) n++;
-  return n / Math.min(A.size, B.size) >= 0.6;
-}
-function metres(a, b) {
-  const R = 6371000, toR = Math.PI / 180;
-  const dLat = (b.lat - a.lat) * toR, dLng = (b.lng - a.lng) * toR;
-  const h = Math.sin(dLat / 2) ** 2 + Math.cos(a.lat * toR) * Math.cos(b.lat * toR) * Math.sin(dLng / 2) ** 2;
-  return 2 * R * Math.asin(Math.sqrt(h));
-}
-function absorb(into, r) {
-  for (const k of ["title", "type", "year", "materials", "place", "status", "wikidata"]) if (into[k] == null && r[k] != null) into[k] = r[k];
-  for (const a of r.artists) if (!into.artists.some((x) => norm(x) === norm(a))) into.artists.push(a);
-  into.sources.push(...r.sources);
-}
-
-function merge(lists) {
-  const out = [];
-  const byQid = new Map();
-  // grid for proximity lookups (~0.002° cells)
-  const grid = new Map();
-  const cell = (r) => `${Math.floor(r.lat / 0.002)}:${Math.floor(r.lng / 0.002)}`;
-  for (const list of lists) for (const r of list) {
-    let hit = r.wikidata ? byQid.get(r.wikidata) : null;
-    if (!hit) {
-      const [cy, cx] = cell(r).split(":").map(Number);
-      for (let dy = -1; dy <= 1 && !hit; dy++) for (let dx = -1; dx <= 1 && !hit; dx++)
-        for (const o of grid.get(`${cy + dy}:${cx + dx}`) || [])
-          if (o.sources[0].name !== r.sources[0].name && metres(o, r) < 40 && similar(o.title, r.title)) { hit = o; break; }
-    }
-    if (hit) { absorb(hit, r); if (r.wikidata) byQid.set(r.wikidata, hit); continue; }
-    const rec = { ...r, artists: [...r.artists], sources: [...r.sources] };
-    out.push(rec);
-    if (rec.wikidata) byQid.set(rec.wikidata, rec);
-    const k = cell(rec); if (!grid.has(k)) grid.set(k, []); grid.get(k).push(rec);
-  }
-  return out;
-}
-
 // ── Run ──────────────────────────────────────────────────────────────────────
 const got = {};
 for (const [k, fn] of Object.entries({ wikidata, ccc: christchurch, uhcc: upperHutt, osm })) {
@@ -239,7 +171,7 @@ for (const [k, fn] of Object.entries({ wikidata, ccc: christchurch, uhcc: upperH
 // Wikidata first (best titles and creators), then councils, then OSM fills the rest.
 const artworks = merge([got.wikidata, got.ccc, got.uhcc, got.osm])
   // keep the islands of Aotearoa only (OSM's NZ area also covers the Realm)
-  .filter((r) => r.lat < -33 && r.lat > -48 && r.lng > 165 && r.lng < 179.9)
+  .filter(inNZ)
   .map((r, i) => ({ id: `nz-${i + 1}`, ...r }));
 
 const counts = Object.fromEntries(Object.keys(LIC).map((k) => [LIC[k].name, artworks.filter((r) => r.sources.some((s) => s.name === LIC[k].name)).length]));

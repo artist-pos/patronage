@@ -91,13 +91,17 @@
 <div class="credits" id="credits"></div>
 
 <script>
-const SOURCES = {
-  "Wikidata":                  { colour: "#7c3aed" },
-  "Christchurch City Council": { colour: "#dc2626" },
-  "Upper Hutt City Council":   { colour: "#0891b2" },
-  "OpenStreetMap":             { colour: "#16a34a" },
+const COLOURS = {
+  "Wikidata": "#7c3aed", "publicart.nz": "#b45309", "Auckland Council Art Collection": "#2563eb",
+  "Christchurch City Council": "#dc2626", "Watch This Space": "#db2777", "Upper Hutt City Council": "#0891b2",
+  "New Plymouth District Council": "#4d7c0f", "Graffiato": "#ea580c", "Horowhenua District Council": "#0d9488",
+  "Hamilton & Waikato Tourism": "#9333ea", "Waka Kotahi NZ Transport Agency": "#475569", "OpenStreetMap": "#16a34a",
 };
-const on = new Set(Object.keys(SOURCES));
+const SHORT = { "Auckland Council Art Collection": "Auckland Council", "Waka Kotahi NZ Transport Agency": "Waka Kotahi",
+  "Hamilton & Waikato Tourism": "Hamilton", "Horowhenua District Council": "Horowhenua cabinets" };
+const short = (n) => SHORT[n] || n.replace(/ (City|District) Council$/, "");
+let SOURCES = {};
+const on = new Set();
 let ALL = [], query = "";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -141,13 +145,13 @@ function chips() {
   const el = document.getElementById("chips");
   el.innerHTML = Object.entries(SOURCES).map(([name, s]) => {
     const n = ALL.filter((r) => r.sources.some((x) => x.name === name)).length;
-    return `<button class="chip" aria-pressed="${on.has(name)}" data-src="${esc(name)}"><span class="dot" style="background:${s.colour}"></span>${esc(name.replace(" City Council", ""))} <span class="n">${n.toLocaleString("en-NZ")}</span></button>`;
+    return `<button class="chip" aria-pressed="${on.has(name)}" data-src="${esc(name)}"><span class="dot" style="background:${s.colour}"></span>${esc(short(name))} <span class="n">${n.toLocaleString("en-NZ")}</span></button>`;
   }).join("");
 }
 
 function open(r) {
   const rows = [
-    ["Type", r.type], ["Year", r.year], ["Materials", r.materials], ["Place", r.place], ["Status", r.status],
+    ["Type", r.type], ["Year", r.year], ["Materials", r.materials], ["Size", r.dimensions], ["Place", r.place], ["Status", r.status],
     ["Location", `${r.lat.toFixed(5)}, ${r.lng.toFixed(5)}`],
   ].filter(([, v]) => v != null && v !== "");
   document.getElementById("cardIn").innerHTML = `
@@ -174,12 +178,14 @@ document.getElementById("list").addEventListener("click", (e) => {
   open(r);
 });
 
-const data = fetch("data/nz-open-art.json").then((r) => r.json());
+const data = fetch("data/nz-public-art.json").then((r) => r.json());
 map.on("load", async () => {
   const d = await data;
   ALL = d.artworks;
+  SOURCES = Object.fromEntries(Object.keys(d.counts).map((n) => [n, { colour: COLOURS[n] || "#57534e" }]));
+  Object.keys(SOURCES).forEach((n) => on.add(n));
   document.getElementById("credits").innerHTML =
-    `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · Data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), Wikidata (CC0), Christchurch City Council and Upper Hutt City Council (CC BY 4.0)`;
+    `<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> · Data: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a> (ODbL), Wikidata (CC0), Christchurch City Council and Upper Hutt City Council (CC BY 4.0). Other sources are credited and linked on each work.`;
   map.addSource("art", { type: "geojson", data: geojson([]), cluster: true, clusterRadius: 44, clusterMaxZoom: 14 });
   map.addLayer({ id: "clusters", type: "circle", source: "art", filter: ["has", "point_count"],
     paint: { "circle-color": "#111", "circle-opacity": 0.86, "circle-stroke-color": "#fff", "circle-stroke-width": 2,

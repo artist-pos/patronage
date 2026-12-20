@@ -5,9 +5,10 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
 
 ## How the rules work here
 
-- **Facts aren't owned.** Titles, artists, dates, materials, coordinates and status are facts. Copying
-  a whole compiled list wholesale can still infringe the compiler's copyright in the compilation
-  (Copyright Act 1994), so we only bulk-collect from sources with an open licence.
+- **Facts aren't owned.** Titles, artists, dates, materials, coordinates and status are facts. A
+  compiled list as a whole can still be protected as a compilation under the Copyright Act 1994,
+  so copying a whole unlicensed register carries some risk. We take facts only, link every work back
+  to its source, and should still ask each source before a public launch.
 - **Photos and written descriptions are owned** by whoever made them. Each needs permission.
 - **Sculptures and photos:** under section 73 of the Copyright Act, anyone may photograph a
   sculpture or work of artistic craftsmanship that is permanently in a public place. That covers
@@ -19,25 +20,38 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
   OpenStreetMap data, so it must stay available under the ODbL with the credit "© OpenStreetMap
   contributors". Showing the data on a map only needs the credit.
 
-## Free to use: on the map now
+## Free to use: open licences
 
 `node prototypes/culture-mode/tools/collect-nz-open-art.mjs` rebuilds the dataset.
 
 | Source | Licence | Works | What it gives |
 |---|---|---|---|
-| OpenStreetMap, `tourism=artwork` | ODbL 1.0 | 2,064 | Name, artist (when tagged), type, material, date, location. Coverage is uneven: about 40% are untitled. |
+| OpenStreetMap, `tourism=artwork` | ODbL 1.0 | 2,075 | Name, artist (when tagged), type, material, date, location. Coverage is uneven: about 40% are untitled. |
 | Wikidata: sculptures, murals, statues, public art in NZ | CC0 | 683 | Title, creator, year, materials, district. The best-described source. |
 | Christchurch City Council, [Public Place Art](https://opendata-christchurchcity.hub.arcgis.com/search?q=Public%20Place%20Art) | CC BY 4.0 | 143 | Council-owned works: site name, type, materials, install date, in service or not. Artist names are mostly blank. |
 | Upper Hutt City Council, Points of Interest (art layer) | CC BY 4.0 | 62 | Title, artist, type, installation date. |
 
-Total: **2,654 works** after merging 287 that appeared in more than one source.
+Open data alone: **2,665 works**. With the facts-only sources below, the map has
+**4,242 works**, 475 of them confirmed by more than one source. 2,592 name an artist.
 
 Credit line in use: "© OpenStreetMap contributors (ODbL), Wikidata (CC0), Christchurch City Council
 and Upper Hutt City Council (CC BY 4.0)".
 
-## Needs permission: not collected
+## No licence stated: facts taken, permission still needed for the rest
 
-None of these state an open licence, or their terms restrict reuse. Ask first.
+Decision (20 December 2026): where a source states no licence, we take the facts only. That
+means title, artists, type, year, materials, dimensions, place, status and coordinates, with a
+link back on every work. We take no photographs and no written descriptions.
+`node prototypes/culture-mode/tools/collect-nz-facts-art.mjs` writes these to
+`data/nz-facts-art.json`, then merges everything into `data/nz-public-art.json`, which the map reads.
+
+Collected as facts only: publicart.nz, Watch This Space (its public mural pages, about one every
+0.7 seconds, never its `/api`), Auckland Council Art Collection, Graffiato, the Horowhenua and
+Horowhenua Chorus cabinet Google My Map, New Plymouth District Council and Waka Kotahi.
+
+**Not collected, because their terms forbid it:** Marlborough District Council and Street Art Cities.
+
+Ask the sources below before using their photos or descriptions, or before any public launch built on their records.
 
 | Source | Works | What it has | Terms found | Who to ask |
 |---|---|---|---|---|
@@ -46,11 +60,16 @@ None of these state an open licence, or their terms restrict reuse. Ask first.
 | Auckland Council, [aucklandpublicart.com](https://www.aucklandpublicart.com) | 385 (already in the Culture Mode demo) | Full collection records and photos | No licence on the site | Auckland Council Public Art team. **The live demo already shows six of these works' photos, so this one is urgent.** |
 | [Graffiato](https://taupostreetart.com/map/) (Taupō) | 75 | Title, coordinates, status (completed, work in progress, "gone, but not forgotten"), thumbnail, link | No licence | Graffiato festival team |
 | Chorus cabinet art | Hundreds nationally. Example: Horowhenua's map has 23. | Council-made Google My Maps per district, which export cleanly to KML. Chorus's gallery has photos but no locations. | Chorus owns the designs. Council maps have no stated licence. | Chorus, with an offer: a better map with images for their programme. Then each council that made a map. |
-| Boon (Kirikiriroa Hamilton) | About 100 murals. Tourism Hamilton's map has 23. | Boon's own map page is gone (404). Tourism Hamilton has a Google My Map. | No licence | Boon Arts. Hamilton & Waikato Tourism for their map. |
+| Boon (Kirikiriroa Hamilton) | About 100 murals (not collected yet) | Boon's own map page is gone (404), and no other Hamilton mural map was found. (tourismhamilton.com is Hamilton, Ontario.) | No licence | Boon Arts: ask for their mural list. |
 | New Plymouth District Council, Public Art and Trail Routes | 24 | Title, artist, type, year, commissioner, narrative | No licence on the layer | NPDC GIS team. Their GeoHub may already carry a general open licence: worth one email. |
 | Waka Kotahi NZTA, Kaikōura tekoteko, pouwhenua and murals | 21 | Type and location only | No licence on the layer | NZTA. Small, but culturally significant. |
-| Marlborough District Council, Street Art Locations | 72 | Mural name, artist, location, description | Licence forbids use outside the council's intended purpose | Marlborough District Council |
-| [Street Art Cities](https://streetartcities.com/open-data) | Unknown | Artist names and coordinates, monthly exports | Open data is for academic use only. Commercial use goes through their Partner Program. | Street Art Cities |
+
+### Excluded: terms forbid reuse
+
+| Source | Works | Terms |
+|---|---|---|
+| Marlborough District Council, Street Art Locations | 72 | Licence forbids use outside the council's intended purpose. Ask the council. |
+| [Street Art Cities](https://streetartcities.com/open-data) | Unknown | Open data is for academic use only. Commercial use goes through their Partner Program. |
 
 ## Looked for but not available
 
