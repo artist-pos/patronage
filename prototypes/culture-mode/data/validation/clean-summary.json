@@ -1,0 +1,145 @@
+{
+ "before": 8364,
+ "after": 8199,
+ "mergedAway": 165,
+ "sureMerges": 168,
+ "leftForReview": 715,
+ "published": 8145,
+ "hidden": {
+  "not-artwork": 30,
+  "indoor": 24
+ },
+ "indexable": 2930,
+ "titleKinds": {
+  "given": 5569,
+  "none": 1751,
+  "place": 879
+ },
+ "statusRecorded": 1670,
+ "approximate": 121,
+ "yearsCleared": [
+  [
+   "art-2858",
+   "John Ballance",
+   1839
+  ],
+  [
+   "art-4902",
+   "Berrymans Lane 6",
+   207
+  ],
+  [
+   "art-6463",
+   "Three Portraits",
+   202
+  ]
+ ],
+ "types": [
+  [
+   "mural",
+   3571
+  ],
+  [
+   "sculpture",
+   2058
+  ],
+  [
+   "painted-box",
+   1045
+  ],
+  [
+   "other",
+   742
+  ],
+  [
+   "pou",
+   324
+  ],
+  [
+   "statue",
+   323
+  ],
+  [
+   "mosaic",
+   60
+  ],
+  [
+   "window",
+   45
+  ],
+  [
+   "memorial",
+   20
+  ],
+  [
+   "fountain",
+   11
+  ]
+ ],
+ "places": 379,
+ "openBacked": 2642,
+ "examples": [
+  [
+   null,
+   "Untitled artwork",
+   "/public-art/new-zealand/auckland/untitled-artwork-adrienne-schierning"
+  ],
+  [
+   null,
+   "Untitled sculpture",
+   "/public-art/new-zealand/waiuku/untitled-sculpture-fred-graham"
+  ],
+  [
+   null,
+   "Untitled sculpture",
+   "/public-art/new-zealand/auckland/untitled-sculpture-george-nuku"
+  ],
+  [
+   null,
+   "Untitled sculpture",
+   "/public-art/new-zealand/auckland/untitled-sculpture-ellerslie"
+  ],
+  [
+   "Library Lane",
+   "Sculpture on Library Lane",
+   "/public-art/new-zealand/auckland/sculpture-on-library-lane-stuart-slater"
+  ],
+  [
+   null,
+   "Untitled sculpture",
+   "/public-art/new-zealand/auckland/untitled-sculpture-fatu-feuu"
+  ],
+  [
+   "Eyelight Lane",
+   "Sculpture on Eyelight Lane",
+   "/public-art/new-zealand/auckland/sculpture-on-eyelight-lane-david-svensson"
+  ],
+  [
+   null,
+   "Untitled artwork",
+   "/public-art/new-zealand/gore/untitled-artwork-molly-macalister"
+  ]
+ ],
+ "mergedExamples": [
+  [
+   "Fanfare",
+   "Wikidata + Christchurch City Council + OpenStreetMap + NZ Outdoor Art + Watch This Space"
+  ],
+  [
+   "Mana Motuhake",
+   "Wikidata + NZ Outdoor Art"
+  ],
+  [
+   "The Bucket Fountain",
+   "OpenStreetMap + Wikidata + publicart.nz"
+  ],
+  [
+   "Call Me Snake",
+   "Wikidata + Watch This Space"
+  ],
+  [
+   "Crossed Horns",
+   "Wikidata + OpenStreetMap + NZ Outdoor Art"
+  ]
+ ]
+}

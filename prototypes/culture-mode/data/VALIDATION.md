@@ -1,6 +1,6 @@
 # Public art record: validation, 20 December 2026
 
-The 8,364 merged works are ready to load once five fixes are made. One licence question also needs an answer before launch. Every work has coordinates inside New Zealand and a region, and all but 7 have a district. Every work gets a permanent address that doesn't clash with any other.
+The 8,364 merged works have been cleaned to 8,199 and are ready to load (fixes below). One licence question also needs an answer before launch. Every work has coordinates inside New Zealand and a region, and all but 7 have a district. Every work gets a permanent address that doesn't clash with any other.
 
 Run again with:
 
@@ -11,6 +11,32 @@ node --max-old-space-size=4096 prototypes/culture-mode/tools/assign-places.mjs
 ```
 
 The outputs go to `data/validation/`. The OpenStreetMap boundary files (about 40 MB) and `placed.json` are git-ignored; `profile.json`, `places-summary.json` and `duplicates.json` are kept.
+
+## Fixes applied (`clean-public-art.mjs`)
+
+```
+node --max-old-space-size=4096 prototypes/culture-mode/tools/clean-public-art.mjs
+node prototypes/culture-mode/tools/load-public-art.mjs          # dry run; --apply writes, after migration 240
+```
+
+The cleaned data goes to `data/import/works.json` and `places.json`. Duplicates left for a person go to `validation/review-duplicates.json`.
+
+| | Before | After |
+|---|---|---|
+| Works | 8,364 | 8,199 (165 merged into others, sources kept) |
+| Published | — | 8,145 (54 held back: 30 plaques and boards, 24 indoor) |
+| Indexable | 3,243 | 2,930 |
+| Real titles / place-name titles / untitled | — | 5,569 / 879 / 1,751 |
+| "Other" type | 845 | 742 |
+| Impossible years | 3 | 0 (cleared) |
+| Approximate locations flagged | — | 121 |
+
+- **Duplicates:** merged automatically only across different sources: the same title within 60 m, or one side untitled with the same artist within 15 m. 715 pairs are left for review. Merged records keep every source and list the ids they absorbed, so old addresses can redirect.
+- **Place-name titles:** treated as stand-ins only from NZ Outdoor Art and Watch This Space, which name murals by location. Elsewhere a place name is usually the real title ("Parihaka"). They show as "Mural on Welles Street" or "Sculpture in Waiuku"; untitled works show as "Untitled sculpture".
+- **Statuses:** `status_recorded` is true for only 1,670 works. The other pages say "last recorded".
+- **Profile links:** the loader links an artist credit to a profile only when exactly one artist profile has that full name. That gives 5 artists now. Claims do the rest.
+
+Migration 240 gained `merged_from`, `title_kind`, `title_display`, `status_recorded`, `location_approximate` and `hidden_reason`. The coverage view now counts precisely located works and recorded statuses.
 
 ## Licence position
 

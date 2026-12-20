@@ -1513,7 +1513,10 @@ export interface PublicArtwork {
   short_code: number;
   place_id: string;
   slug: string;
+  merged_from: string[];
   title: string | null;
+  title_kind: "given" | "place" | "none";
+  title_display: string;
   type: PublicArtType;
   type_raw: string | null;
   year: number | null;
@@ -1521,6 +1524,7 @@ export interface PublicArtwork {
   dimensions: string | null;
   status: PublicArtStatus;
   status_raw: string | null;
+  status_recorded: boolean;
   country_code: string;
   region_id: string | null;
   district: string | null;
@@ -1528,9 +1532,11 @@ export interface PublicArtwork {
   suburb: string | null;
   lat: number;
   lng: number;
+  location_approximate: boolean;
   wikidata: string | null;
   is_indexable: boolean;
   is_published: boolean;
+  hidden_reason: "not-artwork" | "indoor" | "duplicate" | "licence" | "review" | null;
   claimed_by: string | null;
   claimed_at: string | null;
   created_at: string;

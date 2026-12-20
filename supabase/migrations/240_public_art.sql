@@ -41,7 +41,12 @@ create table if not exists public.public_artworks (
   short_code    bigint generated always as identity unique,  -- /a/<short_code> on plaques
   place_id      uuid not null references public.public_art_places(id) on delete restrict,
   slug          text not null check (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'),
-  title         text,                       -- null when untitled
+  merged_from   text[] not null default '{}',  -- legacy ids of duplicate records folded into this one
+  title         text,                       -- as the source wrote it; null when untitled
+  -- 'given' = a real title; 'place' = a street or place name standing in for one ("Welles St");
+  -- 'none' = untitled. Only 'given' titles count towards indexing.
+  title_kind    text not null default 'given' check (title_kind in ('given', 'place', 'none')),
+  title_display text not null,              -- what pages show: the title, "Mural on Welles Street", "Untitled sculpture"
   type          text not null default 'other'
                 check (type in ('sculpture', 'statue', 'memorial', 'fountain', 'mural', 'mosaic', 'window', 'painted-box', 'pou', 'other')),
   type_raw      text,                       -- as the source wrote it
@@ -51,6 +56,9 @@ create table if not exists public.public_artworks (
   status        text not null default 'standing'
                 check (status in ('standing', 'partly-visible', 'in-progress', 'covered', 'removed', 'destroyed', 'in-storage', 'lost', 'private')),
   status_raw    text,
+  -- Most sources record no status, so 'standing' often means "not known to be gone". When false,
+  -- pages say "last recorded" rather than promise the work is there.
+  status_recorded boolean not null default false,
   -- The location chain. Country and coordinates are required; the rest may be empty.
   country_code  text not null default 'NZ',
   region_id     uuid references public.regions(id) on delete set null,
@@ -59,11 +67,16 @@ create table if not exists public.public_artworks (
   suburb        text,
   lat           double precision not null check (lat between -90 and 90),
   lng           double precision not null check (lng between -180 and 180),
+  -- True for points shared by several works or given to fewer than four decimals: a town centre or
+  -- street stand-in, not the work's spot. Pages say "approximate location".
+  location_approximate boolean not null default false,
   wikidata      text check (wikidata is null or wikidata ~ '^Q[0-9]+$'),
   -- Indexed in search only with a title, a named artist and two of year, materials, size, place.
   -- Recomputed by the import and on every edit; see the plan's indexing rules.
   is_indexable  boolean not null default false,
   is_published  boolean not null default true,
+  -- Why an unpublished record is held back: plaques and boards are not artworks; indoor works are not public.
+  hidden_reason text check (hidden_reason is null or hidden_reason in ('not-artwork', 'indoor', 'duplicate', 'licence', 'review')),
   -- An artist's claim adds to the record; it never decides whether the record exists.
   claimed_by    uuid references public.profiles(id) on delete set null,
   claimed_at    timestamptz,
@@ -156,6 +169,8 @@ select
   count(*) filter (where w.title is not null)                as titled,
   count(*) filter (where exists (select 1 from public.public_artwork_artists a where a.artwork_id = w.id)) as attributed,
   count(*) filter (where w.year is not null)                 as dated,
+  count(*) filter (where not w.location_approximate)         as precisely_located,
+  count(*) filter (where w.status_recorded)                  as status_recorded,
   count(*) filter (where w.is_indexable)                     as indexable,
   count(*) filter (where w.claimed_by is not null)           as claimed
 from public.public_artworks w
