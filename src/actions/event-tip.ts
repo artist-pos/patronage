@@ -5,7 +5,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { isSubmittedTooFast } from "@/lib/form-timing";
 import { isTorExit, recordBlocked } from "@/lib/bot-guard";
-import { HONEYPOT_FIELD } from "@/components/HoneypotField";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 
 /**
  * A community tip about an event, from anyone (signed in or not). Same guards

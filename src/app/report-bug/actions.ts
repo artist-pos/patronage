@@ -6,7 +6,7 @@ import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { verifyTurnstile } from "@/lib/turnstile";
 import { isSubmittedTooFast } from "@/lib/form-timing";
 import { isTorExit, recordBlocked } from "@/lib/bot-guard";
-import { HONEYPOT_FIELD } from "@/components/HoneypotField";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 import { AREAS } from "./areas";
 
 export type ReportBugState =

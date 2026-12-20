@@ -231,7 +231,8 @@ export function AuthForm({ mode, next = "/profile/edit", role, initialEmail, sub
           return;
         }
       } else {
-        const result = await withRetry(() => signInAction({ email, password, next }));
+        const honeypot = new FormData(e.currentTarget).get(HONEYPOT_FIELD) as string;
+        const result = await withRetry(() => signInAction({ email, password, next, [HONEYPOT_FIELD]: honeypot }));
         if (result.error) {
           setError(result.error);
         } else {
@@ -366,7 +367,7 @@ export function AuthForm({ mode, next = "/profile/edit", role, initialEmail, sub
             {fieldErrors.terms && <p className="text-sm text-destructive">{fieldErrors.terms}</p>}
           </div>
         )}
-        {mode === "signup" && <HoneypotField />}
+        <HoneypotField />
         {mode === "signup" && (
           <TurnstileWidget
             onVerify={handleCaptchaVerify}

@@ -12,7 +12,7 @@ import {
   looksLikeGibberishName,
   recordBlocked,
 } from "@/lib/bot-guard";
-import { HONEYPOT_FIELD } from "@/components/HoneypotField";
+import { HONEYPOT_FIELD } from "@/lib/honeypot";
 
 // Email/password auth runs server-side so the browser only ever talks to our
 // own origin. Direct browser→supabase.co fetches fail for users behind content
@@ -150,11 +150,17 @@ export async function signInAction(input: {
   email: string;
   password: string;
   next?: string;
+  [HONEYPOT_FIELD]?: string;
 }): Promise<AuthResult> {
   const email = input.email?.trim() ?? "";
   const password = input.password ?? "";
   if (!email || !password) {
     return { error: "Enter your email and password." };
+  }
+  // A filled honeypot is a script: give it the ordinary failure, and don't spend a Supabase sign-in attempt on it.
+  if (input[HONEYPOT_FIELD]) {
+    await recordBlocked("form_blocked", { reason: "honeypot", form: "login" });
+    return { error: "That email and password combination didn't work. Try again or reset your password." };
   }
 
   const supabase = await createClient();
