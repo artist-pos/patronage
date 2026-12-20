@@ -32,7 +32,7 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
 | Upper Hutt City Council, Points of Interest (art layer) | CC BY 4.0 | 62 | Title, artist, type, installation date. |
 
 Open data alone: **2,665 works**. With the facts-only sources below, the map has
-**4,887 works**.
+**4,901 works** from 21 sources.
 
 Credit line in use: "© OpenStreetMap contributors (ODbL), Wikidata (CC0), Christchurch City Council
 and Upper Hutt City Council (CC BY 4.0)".
@@ -83,7 +83,20 @@ Found but not usable:
 - **Far North Twin Coast Cycle Trail:** CC BY 4.0, but it has no art assets.
 - **Iwi pou layers:** left out deliberately, because their cultural data needs the iwi's consent.
 
-Still to look at: Tauranga Art Walk, Whangārei Street Art Trail, Napier Kiwi Art Trail (PDFs), Wellington Sculpture Trust walks, the Wellington Recollect public art index (about 360 works), Palmy art map (blocks scripts).
+Also added:
+
+| Source | Works | What it gives | Who to ask |
+|---|---|---|---|
+| Wellington Sculpture Trust: the CSV in the trust's own interactive-map project ([GitHub](https://github.com/cpbarrett9/WGTN-Sculptures), no licence) | 29, of which 28 matched existing records | Title, artist, year, site, materials, size | Wellington Sculpture Trust |
+| Palmerston North City Council, "PNCC Art and Sculptures" ArcGIS map | 17 | Title, and artist where the notes name one | PNCC |
+
+Checked and not usable:
+- **Wellington Recollect index** (Maribeth Coleman, 366 works): licensed CC BY-NC-ND, which forbids commercial use and derivatives, and it has no locations.
+- **Palmy art map:** the council's own link now returns "page not found". Its ArcGIS map (above) and the Coastal Arts Trail cover Palmerston North.
+- **whanganuiwalls.com:** the domain has been taken over by a gambling site. Don't link to it.
+- **Dunedin:** the council's and DunedinNZ's pages block scripts. OpenStreetMap and Wikidata hold some of Dunedin's works.
+- **PDF-only trails:** Whangārei Street Art Trail (15 murals), Napier Kiwi Art Trail (20 temporary kiwi sculptures), Tauranga Art Walk (the page has moved). They have no coordinates, so they'd need entering by hand.
+- **Napier "Art Deco Heritage Trail":** buildings, not public art.
 
 ### Excluded: terms forbid reuse
 

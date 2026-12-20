@@ -340,6 +340,48 @@ async function kaikoura() {
   });
 }
 
+async function palmerstonNorth() {
+  const id = "604e6bfad5954dafab62a12c1d8f45ad";
+  return (await embeddedWebMap(id)).map(({ a, lat, lng }) => {
+    const text = html2text(a.description);
+    const by = text && text.match(/\b(?:by|artist)\s+((?:[A-Z][\w'’.-]+)(?:\s+(?:[A-Z][\w'’.-]+|&|and)){0,4})/);
+    return {
+      // no year: the notes mention other dates (a chief's death, a building's opening)
+      title: html2text(a.name), artists: by ? splitArtists(by[1].replace(/^artist\s+/i, "")) : [], type: null, year: null,
+      materials: null, dimensions: null, lat, lng, place: "Te Papaioea Palmerston North", status: null, wikidata: null,
+      sources: [src("Palmerston North City Council", `https://www.arcgis.com/home/item.html?id=${id}`)],
+    };
+  });
+}
+
+// ── Wellington Sculpture Trust (CSV from the trust's interactive map project) ──
+function parseCsv(text) {
+  const rows = []; let row = [], cell = "", q = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (q) { if (ch === '"' && text[i + 1] === '"') { cell += '"'; i++; } else if (ch === '"') q = false; else cell += ch; continue; }
+    if (ch === '"') q = true;
+    else if (ch === ",") { row.push(cell); cell = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && text[i + 1] === "\n") i++; row.push(cell); rows.push(row); row = []; cell = ""; }
+    else cell += ch;
+  }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  const [head, ...body] = rows.filter((r) => r.some((c) => c.trim()));
+  return body.map((r) => Object.fromEntries(head.map((h, i) => [h.trim(), r[i]])));
+}
+async function wellingtonSculptureTrust() {
+  const csv = await getText("https://raw.githubusercontent.com/cpbarrett9/WGTN-Sculptures/main/data/sculpture_database.csv");
+  return parseCsv(csv).filter((r) => Number(r.y) && Number(r.x)).map((r) => {
+    const [materials, dimensions] = String(r.attributes || "").split(/\s*\/\s*/);
+    return {
+      title: clean(r.title), artists: splitArtists(r.artist), type: "Sculpture", year: year(r.year),
+      materials: clean(materials), dimensions: clean(dimensions), lat: Number(r.y), lng: Number(r.x),
+      place: clean(r.site), status: /temporary/i.test(r.status || "") ? "Temporary" : null, wikidata: null,
+      sources: [src("Wellington Sculpture Trust", clean(r.web_link) || "https://www.sculpture.org.nz/the-sculptures")],
+    };
+  });
+}
+
 // ── Coastal Arts Trail (Manawatū–Whanganui coast): public art markers only ──
 async function coastalArtsTrail() {
   const page = "https://coastalartstrail.nz/map/";
@@ -368,12 +410,12 @@ async function coastalArtsTrail() {
 // ── Run ──────────────────────────────────────────────────────────────────────
 const got = {};
 for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, boon, myMaps, newPlymouth, nzta,
-  wcc: wellingtonMurals, rotorua, npStreet: newPlymouthStreetArt, gore, swdc: southWairarapa, whanganui, kaikoura, coastal: coastalArtsTrail,
+  wcc: wellingtonMurals, rotorua, npStreet: newPlymouthStreetArt, gore, swdc: southWairarapa, whanganui, kaikoura, coastal: coastalArtsTrail, pncc: palmerstonNorth, wst: wellingtonSculptureTrust,
   wts: watchThisSpace })) {
   try { got[k] = await fn(); console.log(`${k}: ${got[k].length}`); }
   catch (e) { got[k] = []; console.log(`${k}: FAILED (${e.message})`); }
 }
-const MORE = () => [got.wcc, got.rotorua, got.npStreet, got.coastal, got.whanganui, got.kaikoura, got.swdc, got.gore];
+const MORE = () => [got.wst, got.wcc, got.rotorua, got.pncc, got.npStreet, got.coastal, got.whanganui, got.kaikoura, got.swdc, got.gore];
 const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta]).filter(inNZ);
 writeFileSync(join(DATA, "nz-facts-art.json"), JSON.stringify({
   generated: new Date().toISOString(),
