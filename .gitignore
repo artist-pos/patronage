@@ -65,3 +65,5 @@ scraper/cookies/
 
 # Culture Mode prototype: downloaded council photos (re-fetch with tools/fetch-auckland-public-art-images.mjs)
 prototypes/culture-mode/data/images/
+# Archived copy of the defunct outdoorart.nz (photos are others' copyright; kept local only)
+prototypes/culture-mode/data/outdoorart-archive/

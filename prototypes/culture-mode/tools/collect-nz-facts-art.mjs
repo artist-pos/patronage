@@ -211,6 +211,33 @@ async function myMaps() {
   return out;
 }
 
+// ── NZ Outdoor Art (outdoorart.nz, now offline): its Google My Map is still live ──
+// Facts only: the photos and descriptions stay out. Folders: Pou, Sculptures, Boxes, Murals.
+const OUTDOOR_ART_MID = "151aWXlgdp1luHma-CMpZBaK88Vc";
+const OUTDOOR_ART_TYPES = { Pou: "Pou", Sculptures: "Sculpture", Boxes: "Painted utility box", Murals: "Mural" };
+async function outdoorArt() {
+  const kml = await getText(`https://www.google.com/maps/d/kml?mid=${OUTDOOR_ART_MID}&forcekml=1`);
+  const out = [];
+  for (const f of kml.matchAll(/<Folder>\s*<name>([^<]*)<\/name>([\s\S]*?)<\/Folder>/g)) {
+    const type = OUTDOOR_ART_TYPES[f[1].trim()] || null;
+    for (const pm of f[2].matchAll(/<Placemark>([\s\S]*?)<\/Placemark>/g)) {
+      const p = pm[1];
+      const data = (k) => { const m = p.match(new RegExp(`<Data name="${k}">\\s*<value>([\\s\\S]*?)</value>`)); return m ? clean(decode(m[1].replace(/<!\[CDATA\[|\]\]>/g, ""))) : null; };
+      const c = p.match(/<coordinates>\s*(-?[\d.]+),(-?[\d.]+)/);
+      if (!c) continue;
+      const name = clean(decode((p.match(/<name>([\s\S]*?)<\/name>/) || [])[1]?.replace(/<!\[CDATA\[|\]\]>/g, "") || ""));
+      out.push({
+        title: name ? name.replace(/^["“”]+|["“”]+$/g, "").trim() || null : null,
+        artists: splitArtists(data("artist")), type, year: year(Number(data("year")) || null),
+        materials: null, dimensions: null, lat: Number(c[2]), lng: Number(c[1]),
+        place: data("address"), status: null, wikidata: null,
+        sources: [src("NZ Outdoor Art", `https://www.google.com/maps/d/viewer?mid=${OUTDOOR_ART_MID}`)],
+      });
+    }
+  }
+  return out;
+}
+
 // ── Council and agency map layers with no stated licence ─────────────────────
 async function arcgis(layerUrl) {
   const j = await getJson(`${layerUrl}/query?where=1%3D1&outFields=*&outSR=4326&returnGeometry=true&f=json`);
@@ -410,13 +437,13 @@ async function coastalArtsTrail() {
 // ── Run ──────────────────────────────────────────────────────────────────────
 const got = {};
 for (const [k, fn] of Object.entries({ publicart: publicArtNz, auckland, graffiato, boon, myMaps, newPlymouth, nzta,
-  wcc: wellingtonMurals, rotorua, npStreet: newPlymouthStreetArt, gore, swdc: southWairarapa, whanganui, kaikoura, coastal: coastalArtsTrail, pncc: palmerstonNorth, wst: wellingtonSculptureTrust,
+  wcc: wellingtonMurals, rotorua, npStreet: newPlymouthStreetArt, gore, swdc: southWairarapa, whanganui, kaikoura, coastal: coastalArtsTrail, pncc: palmerstonNorth, wst: wellingtonSculptureTrust, outdoor: outdoorArt,
   wts: watchThisSpace })) {
   try { got[k] = await fn(); console.log(`${k}: ${got[k].length}`); }
   catch (e) { got[k] = []; console.log(`${k}: FAILED (${e.message})`); }
 }
 const MORE = () => [got.wst, got.wcc, got.rotorua, got.pncc, got.npStreet, got.coastal, got.whanganui, got.kaikoura, got.swdc, got.gore];
-const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta]).filter(inNZ);
+const facts = merge([got.publicart, got.auckland, got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta, got.outdoor]).filter(inNZ);
 writeFileSync(join(DATA, "nz-facts-art.json"), JSON.stringify({
   generated: new Date().toISOString(),
   note: "Facts only, from sources that state no licence. No photographs or descriptions. Each record links back to its source. See docs/nz-public-art-sources.md.",
@@ -428,7 +455,7 @@ const open = JSON.parse(readFileSync(join(DATA, "nz-open-art.json"), "utf8"));
 const osmFirst = open.artworks.filter((r) => r.sources[0].name === "OpenStreetMap");
 const restOpen = open.artworks.filter((r) => r.sources[0].name !== "OpenStreetMap");
 const all = merge([restOpen.filter((r) => r.sources[0].name === "Wikidata"), got.publicart, got.auckland,
-  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta, osmFirst])
+  restOpen.filter((r) => r.sources[0].name !== "Wikidata"), got.wts, got.newPlymouth, ...MORE(), got.graffiato, got.boon, got.myMaps, got.nzta, got.outdoor, osmFirst])
   .filter(inNZ)
   .map(({ id, ...r }, i) => ({ id: `art-${i + 1}`, ...r }));
 

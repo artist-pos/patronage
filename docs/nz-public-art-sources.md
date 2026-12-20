@@ -32,7 +32,7 @@ Checked 20 December 2026. This is the working list behind the "Public art in Aot
 | Upper Hutt City Council, Points of Interest (art layer) | CC BY 4.0 | 62 | Title, artist, type, installation date. |
 
 Open data alone: **2,665 works**. With the facts-only sources below, the map has
-**4,901 works** from 21 sources.
+**8,364 works** from 22 sources.
 
 Credit line in use: "© OpenStreetMap contributors (ODbL), Wikidata (CC0), Christchurch City Council
 and Upper Hutt City Council (CC BY 4.0)".
@@ -89,6 +89,14 @@ Also added:
 |---|---|---|---|
 | Wellington Sculpture Trust: the CSV in the trust's own interactive-map project ([GitHub](https://github.com/cpbarrett9/WGTN-Sculptures), no licence) | 29, of which 28 matched existing records | Title, artist, year, site, materials, size | Wellington Sculpture Trust |
 | Palmerston North City Council, "PNCC Art and Sculptures" ArcGIS map | 17 | Title, and artist where the notes name one | PNCC |
+| **NZ Outdoor Art** (outdoorart.nz, now offline). Its Google My Map ([viewer](https://www.google.com/maps/d/viewer?mid=151aWXlgdp1luHma-CMpZBaK88Vc)) is still live | 4,065, of which 601 matched existing records | Title, artist, year, place, type (pou, sculpture, painted utility box, mural) | The site's owner, through facebook.com/nzoutdoorart. Most photos are credited to "M Anderson". |
+
+NZ Outdoor Art photos: the map holds about 6,000 photos. They are downloaded to
+`prototypes/culture-mode/data/outdoorart-archive/` (git-ignored, local only) with a manifest
+linking each one to its work and photographer. They stay off the map until the photographers
+agree. The Internet Archive also holds the old site (544 dated KML files, 222 pages, 2,115 photos),
+including its "Lost Art" page of removed works. Downloading that is blocked by the archive's
+rate limit (code N15) for now; a request to lift it has been emailed.
 
 Checked and not usable:
 - **Wellington Recollect index** (Maribeth Coleman, 366 works): licensed CC BY-NC-ND, which forbids commercial use and derivatives, and it has no locations.
