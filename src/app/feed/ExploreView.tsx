@@ -13,6 +13,8 @@ import { InfiniteFeed } from "@/components/feed/InfiniteFeed";
 import { ExploreSidebar } from "@/components/feed/ExploreSidebar";
 import { AddEventPrompt } from "@/components/feed/AddEventPrompt";
 import { EventsBlock, ClosingBlock } from "@/components/feed/ExploreBlocks";
+import { PublicArtBlock } from "@/components/feed/PublicArtBlock";
+import { getExploreCard } from "@/lib/public-art";
 import { WorksJustifiedGrid } from "@/components/feed/WorksJustifiedGrid";
 import { WorksControls } from "@/components/feed/WorksControls";
 import { getAvailableWorksForGrid, type WorksSort } from "@/lib/works";
@@ -243,16 +245,17 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
   // ── Sidebar (227): regions for the filters, This week near the viewer, the
   // noticeboard region first, and the viewer's private save totals.
   const viewerRegionId = profile?.region_id ?? null;
-  const [regions, upcomingEvents, closingCount, saveRows] = activeTab === "feed"
+  const [regions, upcomingEvents, closingCount, publicArt, saveRows] = activeTab === "feed"
     ? await Promise.all([
         getRegions(),
         getUpcomingEvents(viewerRegionId),
         getClosingThisWeekCount(),
+        getExploreCard(viewerRegionId),
         user
           ? supabase.rpc("board_save_counts").then(({ data }) => (data ?? []) as { item_type: string; item_id: string; saves: number }[])
           : Promise.resolve([]),
       ])
-    : [[], [], 0, []];
+    : [[], [], 0, null, []];
   const regionOptions = regions.map((r) => ({ id: r.id, name: r.name }));
   const viewerRegionName = regions.find((r) => r.id === viewerRegionId)?.name ?? null;
   const saveCounts = Object.fromEntries(
@@ -283,6 +286,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
       addFirstEvent={addEventModal("Add event","btn btn-outline btn-sm")}
     />
   );
+  const publicArtBlock = publicArt ? <PublicArtBlock card={publicArt} /> : null;
   const closingBlock = <ClosingBlock closingCount={closingCount} />;
 
   const hasMore = activeTab === "feed" && feedUpdates.length === INITIAL_COUNT;
@@ -382,6 +386,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
                 }
               >
                 {eventsBlock}
+                {publicArtBlock}
                 {closingBlock}
                 {isAdmin && (
                   <Link href="/studio/feed" className="block text-xs text-[color:var(--fg-muted)] transition-colors hover:text-foreground">
@@ -405,6 +410,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
               saveCounts={saveCounts}
               inlineTiles={[
                 { at: 1, node: eventsBlock },
+                ...(publicArtBlock ? [{ at: 4, node: publicArtBlock }] : []),
                 { at: 6, node: closingBlock },
               ]}
             />

@@ -25,6 +25,8 @@ interface Props {
   zoom?: number;
   /** A still map (work page hero): no dragging, zooming or clicks. */
   still?: boolean;
+  /** Small dots and tight edges, for a card-sized map. */
+  mini?: boolean;
   /** Permanent labels on the largest place markers. */
   labels?: number;
   /** Where the zoom buttons sit; top right when a panel covers the top left. */
@@ -45,7 +47,7 @@ function coreBounds(pins: PaMapPin[]): [[number, number], [number, number]] | nu
   return [[q(lats, lo), q(lngs, lo)], [q(lats, hi), q(lngs, hi)]];
 }
 
-export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom, still, labels = 0, zoomPosition = "topleft", className }: Props) {
+export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom, still, mini, labels = 0, zoomPosition = "topleft", className }: Props) {
   const box = useRef<HTMLDivElement>(null);
   const mapRef = useRef<LeafletMap | null>(null);
   const layerRef = useRef<LayerGroup | null>(null);
@@ -76,7 +78,7 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
       if (!still) L.control.zoom({ position: zoomPosition }).addTo(map);
       map.attributionControl.setPrefix(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: 'Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
+        attribution: `${mini ? "" : "Map "}© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>`,
         maxZoom: 19,
         className: "pa-tiles",
       }).addTo(map);
@@ -106,6 +108,7 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
       const r = Math.max(4, Math.min(16, 3 + Math.sqrt(p.count) * 0.9));
       return { radius: r, color: "#fff", weight: 1.5, fillColor: INK, fillOpacity: 0.85 };
     }
+    if (mini) return { radius: 2.5, color: p.gone ? "#78716C" : "#fff", weight: 1, fillColor: p.gone ? "#fff" : INK, fillOpacity: 1 };
     if (selected) return { radius: 8, color: "#fff", weight: 3, fillColor: p.gone ? "#fff" : BRAND, fillOpacity: 1 };
     return p.gone
       ? { radius: 4, color: "#78716C", weight: 1.5, fillColor: "#fff", fillOpacity: 1 }
@@ -133,7 +136,7 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
     markers.current.get(selectedId ?? "")?.bringToFront();
     if (!fitted.current && !center) {
       const b = bounds ?? coreBounds(pins);
-      if (b) map.fitBounds(b, { padding: [24, 24], animate: false, maxZoom: 16 });
+      if (b) map.fitBounds(b, { padding: mini ? [8, 8] : [24, 24], animate: false, maxZoom: 16 });
       fitted.current = true;
     }
   }
@@ -169,8 +172,9 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
 .pa-label::before{display:none}
 .pa-label .pa-n{color:#78716C}
 .leaflet-control-attribution{font-size:11px;background:rgba(255,255,255,.8)!important}
+.pa-mini .leaflet-control-attribution{font-size:10px;line-height:14px;padding:0 4px;white-space:nowrap}
 .leaflet-bar a{border-radius:0!important;color:#44403C}`}</style>
-      <div ref={box} className={className} />
+      <div ref={box} className={`${mini ? "pa-mini " : ""}${className ?? ""}`} />
     </>
   );
 }

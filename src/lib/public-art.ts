@@ -5,7 +5,7 @@
 // rows, so nothing private can come back from here even by mistake.
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
-import { metresBetween } from "@/lib/public-art-format";
+import { isGone, metresBetween } from "@/lib/public-art-format";
 import type { LocalisedNames } from "@/types/database";
 
 const TAG = "public-art";
@@ -105,6 +105,56 @@ export const getCountryPage = unstable_cache(
     };
   },
   ["pa-country-page"],
+  { revalidate: REVALIDATE, tags: [TAG] },
+);
+
+// ── Explore card ──────────────────────────────────────────────────────────────
+
+export interface PaExploreCard {
+  /** The place on the map: the largest in the viewer's region, else Wellington. */
+  place: { slug: string; name: string };
+  pins: { id: string; lat: number; lng: number; gone: boolean }[];
+  /** The mapped place first, then the largest others. */
+  places: { slug: string; name: string; works: number }[];
+  total: number;
+}
+
+const EXPLORE_DEFAULT = "wellington";
+
+/** The small map on /feed. Pins are thinned to one per map-sized grid cell, so a big city stays a few KB. */
+export const getExploreCard = unstable_cache(
+  async (regionId: string | null): Promise<PaExploreCard | null> => {
+    const db = createPublicClient();
+    const { data: areas } = await db.from("geo_areas").select(`${AREA_COLS}, region_id`).eq("country_code", "NZ").or("depth.eq.1,has_page.eq.true").limit(5000);
+    const rows = (areas ?? []).map((r) => ({ ...toArea(r), regionId: r.region_id as string | null }));
+    // Towns and cities only: a district's count takes in the towns inside it.
+    const towns = rows.filter((a) => a.hasPage && a.kind !== "district" && a.workCount > 0).sort((a, b) => b.workCount - a.workCount);
+    const region = regionId ? rows.find((a) => a.depth === 1 && a.regionId === regionId) : undefined;
+    const place = (region && towns.find((a) => a.path[0] === region.id)) ?? towns.find((a) => a.slug === EXPLORE_DEFAULT) ?? towns[0];
+    if (!place) return null;
+
+    const works: { id: string; lat: number; lng: number; status: string }[] = [];
+    for (let from = 0; ; from += 1000) {
+      const { data } = await db.from("public_artworks").select("id, lat, lng, status").eq("page_area_id", place.id).is("merged_into", null).not("lat", "is", null).order("short_code").range(from, from + 999);
+      works.push(...((data ?? []) as typeof works));
+      if (!data || data.length < 1000) break;
+    }
+    const mid = (xs: number[], f: number) => [...xs].sort((a, b) => a - b)[Math.floor(f * (xs.length - 1))] ?? 0;
+    const lats = works.map((w) => w.lat), lngs = works.map((w) => w.lng);
+    const cellLat = Math.max((mid(lats, 0.98) - mid(lats, 0.02)) / 40, 1e-5), cellLng = Math.max((mid(lngs, 0.98) - mid(lngs, 0.02)) / 60, 1e-5);
+    const cells = new Map<string, PaExploreCard["pins"][number]>();
+    for (const w of works) {
+      const k = `${Math.round(w.lat / cellLat)}|${Math.round(w.lng / cellLng)}`;
+      if (!cells.has(k)) cells.set(k, { id: w.id, lat: +w.lat.toFixed(4), lng: +w.lng.toFixed(4), gone: isGone(w.status) });
+    }
+    return {
+      place: { slug: place.slug, name: place.name },
+      pins: [...cells.values()],
+      places: [place, ...towns.filter((a) => a.id !== place.id).slice(0, 2)].map((a) => ({ slug: a.slug, name: a.name, works: a.workCount })),
+      total: rows.filter((a) => a.depth === 1).reduce((n, a) => n + a.workCount, 0),
+    };
+  },
+  ["pa-explore-card"],
   { revalidate: REVALIDATE, tags: [TAG] },
 );
 
