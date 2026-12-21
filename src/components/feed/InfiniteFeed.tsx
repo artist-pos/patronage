@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback } from "react";
+import { useEffect, useRef, useState, useCallback, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { FeedCard } from "@/components/feed/FeedCard";
 import { renderExplorePin, type ExplorePin } from "@/components/feed/ExplorePinCards";
@@ -21,47 +21,28 @@ const EAGER_COUNT = 5;
 
 type FeedAudience = "everyone" | "following" | "subscribed";
 
-/* With Explore's sidebar (from lg up), four columns at xl and three at lg keep
-   tiles the same width the old five and four columns had without it. */
-function colsForWidth(width: number, withRail: boolean): number {
-  if (width >= 1280) return withRail ? 4 : 5;
-  if (width >= 1024) return withRail ? 3 : 4;
-  if (width >= 640) return 3;
-  return 2;
+/* One entry per breakpoint, widest last. With Explore's sidebar (from lg up),
+   four columns at xl and three at lg keep tiles the same width the old five
+   and four columns had without it. `only` shows a layout at its own widths. */
+const LAYOUTS = [
+  { min: 0, cols: 2, railCols: 2, rail: false, only: "sm:hidden" },
+  { min: 640, cols: 3, railCols: 3, rail: false, only: "hidden sm:block lg:hidden" },
+  { min: 1024, cols: 4, railCols: 3, rail: true, only: "hidden lg:block xl:hidden" },
+  { min: 1280, cols: 5, railCols: 4, rail: true, only: "hidden xl:block" },
+];
+
+function subscribeToResize(onChange: () => void) {
+  window.addEventListener("resize", onChange);
+  return () => window.removeEventListener("resize", onChange);
 }
+const currentLayout = () => LAYOUTS.findLastIndex((l) => window.innerWidth >= l.min);
 
-const RAIL_MIN_WIDTH = 1024;
-
-/* Reads the real viewport in the state initializer (client-only, so this
-   never runs during SSR) instead of defaulting to 2 and correcting via
-   useEffect. The old default-then-correct approach hydrated matching the
-   server's 2-column markup, then re-rendered a beat later once the effect
-   measured the real width — every item whose column changed between the
-   2-col and final layout got unmounted and remounted, cancelling any
-   in-flight eager image fetch and restarting it. That's specifically why
-   the rightmost column(s) on wide screens always looked slowest to fill
-   in. Reading the width up front instead means the client's very first
-   render already targets the final column count, so hydration mismatches
-   once (server shipped 2 columns, since `window` doesn't exist there) and
-   React rebuilds straight into the correct shape — every card mounts once,
-   in its final column, with no cancelled fetch. */
-function useColumnCount(withRail: boolean): { cols: number; railVisible: boolean } {
-  const read = () => ({
-    cols: colsForWidth(window.innerWidth, withRail),
-    railVisible: withRail && window.innerWidth >= RAIL_MIN_WIDTH,
-  });
-  const [state, setState] = useState(() =>
-    typeof window !== "undefined" ? read() : { cols: 2, railVisible: false }
-  );
-  useEffect(() => {
-    function update() {
-      setState(read());
-    }
-    window.addEventListener("resize", update);
-    return () => window.removeEventListener("resize", update);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [withRail]);
-  return state;
+/* The server can't know the width, so it sends every layout and CSS shows the
+   right one from the first paint. Hydration matches that markup, then the
+   layouts for other widths are dropped. The visible one is keyed and stays put:
+   its cards mount once and no image fetch is cancelled. Null means "all". */
+function useLayout(): number | null {
+  return useSyncExternalStore<number | null>(subscribeToResize, currentLayout, () => null);
 }
 
 interface Props {
@@ -116,7 +97,7 @@ export function InfiniteFeed({
   const [updates, setUpdates] = useState<ProjectUpdateWithArtist[]>(initialUpdates);
   const [hasMore, setHasMore] = useState(initialHasMore);
   const [loading, setLoading] = useState(false);
-  const { cols: colCount, railVisible } = useColumnCount(withRail);
+  const layout = useLayout();
   const sentinelRef = useRef<HTMLDivElement>(null);
   const offsetRef = useRef(initialUpdates.length);
   const router = useRouter();
@@ -188,8 +169,8 @@ export function InfiniteFeed({
   // Interleave: every fourth update is followed by a work pin so art for sale
   // threads through the masonry without dominating it. Leftover pins only
   // render when there are no updates at all — never dumped below the feed.
-  const items: React.ReactNode[] = [];
-  {
+  const buildItems = (railVisible: boolean) => {
+    const items: React.ReactNode[] = [];
     const extras = [...extraPins];
     // Eagerness follows position in the masonry, not position in `updates`.
     // Every fourth slot is a work pin, so counting updates put the fifth
@@ -226,13 +207,10 @@ export function InfiniteFeed({
         .sort((a, b) => b.at - a.at)
         .forEach((t, i) => items.splice(Math.min(t.at, items.length), 0, <div key={`tile-${i}`} className="mb-2">{t.node}</div>));
     }
-  }
+    return items;
+  };
 
-  // Split around the full-width band (if provided)
-  const seg1 = band ? items.slice(0, bandAfter) : items;
-  const seg2 = band ? items.slice(bandAfter) : [];
-
-  const renderColumns = (segment: React.ReactNode[]) => (
+  const renderColumns = (segment: React.ReactNode[], colCount: number) => (
     <div className="flex gap-2 items-start">
       {Array.from({ length: colCount }, (_, col) => (
         <div key={col} className="flex flex-col gap-2 flex-1 min-w-0">
@@ -241,6 +219,22 @@ export function InfiniteFeed({
       ))}
     </div>
   );
+
+  const renderLayout = (l: (typeof LAYOUTS)[number]) => {
+    const items = buildItems(l.rail);
+    const cols = withRail ? l.railCols : l.cols;
+    // Split around the full-width band (if provided)
+    const seg2 = band ? items.slice(bandAfter) : [];
+    return (
+      <div key={l.min} className={l.only}>
+        <div className="space-y-6">
+          {renderColumns(band ? items.slice(0, bandAfter) : items, cols)}
+          {band}
+          {seg2.length > 0 && renderColumns(seg2, cols)}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="space-y-6">
@@ -303,11 +297,7 @@ export function InfiniteFeed({
            matching reading order. CSS `columns` fills top-to-bottom per column
            which reverses this, so we manually assign items to columns instead.
            A full-width band (opportunities) splits the masonry in two. */
-        <>
-          {renderColumns(seg1)}
-          {band}
-          {seg2.length > 0 && renderColumns(seg2)}
-        </>
+        <div>{LAYOUTS.filter((_, i) => layout === null || i === layout).map(renderLayout)}</div>
       )}
 
       {/* Sentinel — triggers next load when scrolled into view */}

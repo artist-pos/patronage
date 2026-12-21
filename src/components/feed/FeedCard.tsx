@@ -238,7 +238,8 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
         {name}
       </Link>
       <div className="mt-0.5 flex items-center justify-between gap-2">
-        <span className="text-[11px] text-[color:var(--fg-subtle)]">
+        {/* The time can tick over between the server's render and the browser's. */}
+        <span suppressHydrationWarning className="text-[11px] text-[color:var(--fg-subtle)]">
           {formatRelativeShort(u.created_at)}
         </span>
         {renderControls()}
@@ -374,6 +375,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
           )}
           {u.embed_url && !u.audio_url && (
             <iframe
+              loading="lazy"
               src={u.embed_url}
               width="100%"
               height="80"
@@ -397,6 +399,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
               </div>
             </div>
             <iframe
+              loading="lazy"
               src={u.embed_url}
               title={u.caption ?? `Video by ${name}`}
               allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -425,6 +428,7 @@ export const FeedCard = memo(function FeedCard({ u, priority = false, currentUse
             </div>
           </Link>
           <iframe
+            loading="lazy"
             src={u.embed_url}
             title={u.caption ?? `Embed by ${name}`}
             className="pointer-events-none w-full"
