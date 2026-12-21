@@ -31,7 +31,8 @@ export const year = (v) => {
 
 // Iwi and other affiliations in brackets stay out of the name: "Sandy Adsett (Ngāti Pahauwera, Ngāti Kahungunu)"
 export const splitArtists = (s) =>
-  s ? String(s).replace(/\s*\([^)]*\)/g, "").split(/\s*(?:;|\s&\s|\band\b|,\s(?=[A-Z]))\s*/).map(clean).filter((a) => a && !/^(unknown|anonymous|n\/?a|\?)$/i.test(a)) : [];
+  s ? String(s).replace(/[\u200b\ufeff]/g, "").replace(/\s*\([^)]*\)/g, "").split(/\s*(?:;|\s&\s|\band\b|,\s(?=[A-Z]))\s*/).map(clean)
+    .filter((a) => a && !/^(unknown|anonymous|n\/?a|\?|artist name|editor|various( artists)?|multiple artists|artist unknown|unknown others)$/i.test(a)) : [];
 
 export const decode = (s) =>
   s == null ? s : String(s).replace(/&amp;/g, "&").replace(/&#x27;|&#39;/g, "'").replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)));

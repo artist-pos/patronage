@@ -8,17 +8,21 @@
  "noDistrict": 7,
  "placedByLocality": 7473,
  "placedByDistrict": 891,
- "distinctPlaces": 379,
- "placesWithOneWork": 134,
- "placesWith10Plus": 74,
+ "distinctPlaces": 390,
+ "placesWithOneWork": 138,
+ "placesWith10Plus": 75,
  "topPlaces": [
   [
    "auckland",
-   2428
+   1644
   ],
   [
    "christchurch",
-   1522
+   1517
+  ],
+  [
+   "auckland-region",
+   784
   ],
   [
    "wellington",
@@ -38,7 +42,7 @@
   ],
   [
    "new-plymouth",
-   157
+   154
   ],
   [
    "palmerston-north",
@@ -46,11 +50,11 @@
   ],
   [
    "dunedin",
-   128
+   127
   ],
   [
    "whangarei",
-   124
+   123
   ],
   [
    "whanganui",
@@ -58,7 +62,7 @@
   ],
   [
    "gisborne",
-   106
+   103
   ],
   [
    "nelson",
@@ -66,10 +70,6 @@
   ],
   [
    "napier",
-   75
-  ],
-  [
-   "pukekohe",
    75
   ]
  ],
@@ -219,14 +219,9 @@
    1
   ]
  ],
- "slugCollisionsResolved": 1245,
- "longestUrl": 117,
- "cityMatch": {
-  "patronageCities": 93,
-  "placesMatchingACity": 74,
-  "worksInMatchingPlaces": 7085,
-  "citiesWithNoWorks": 19
- },
+ "slugCollisionsResolved": 1238,
+ "longestUrl": 120,
+ "cityMatch": null,
  "sample": [
   [
    "Sir Dove-Myer Robinson statue",
@@ -265,10 +260,10 @@
   ],
   [
    "Henderson",
-   "Auckland",
+   "Auckland Region",
    null,
    "Auckland",
-   "/public-art/new-zealand/auckland/henderson-kakano-youth-arts-collective-2"
+   "/public-art/new-zealand/auckland-region/henderson-kakano-youth-arts-collective-2"
   ],
   [
    "All Together Now",

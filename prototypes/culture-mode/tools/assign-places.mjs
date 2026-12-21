@@ -75,6 +75,20 @@ for (const a of A) {
   });
 }
 
+// A district-level place must not share its slug with a town's page: "Auckland" (the district) would land its works on
+// the Auckland city page. Use the district's full name ("Christchurch City", "Gisborne District"); when that is still
+// the town's name, add "Region" ("Auckland Region"). Matches the district pages already published.
+// Four district pages were published under the town's slug and hold the town's works too; their addresses stay.
+const SHARED_DISTRICT_PAGES = new Set(["upper-hutt", "kaikoura", "taupo", "porirua"]);
+const localitySlugs = new Set(out.filter((w) => w.locality).map((w) => w.placeSlug));
+for (const w of out) {
+  if (w.locality || !w.district || !localitySlugs.has(w.placeSlug) || SHARED_DISTRICT_PAGES.has(w.placeSlug)) continue;
+  let name = w.district.replace(/\s+Council$/i, "");
+  if (localitySlugs.has(slug(name))) name = `${name} Region`;
+  w.place = name;
+  w.placeSlug = slug(name);
+}
+
 // Work slugs: title + first artist; untitled works use the artist and suburb or place; collisions add the year, then a number.
 const used = new Map();
 let collisions = 0;

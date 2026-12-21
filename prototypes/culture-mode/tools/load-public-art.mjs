@@ -77,7 +77,9 @@ for (const w of works) if (w.district) districtRegions.set(w.district, [...(dist
 for (const [d, rs] of districtRegions) addNode(`d:${d}`, { parent: `r:${majority(rs)}`, kind: "district", slug: slug(shortDistrict(d)), name: d, has_page: false });
 for (const p of places) {
   if (p.kind === "district" && nodes.has(`d:${p.district}`)) {
-    Object.assign(nodes.get(`d:${p.district}`), { slug: p.slug, has_page: true, lat: p.lat, lng: p.lng });
+    // A page that had to be told apart from a town of the same name keeps that name ("Auckland Region").
+    const n = nodes.get(`d:${p.district}`);
+    Object.assign(n, { slug: p.slug, has_page: true, lat: p.lat, lng: p.lng, name: / Region$/.test(p.name) ? p.name : n.name });
     nodes.set(`p:${p.slug}`, nodes.get(`d:${p.district}`));
   } else {
     addNode(`p:${p.slug}`, { parent: p.district && nodes.has(`d:${p.district}`) ? `d:${p.district}` : `r:${p.region}`, kind: p.kind, slug: p.slug, name: p.name, has_page: true, lat: p.lat, lng: p.lng, city_id: cityBySlug.get(p.slug) || null });
@@ -147,7 +149,8 @@ const linksFor = (w) => {
 const workLinks = new Map(works.map((w) => [w.legacy_id, linksFor(w)]));
 
 // ── Artists ──
-const COLLECTIVE = /\b(collective|students|school|community|group|trust|club|council|ltd|limited|kura|college|crew|society|association)\b|&| and /i;
+const COLLECTIVE = /\b(collective|students|school|community|group|trust|club|council|ltd|limited|kura|college|crew|society|association|rubble)\b|&| and |^company$/i;
+const STUDIO = /\b(studios?|design|architects?|company)\b/i;
 const groups = new Map(); // "norm name|district" → { n, district, names[] }
 for (const w of works) for (const name of w.artists) {
   const k = `${norm(name)}|${w.district || w.region}`;
@@ -163,7 +166,7 @@ for (const g of [...groups.values()].sort((a, b) => a.n.localeCompare(b.n) || a.
   let s = byName.has(g.n) ? `${base}-${slug(shortDistrict(g.district))}` : base;
   for (let i = 2; artistSlugs.has(s); i++) s = `${base}-${i}`;
   artistSlugs.add(s);
-  const kind = /\bstudio\b/i.test(name) ? "studio" : /^unknown/i.test(name) ? "unknown" : COLLECTIVE.test(name) ? "collective" : "person";
+  const kind = /^unknown/i.test(name) ? "unknown" : /^company$/i.test(name) ? "collective" : STUDIO.test(name) ? "studio" : COLLECTIVE.test(name) ? "collective" : "person";
   const words = name.trim().split(/\s+/);
   const name_sort = kind === "person" && words.length > 1 ? `${words.at(-1)}, ${words.slice(0, -1).join(" ")}` : name;
   g.slug = s;

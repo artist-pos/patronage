@@ -6,6 +6,52 @@ A read-only audit of the registry loaded by migrations 240 and 241 and `tools/lo
 
 Short codes are the `/a/<n>` numbers. "NZOA" is NZ Outdoor Art, "WTS" is Watch This Space.
 
+## Fixes applied, 21 December 2026
+
+The bulk-safe fixes below were applied with the user's go-ahead. Every row was backed up before it changed (`backup-before-fixes.json` and `backup-before-sync.json`, kept with the session notes outside the repo). Every changed address has a row in `public_artwork_redirects`: 945 in all; I spot-checked that old addresses forward to the new ones in a local dev server (Gibbs Farm, the Wellington "Editor" mural, Ōtara Pukeko). Area counts were refreshed.
+
+| Fix | Rows changed |
+|---|---|
+| §2: 11 districts became pages with their own slugs (`auckland-region` "Auckland Region", `christchurch-city`, `gisborne-district`, `new-plymouth-district`, `masterton-district`, `timaru-district`, `ashburton-district`, `dunedin-city`, `whangarei-district`, `whakatane-district`, `waimate-district`); their works moved there | 791 works |
+| §6: placeholder credits removed ("artist name", "Editor", "Various", "Unknown", "Multiple Artists"…) | 123 credits |
+| §6: "Charles and Janine Williams" and three other split pairs rejoined; stray "Janine", "Janine - Kāhu 2015" and "Charles Williams" credits on those works removed | 58 works, 16 artist rows renamed |
+| §1: one person credited twice on one work, fuller spelling kept | 61 works |
+| §1: artist rows left with no credits deleted (their pending matches went with them) | 44 artists |
+| Addresses that carried a placeholder artist re-slugged (`/wellington/untitled-mural-editor` → `/wellington/untitled-mural`, `/auckland/otara-pukeko-charles` → `/auckland-region/otara-pukeko-charles-and-janine-williams`) | 175 works |
+| §4e: wrapping quotes removed from titles | 64 works |
+| §4a: location codes ("Cross St6", "Ellerslie Main Hwy3") marked as stand-in titles, shown as "Mural on Cross Street" | 152 works |
+| §4d: bare type words and "Untitled3" treated as no title | 12 works |
+| §11: organisations given `kind = studio` or `collective`, `name_sort` fixed; a zero-width space removed from "Cinzah" | 9 artists |
+| §9: "TBC", "various" and "Unknown" sizes cleared | 24 works |
+| §7: `is_indexable` recomputed with the cleaner's rule (below) | 236 off, 9 back on |
+
+Indexable works went from 2,930 to 2,703. Credits went from 7,124 to 6,878, and artists from 3,425 to 3,381.
+
+**Re-imports keep the fixes.** `assign-places.mjs`, `clean-public-art.mjs`, `art-merge.mjs` and `load-public-art.mjs` now apply the same rules, and the regenerated `data/import/works.json` matches the database field for field (titles, display titles, sizes, credits, pages, `is_indexable`, artist slugs and names). The loader's dry run reports 0 problems. The new rules:
+
+- District fallback slugs can't clash with a town page. Four district pages already published under their town's slug (Upper Hutt, Taupō, Kaikōura, Porirua) keep it.
+- Placeholder credits are dropped; known split pairs are rejoined; one person's two spellings on one work collapse to one.
+- Quoted titles are unquoted and treated as real titles.
+- Street codes with a glued number or letter are stand-in titles.
+- Placeholder sizes are cleared.
+- Stacked points and unresolved "strong" or "probable" duplicate pairs stay out of search.
+- Design studios, architects and companies get the right artist kind.
+
+**After the fixes:**
+
+| Check | Before | After |
+|---|---|---|
+| Works filed on the wrong town page (§2) | 791 | 0 |
+| Works with a non-person credit (§6) | 239 | 58 |
+| Location-code titles left as real titles (§4a) | 165 | 18 (underpasses, car parks: manual) |
+| Quoted or stray-punctuation titles (§4e) | 71 | 7 |
+| Unreadable sizes (§9) | 58 | 34 |
+| Indexable works the audit would still keep out (§7) | 240 | 42 (in its duplicate list but not the cleaner's) |
+
+**Still for a person:** everything under "Needs a person" at the end of this report. That covers the 58 remaining odd credits (initials such as "CH", descriptions such as "Tracy Underwood in collaboration with…", "(presumed)"), the artist match queue, duplicates, types, the Rotorua titles and the metre slips.
+
+The sections below describe the data **as it was before these fixes**.
+
 ## Summary, ranked by visible pages affected
 
 | # | Problem | Published works | Of them indexable | Fix | Bulk-safe? |
@@ -444,7 +490,7 @@ The small council layers are the worst by share: their artist and title fields a
 8. §10, §12: Boon trail points, and the Whanganui and Kaikōura landmark points.
 9. §2: how to divide Auckland's district-wide works into pages (a product decision).
 
-No fix in this report has been applied.
+The bulk-safe list was applied on 21 December 2026 (see "Fixes applied" at the top). Nothing under "Needs a person" has been changed.
 
 ## How this was checked
 

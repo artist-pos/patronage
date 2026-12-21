@@ -9,11 +9,11 @@
   "not-artwork": 30,
   "indoor": 24
  },
- "indexable": 2930,
+ "indexable": 2703,
  "titleKinds": {
-  "given": 5569,
-  "none": 1751,
-  "place": 879
+  "given": 5405,
+  "none": 1763,
+  "place": 1031
  },
  "statusRecorded": 1670,
  "approximate": 121,
@@ -76,7 +76,7 @@
    11
   ]
  ],
- "places": 379,
+ "places": 390,
  "openBacked": 2642,
  "examples": [
   [
@@ -107,17 +107,17 @@
   [
    null,
    "Untitled sculpture",
-   "/public-art/new-zealand/auckland/untitled-sculpture-fatu-feuu"
+   "/public-art/new-zealand/auckland/untitled-sculpture-renata-blair"
+  ],
+  [
+   null,
+   "Untitled sculpture",
+   "/public-art/new-zealand/auckland-region/untitled-sculpture-fatu-feuu"
   ],
   [
    "Eyelight Lane",
    "Sculpture on Eyelight Lane",
    "/public-art/new-zealand/auckland/sculpture-on-eyelight-lane-david-svensson"
-  ],
-  [
-   null,
-   "Untitled artwork",
-   "/public-art/new-zealand/gore/untitled-artwork-molly-macalister"
   ]
  ],
  "mergedExamples": [
