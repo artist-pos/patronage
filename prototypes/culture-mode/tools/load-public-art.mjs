@@ -18,7 +18,8 @@
 // a boundary hangs off its home district (the one places.json gives). District-level places ("works outside
 // towns") are the district node itself, with a page.
 //
-// Artists are conservative: credits with the same name are one artist only within one district. The same
+// Artists: a distinctive name (two or more words, six or more letters: "Paul Dibble") is one artist across the
+// country. A short or one-word name ("Mr. G", "Spike", initials) is one artist only within one district; the same
 // name in another district is another artist, with a pending match to the first. A name that matches one
 // Patronage profile becomes a pending match too; nothing links to a profile until it is confirmed.
 import { readFileSync } from "node:fs";
@@ -151,10 +152,13 @@ const workLinks = new Map(works.map((w) => [w.legacy_id, linksFor(w)]));
 // ── Artists ──
 const COLLECTIVE = /\b(collective|students|school|community|group|trust|club|council|ltd|limited|kura|college|crew|society|association|rubble)\b|&| and |^company$/i;
 const STUDIO = /\b(studios?|design|architects?|company)\b/i;
-const groups = new Map(); // "norm name|district" → { n, district, names[] }
+const distinctive = (n) => n.split(" ").length >= 2 && n.replace(/ /g, "").length >= 6;
+const groupDistrict = (name, w) => (distinctive(norm(name)) ? "" : w.district || w.region);
+const groupKey = (name, w) => `${norm(name)}|${groupDistrict(name, w)}`;
+const groups = new Map(); // "norm name|district" → { n, district, names[] }; district is "" for a distinctive name
 for (const w of works) for (const name of w.artists) {
-  const k = `${norm(name)}|${w.district || w.region}`;
-  if (!groups.has(k)) groups.set(k, { n: norm(name), district: w.district || w.region, names: [] });
+  const k = groupKey(name, w);
+  if (!groups.has(k)) groups.set(k, { n: norm(name), district: groupDistrict(name, w), names: [] });
   groups.get(k).names.push(name);
 }
 const artistSlugs = new Set();
@@ -276,7 +280,7 @@ for (const batch of chunks(works, 300)) {
   const credits = batch.flatMap((w) => {
     const used = new Set();
     return w.artists
-      .map((name, position) => ({ artwork_id: workId.get(w.legacy_id), artist_id: artistId.get(groups.get(`${norm(name)}|${w.district || w.region}`).slug), position, role: "artist", name_as_credited: name }))
+      .map((name, position) => ({ artwork_id: workId.get(w.legacy_id), artist_id: artistId.get(groups.get(groupKey(name, w)).slug), position, role: "artist", name_as_credited: name }))
       .filter((c) => !used.has(c.artist_id) && used.add(c.artist_id));
   });
   const links = batch.flatMap((w) => workLinks.get(w.legacy_id).map((l) => ({ artwork_id: workId.get(w.legacy_id), source_id: sourceId.get(l.source), external_id: l.external_id, url: l.url, retrieved_at: today })));
