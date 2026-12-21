@@ -25,9 +25,9 @@ export default async function CountryPage({ params }: Props) {
   const [data, labels] = await Promise.all([getCountryPage(c.code), getTypeLabels(c.code)]);
 
   const regionName = new Map(data.regions.map((r) => [r.area.id, r.area.name]));
-  const places: CountryPlace[] = data.places.map((p) => ({
+  const toPlace = (p: (typeof data.places)[number]): CountryPlace => ({
     slug: p.slug, name: p.name, count: p.workCount, lat: p.lat, lng: p.lng, region: regionName.get(p.path[0] ?? p.id) ?? "",
-  }));
+  });
 
   return (
     <main className="mx-auto max-w-[1600px] px-4 pb-16 pt-5 md:px-12">
@@ -35,7 +35,7 @@ export default async function CountryPage({ params }: Props) {
 
       <div className="mt-4 flex flex-col gap-8 lg:flex-row lg:items-start lg:gap-14">
         <div className="h-[420px] w-full shrink-0 border border-[#E7E5E4] lg:h-[760px] lg:w-[560px]">
-          <CountryMap country={c.slug} places={places} />
+          <CountryMap country={c.slug} places={data.mainPlaces.map(toPlace)} />
         </div>
 
         <div className="min-w-0 flex-1">
@@ -44,8 +44,8 @@ export default async function CountryPage({ params }: Props) {
             {nzNumber(data.total)} works in {nzNumber(data.places.length)} places, from {data.sources} sources
           </p>
           <div className="mt-5 flex flex-col gap-2 sm:flex-row">
-            <PlaceSearch country={c.slug} places={places} />
-            <Link href={`/public-art/${c.slug}/${data.places[0]?.slug ?? ""}`} className="btn btn-brand h-11 px-[18px]">
+            <PlaceSearch country={c.slug} places={data.places.map(toPlace)} />
+            <Link href={`/public-art/${c.slug}/${data.mainPlaces[0]?.slug ?? ""}`} className="btn btn-brand h-11 px-[18px]">
               Open the map <ArrowRight className="h-3.5 w-3.5" />
             </Link>
           </div>
@@ -56,7 +56,7 @@ export default async function CountryPage({ params }: Props) {
               {data.regions.map(({ area, places: ps }) => (
                 <Link
                   key={area.id}
-                  href={ps[0] ? `/public-art/${c.slug}/${ps[0].slug}` : "#"}
+                  href={`/public-art/${c.slug}/region/${area.slug}`}
                   className="group grid grid-cols-[minmax(0,1fr)_auto] items-baseline border-b border-[#E7E5E4] pb-[11px] pt-2.5"
                 >
                   <span className="text-[15px] leading-5 group-hover:underline group-hover:underline-offset-[3px]">{area.name}</span>
@@ -75,7 +75,7 @@ export default async function CountryPage({ params }: Props) {
       <section className="mt-14">
         <h2 className="t-heading">Places with the most works</h2>
         <div className="mt-3.5 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          {data.places.slice(0, 12).map((p) => (
+          {data.mainPlaces.slice(0, 12).map((p) => (
             <Link key={p.id} href={`/public-art/${c.slug}/${p.slug}`} className="flex min-h-24 flex-col gap-0.5 border border-[#E7E5E4] bg-white px-3.5 pb-3 pt-3.5 hover:border-foreground">
               <span className="text-base leading-[21px]">{p.name}</span>
               <span className="text-[13px] text-[#737373]">{regionName.get(p.path[0] ?? p.id)}</span>

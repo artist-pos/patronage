@@ -13,6 +13,8 @@ interface Props {
   country: string;
   countryName: string;
   place: { slug: string; name: string };
+  /** Names of the towns inside a region or district, by slug. */
+  places: Record<string, string>;
   works: PaWorkPin[];
   suburbs: Record<string, string>;
   labels: Record<string, { label: string; plural: string }>;
@@ -20,7 +22,7 @@ interface Props {
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-export function PlaceExplorer({ country, countryName, place, works, suburbs, labels }: Props) {
+export function PlaceExplorer({ country, countryName, place, places, works, suburbs, labels }: Props) {
   const [q, setQ] = useState("");
   const [type, setType] = useState<string | null>(null);
   const [view, setView] = useState<"map" | "list">("map");
@@ -46,9 +48,9 @@ export function PlaceExplorer({ country, countryName, place, works, suburbs, lab
     return works.filter((w) => {
       if (type && w.type !== type) return false;
       if (!n) return true;
-      return norm(`${w.title} ${w.artists.join(" ")} ${suburbs[w.areaId] ?? ""} ${w.materials ?? ""}`).includes(n);
+      return norm(`${w.title} ${w.artists.join(" ")} ${suburbs[w.areaId] ?? ""} ${places[w.place ?? ""] ?? ""} ${w.materials ?? ""}`).includes(n);
     });
-  }, [works, q, type, suburbs]);
+  }, [works, q, type, suburbs, places]);
 
   const pins = useMemo(
     () => shown.filter((w) => w.lat != null && w.lng != null).map((w) => ({ id: w.id, lat: w.lat!, lng: w.lng!, gone: isGone(w.status) })),
@@ -66,7 +68,7 @@ export function PlaceExplorer({ country, countryName, place, works, suburbs, lab
     history.replaceState(null, "", window.location.pathname);
   }
 
-  const where = (w: PaWorkPin) => [suburbs[w.areaId], place.name].filter(Boolean).join(", ");
+  const where = (w: PaWorkPin) => [suburbs[w.areaId], places[w.place ?? ""] ?? place.name].filter(Boolean).join(", ");
 
   return (
     <div className="relative flex flex-col md:block md:h-[calc(100vh-60px)] md:min-h-[640px]">
@@ -110,7 +112,7 @@ export function PlaceExplorer({ country, countryName, place, works, suburbs, lab
                 <span className={`h-[9px] w-[9px] rounded-full ${isGone(w.status) ? "bg-white shadow-[inset_0_0_0_1.5px_#78716C]" : "bg-foreground"}`} />
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] leading-5 group-hover:underline group-hover:underline-offset-[3px]">{w.title}</span>
-                  <small className="block truncate text-[12.5px] leading-[17px] text-[#78716C]">{[artistLine(w.artists), suburbs[w.areaId]].filter(Boolean).join(" · ")}</small>
+                  <small className="block truncate text-[12.5px] leading-[17px] text-[#78716C]">{[artistLine(w.artists), suburbs[w.areaId], places[w.place ?? ""]].filter(Boolean).join(" · ")}</small>
                 </span>
                 <span className="text-xs text-[#A8A29E]">{yearText(w.yearStart, w.yearEnd, w.circa)}</span>
               </button>
@@ -145,7 +147,7 @@ export function PlaceExplorer({ country, countryName, place, works, suburbs, lab
             </div>
           )}
           <div className="mt-4 flex items-center gap-2">
-            <Link href={`/public-art/${country}/${place.slug}/${selected.slug}`} className="btn btn-brand h-10 px-4">
+            <Link href={`/public-art/${country}/${selected.place ?? place.slug}/${selected.slug}`} className="btn btn-brand h-10 px-4">
               Open <ArrowRight className="h-3.5 w-3.5" />
             </Link>
             {selected.lat != null && (

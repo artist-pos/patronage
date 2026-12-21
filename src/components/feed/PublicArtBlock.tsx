@@ -40,8 +40,7 @@ export function PublicArtBlock({ initial }: { initial: PaExploreCard }) {
   }
 
   const { region, places } = card;
-  // A region has no page of its own, so its map opens its largest place, as on the country page.
-  const target = region && places[0] ? { href: `${BASE}/${places[0].slug}`, name: places[0].name } : { href: BASE, name: "New Zealand" };
+  const target = region ? { href: `${BASE}/region/${region.slug}`, name: region.name } : { href: BASE, name: "New Zealand" };
   const label = initial.regions.find((r) => r.slug === picked)?.name ?? "All NZ";
 
   return (
@@ -76,8 +75,8 @@ export function PublicArtBlock({ initial }: { initial: PaExploreCard }) {
         ))}
       </ul>
       <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3">
-        <Link href={BASE} className="text-[13px] underline underline-offset-[3px]">
-          All {card.total.toLocaleString("en-NZ")} works
+        <Link href={target.href} className="text-[13px] underline underline-offset-[3px]">
+          All {(region?.works ?? card.total).toLocaleString("en-NZ")} works
         </Link>
         {/* The map's licence asks for this wherever its tiles are shown. */}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer" className="text-[11px] text-[color:var(--fg-muted)] underline-offset-[3px] hover:underline">

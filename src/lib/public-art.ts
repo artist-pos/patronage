@@ -34,6 +34,8 @@ export interface PaWorkPin {
   areaId: string;
   artists: string[];
   materials: string | null;
+  /** On a region or district page: the slug of the town page the work belongs to, when that's another page. */
+  place?: string;
 }
 
 const nameOf = (names: LocalisedNames | null | undefined) => names?.en ?? "";
@@ -75,12 +77,27 @@ function toArea(r: {
 }
 const AREA_COLS = "id, slug, names, kind, depth, path, lat, lng, work_count, has_page";
 
+/**
+ * The places to put on a map or in a ranking. A district's count takes in the towns inside it, so one whose works are
+ * mostly in towns with their own pages would show the same works twice; it's left out. One that holds most of its own
+ * works (Taupō, Kaikōura) stays.
+ */
+function standalone(pages: PaArea[]): PaArea[] {
+  return pages.filter((a) => {
+    if (a.kind !== "district") return true;
+    const inTowns = pages.filter((p) => p.kind !== "district" && p.path.includes(a.id)).reduce((n, p) => n + p.workCount, 0);
+    return inTowns * 2 <= a.workCount;
+  });
+}
+
 // ── Country page ──────────────────────────────────────────────────────────────
 
 export interface PaCountryPage {
   total: number;
   regions: { area: PaArea; places: PaArea[] }[];
   places: PaArea[];
+  /** Without districts that only repeat their towns. */
+  mainPlaces: PaArea[];
   types: { type: string; works: number }[];
   sources: number;
 }
@@ -96,15 +113,17 @@ export const getCountryPage = unstable_cache(
     const all = (areas ?? []).map(toArea);
     const regions = all.filter((a) => a.depth === 1).sort((a, b) => a.name.localeCompare(b.name));
     const places = all.filter((a) => a.hasPage && a.workCount > 0).sort((a, b) => b.workCount - a.workCount);
+    const mainPlaces = standalone(places);
     return {
       total: regions.reduce((n, r) => n + r.workCount, 0),
-      regions: regions.map((area) => ({ area, places: places.filter((p) => p.path[0] === area.id || p.id === area.id) })),
+      regions: regions.map((area) => ({ area, places: mainPlaces.filter((p) => p.path[0] === area.id || p.id === area.id) })),
       places,
+      mainPlaces,
       types: (types ?? []).map((t) => ({ type: t.type_slug, works: t.works })).sort((a, b) => b.works - a.works),
       sources: sources ?? 0,
     };
   },
-  ["pa-country-page"],
+  ["pa-country-page-2"],
   { revalidate: REVALIDATE, tags: [TAG] },
 );
 
@@ -112,7 +131,7 @@ export const getCountryPage = unstable_cache(
 
 export interface PaExploreCard {
   /** The region on the map; null for the whole country. */
-  region: { slug: string; name: string } | null;
+  region: { slug: string; name: string; works: number } | null;
   regions: { slug: string; name: string }[];
   pins: { id: string; lat: number; lng: number; gone: boolean }[];
   /** The largest towns and cities on the map. */
@@ -155,19 +174,17 @@ export const getExploreCard = unstable_cache(
       if (!cells.has(k)) cells.set(k, { id: String(cells.size), lat: +w.lat.toFixed(4), lng: +w.lng.toFixed(4), gone: isGone(w.status) });
     }
     return {
-      region: region ? { slug: region.slug, name: region.name } : null,
+      region: region ? { slug: region.slug, name: region.name, works: region.workCount } : null,
       regions: regions.map((a) => ({ slug: a.slug, name: a.name })),
       pins: [...cells.values()],
-      // Towns and cities only: a district's count takes in the towns inside it.
-      places: within
-        .filter((a) => a.hasPage && a.kind !== "district" && a.workCount > 0)
+      places: standalone(within.filter((a) => a.hasPage && a.workCount > 0))
         .sort((a, b) => b.workCount - a.workCount)
         .slice(0, 3)
         .map((a) => ({ slug: a.slug, name: a.name, works: a.workCount })),
       total,
     };
   },
-  ["pa-explore-card-2"],
+  ["pa-explore-card-3"],
   { revalidate: REVALIDATE, tags: [TAG] },
 );
 
@@ -194,32 +211,46 @@ function toPin(r: PinRow): PaWorkPin {
 
 export interface PaPlacePage {
   place: PaArea;
-  parents: PaArea[];
+  /** On a region or district page: the names of the town pages its works belong to, by slug. */
+  places: Record<string, string>;
   suburbs: Record<string, string>;
   works: PaWorkPin[];
 }
 
+/** A town, district or region with all its works, those in the towns inside it included, so the page matches its count. */
 export const getPlacePage = unstable_cache(
-  async (countryCode: string, placeSlug: string): Promise<PaPlacePage | null> => {
+  async (countryCode: string, placeSlug: string, isRegion = false): Promise<PaPlacePage | null> => {
     const db = createPublicClient();
-    const { data: placeRow } = await db.from("geo_areas").select(AREA_COLS).eq("country_code", countryCode).eq("slug", placeSlug).eq("has_page", true).maybeSingle();
+    const bySlug = db.from("geo_areas").select(AREA_COLS).eq("country_code", countryCode).eq("slug", placeSlug);
+    const { data: placeRow } = await (isRegion ? bySlug.eq("depth", 1) : bySlug.eq("has_page", true)).maybeSingle();
     if (!placeRow) return null;
     const place = toArea(placeRow);
+    const { data: insideRows, error: insideError } = isRegion || place.kind === "district"
+      ? await db.from("geo_areas").select(AREA_COLS).eq("country_code", countryCode).eq("has_page", true).contains("path", [place.id])
+      : { data: [], error: null };
+    if (insideError) throw insideError;
+    const inside = new Map((insideRows ?? []).map(toArea).map((a) => [a.id, a]));
+
     const works: PaWorkPin[] = [];
     for (let from = 0; ; from += 1000) {
-      const { data } = await db.from("public_artworks").select(PIN_COLS).eq("page_area_id", place.id).is("merged_into", null).order("short_code").range(from, from + 999);
-      works.push(...((data ?? []) as unknown as PinRow[]).map(toPin));
-      if (!data || data.length < 1000) break;
+      const { data, error } = await db.from("public_artworks").select(`page_area_id, ${PIN_COLS}`).in("page_area_id", [place.id, ...inside.keys()]).is("merged_into", null).order("short_code").range(from, from + 999);
+      if (error) throw error;
+      for (const r of data as unknown as (PinRow & { page_area_id: string })[]) {
+        const town = inside.get(r.page_area_id);
+        works.push(town ? { ...toPin(r), place: town.slug } : toPin(r));
+      }
+      if (data.length < 1000) break;
     }
-    const areaIds = [...new Set(works.map((w) => w.areaId)), ...place.path];
-    const { data: areaRows } = areaIds.length ? await db.from("geo_areas").select(AREA_COLS).in("id", areaIds) : { data: [] };
-    const areas = (areaRows ?? []).map(toArea);
+
+    // In batches: a region has hundreds of suburbs, too many ids for one address.
+    const areaIds = [...new Set(works.map((w) => w.areaId))];
+    const batches = Array.from({ length: Math.ceil(areaIds.length / 100) }, (_, i) => areaIds.slice(i * 100, i * 100 + 100));
+    const areaRows = (await Promise.all(batches.map((ids) => db.from("geo_areas").select("id, names, kind").in("id", ids)))).flatMap((r) => r.data ?? []);
     const suburbs: Record<string, string> = {};
-    for (const a of areas) if (a.kind === "suburb") suburbs[a.id] = a.name;
-    const parents = place.path.map((id) => areas.find((a) => a.id === id)).filter((a): a is PaArea => !!a);
-    return { place, parents, suburbs, works };
+    for (const a of areaRows) if (a.kind === "suburb") suburbs[a.id] = nameOf(a.names);
+    return { place, places: Object.fromEntries([...inside.values()].map((a) => [a.slug, a.name])), suburbs, works };
   },
-  ["pa-place-page"],
+  ["pa-place-page-2"],
   { revalidate: REVALIDATE, tags: [TAG] },
 );
 

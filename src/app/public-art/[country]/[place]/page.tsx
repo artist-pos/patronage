@@ -25,6 +25,7 @@ export default async function PlacePage({ params }: Props) {
       country={c.slug}
       countryName={c.name}
       place={{ slug: data.place.slug, name: data.place.name }}
+      places={data.places}
       works={data.works}
       suburbs={data.suburbs}
       labels={labels}
