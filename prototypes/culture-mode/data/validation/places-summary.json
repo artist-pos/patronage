@@ -6,23 +6,19 @@
  },
  "noRegion": 0,
  "noDistrict": 7,
- "placedByLocality": 7473,
- "placedByDistrict": 891,
- "distinctPlaces": 390,
- "placesWithOneWork": 138,
- "placesWith10Plus": 75,
+ "placedByLocality": 8152,
+ "placedByDistrict": 212,
+ "distinctPlaces": 389,
+ "placesWithOneWork": 137,
+ "placesWith10Plus": 74,
  "topPlaces": [
   [
    "auckland",
-   1644
+   2330
   ],
   [
    "christchurch",
    1517
-  ],
-  [
-   "auckland-region",
-   784
   ],
   [
    "wellington",
@@ -59,6 +55,10 @@
   [
    "whanganui",
    111
+  ],
+  [
+   "auckland-region",
+   105
   ],
   [
    "gisborne",
@@ -219,8 +219,8 @@
    1
   ]
  ],
- "slugCollisionsResolved": 1238,
- "longestUrl": 120,
+ "slugCollisionsResolved": 1222,
+ "longestUrl": 117,
  "cityMatch": null,
  "sample": [
   [
@@ -260,10 +260,10 @@
   ],
   [
    "Henderson",
-   "Auckland Region",
-   null,
    "Auckland",
-   "/public-art/new-zealand/auckland-region/henderson-kakano-youth-arts-collective-2"
+   "Henderson",
+   "Auckland",
+   "/public-art/new-zealand/auckland/henderson-kakano-youth-arts-collective-henderson"
   ],
   [
    "All Together Now",

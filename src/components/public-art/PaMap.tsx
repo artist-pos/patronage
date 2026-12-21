@@ -163,7 +163,7 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
 
   return (
     <>
-      <style>{`.pa-tiles{filter:grayscale(1) contrast(.88) brightness(1.07)}
+      <style>{`.pa-tiles{filter:grayscale(1) contrast(.5) brightness(1.22)}
 .leaflet-container{font-family:inherit;background:#F2F1EF}
 .pa-label{background:rgba(255,255,255,.9);border:0;box-shadow:none;border-radius:0;padding:1px 5px;font-size:12px;line-height:16px;color:#0a0a0a}
 .pa-label::before{display:none}

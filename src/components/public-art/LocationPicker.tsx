@@ -87,7 +87,7 @@ export default function LocationPicker({ value, onChange, start, className }: Pr
 
   return (
     <>
-      <style>{`.pa-tiles{filter:grayscale(1) contrast(.88) brightness(1.07)}.leaflet-container{font-family:inherit;background:#F2F1EF;cursor:crosshair}.leaflet-bar a{border-radius:0!important}`}</style>
+      <style>{`.pa-tiles{filter:grayscale(1) contrast(.5) brightness(1.22)}.leaflet-container{font-family:inherit;background:#F2F1EF;cursor:crosshair}.leaflet-bar a{border-radius:0!important}`}</style>
       <div ref={box} className={className} />
     </>
   );

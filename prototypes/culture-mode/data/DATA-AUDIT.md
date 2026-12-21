@@ -48,6 +48,8 @@ Indexable works went from 2,930 to 2,703. Credits went from 7,124 to 6,878, and 
 | Unreadable sizes (§9) | 58 | 34 |
 | Indexable works the audit would still keep out (§7) | 240 | 42 (in its duplicate list but not the cleaner's) |
 
+**Auckland, decided 21 December 2026:** the Auckland page is the city's urban area (Long Bay to Papakura, Swanson to Howick), drawn as a polygon in `assign-places.mjs`, instead of a 12 km circle round the CBD. 672 works moved onto it (665 from Auckland Region, 6 from Hibiscus Coast, 1 from Ōkura), with redirects; 95 suburb areas were added under the city. Auckland Region keeps the 104 rural and island works (Waiheke, the Waitākere Ranges, Kumeū). Seven works the move gave a suburb turned out to have the suburb's name as a stand-in title ("Waiata Shores"), and were marked so. The emptied Ōkura and Ōrua Bay village pages were turned off. Backups: `backup-before-akl.json`, `backup-before-sync-2.json`, `backup-before-unpage.json`.
+
 **Still for a person:** everything under "Needs a person" at the end of this report. That covers the 58 remaining odd credits (initials such as "CH", descriptions such as "Tracy Underwood in collaboration with…", "(presumed)"), the artist match queue, duplicates, types, the Rotorua titles and the metre slips.
 
 The sections below describe the data **as it was before these fixes**.

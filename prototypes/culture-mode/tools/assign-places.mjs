@@ -56,6 +56,17 @@ const normStatus = (s) => { if (!s) return "standing"; for (const [re, v] of STA
 // ── Slugs.
 const slug = (s) => (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 80).replace(/-$/, "");
 
+// Auckland the city is its urban area, Long Bay to Papakura and Swanson to Howick, not a 12 km circle round the
+// CBD. Works inside it go on the Auckland page, unless they sit in a village that is itself inside. Hand-drawn.
+const AUCKLAND_URBAN = (() => {
+  const ring = [[174.745, -36.675], [174.7, -36.69], [174.665, -36.72], [174.64, -36.765], [174.6, -36.775], [174.575, -36.8], [174.555, -36.845], [174.565, -36.875], [174.59, -36.905], [174.62, -36.94], [174.68, -36.955], [174.74, -36.985], [174.78, -37.03], [174.86, -37.06], [174.89, -37.1], [174.95, -37.1], [174.985, -37.06], [174.99, -36.98], [174.965, -36.93], [174.94, -36.86], [174.9, -36.82], [174.84, -36.78], [174.8, -36.72], [174.775, -36.675]];
+  const segs = ring.map((p, i) => [...p, ...ring[(i + 1) % ring.length]]);
+  const xs = ring.map((p) => p[0]), ys = ring.map((p) => p[1]);
+  return { segs, box: [Math.min(...xs), Math.min(...ys), Math.max(...xs), Math.max(...ys)] };
+})();
+const AUCKLAND = places.find((p) => p.kind === "city" && p.name === "Auckland");
+const inAuckland = (p) => inside(AUCKLAND_URBAN, p.lng, p.lat);
+
 const out = [];
 let noRegion = 0, noDistrict = 0, viaLocality = 0, viaDistrict = 0;
 for (const a of A) {
@@ -64,7 +75,8 @@ for (const a of A) {
   const district = districts.find((p) => inside(p, x, y)) || null;
   if (!region) noRegion++;
   if (!district) noDistrict++;
-  const loc = nearest(a, LOCAL, REACH);
+  let loc = nearest(a, LOCAL, REACH);
+  if (inAuckland(a) && (!loc || !inAuckland(loc))) loc = AUCKLAND;
   const sub = loc && (loc.kind === "city" || loc.kind === "town") ? nearest(a, SUB, 2500) : null;
   const placeName = loc ? loc.name : district ? shortDistrict(district.name) : region ? region.name.replace(/ Region$/, "") : "New Zealand";
   loc ? viaLocality++ : viaDistrict++;

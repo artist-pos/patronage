@@ -9,11 +9,11 @@
   "not-artwork": 30,
   "indoor": 24
  },
- "indexable": 2703,
+ "indexable": 2699,
  "titleKinds": {
-  "given": 5405,
+  "given": 5398,
   "none": 1763,
-  "place": 1031
+  "place": 1038
  },
  "statusRecorded": 1670,
  "approximate": 121,
@@ -76,7 +76,7 @@
    11
   ]
  ],
- "places": 390,
+ "places": 389,
  "openBacked": 2642,
  "examples": [
   [
@@ -112,7 +112,7 @@
   [
    null,
    "Untitled sculpture",
-   "/public-art/new-zealand/auckland-region/untitled-sculpture-fatu-feuu"
+   "/public-art/new-zealand/auckland/untitled-sculpture-fatu-feuu"
   ],
   [
    "Eyelight Lane",
