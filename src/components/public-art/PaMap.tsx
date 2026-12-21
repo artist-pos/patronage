@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, CircleMarker, LayerGroup } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import MapTiles from "./MapTiles";
 
 export interface PaMapPin {
   id: string;
@@ -25,7 +26,7 @@ interface Props {
   zoom?: number;
   /** A still map (work page hero): no dragging, zooming or clicks. */
   still?: boolean;
-  /** Small dots and tight edges, for a card-sized map. */
+  /** Small dots and tight edges, for a card-sized map. Draws no credit: whoever uses it must show the OpenStreetMap one beside it. */
   mini?: boolean;
   /** Permanent labels on the largest place markers. */
   labels?: number;
@@ -65,7 +66,7 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
       if (cancelled || !box.current) return;
       const map = L.map(box.current, {
         zoomControl: false,
-        attributionControl: true,
+        attributionControl: !mini,
         dragging: !still,
         scrollWheelZoom: false,
         doubleClickZoom: !still,
@@ -76,9 +77,9 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
       });
       mapRef.current = map;
       if (!still) L.control.zoom({ position: zoomPosition }).addTo(map);
-      map.attributionControl.setPrefix(false);
+      map.attributionControl?.setPrefix(false);
       L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-        attribution: `${mini ? "" : "Map "}© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>`,
+        attribution: 'Map © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>',
         maxZoom: 19,
         className: "pa-tiles",
       }).addTo(map);
@@ -166,15 +167,14 @@ export default function PaMap({ pins, selectedId, onSelect, bounds, center, zoom
 
   return (
     <>
-      <style>{`.pa-tiles{filter:grayscale(1) contrast(.5) brightness(1.22)}
-.leaflet-container{font-family:inherit;background:#F2F1EF}
+      <MapTiles />
+      <style>{`.leaflet-container{font-family:inherit;background:#F2F1EF}
 .pa-label{background:rgba(255,255,255,.9);border:0;box-shadow:none;border-radius:0;padding:1px 5px;font-size:12px;line-height:16px;color:#0a0a0a}
 .pa-label::before{display:none}
 .pa-label .pa-n{color:#78716C}
 .leaflet-control-attribution{font-size:11px;background:rgba(255,255,255,.8)!important}
-.pa-mini .leaflet-control-attribution{font-size:10px;line-height:14px;padding:0 4px;white-space:nowrap}
 .leaflet-bar a{border-radius:0!important;color:#44403C}`}</style>
-      <div ref={box} className={`${mini ? "pa-mini " : ""}${className ?? ""}`} />
+      <div ref={box} className={className} />
     </>
   );
 }

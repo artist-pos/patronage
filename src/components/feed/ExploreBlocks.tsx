@@ -14,15 +14,15 @@ export function SideCard({
   footer,
 }: {
   title: string;
-  meta?: string | null;
+  meta?: React.ReactNode;
   children: React.ReactNode;
   footer?: React.ReactNode;
 }) {
   return (
     <section className="border border-border bg-card">
       <div className="flex items-baseline justify-between gap-2 px-4 pt-4">
-        <h2 className="t-section-label">{title}</h2>
-        {meta && <span className="truncate text-[11px] text-[color:var(--fg-muted)]">{meta}</span>}
+        <h2 className="t-section-label shrink-0">{title}</h2>
+        {typeof meta === "string" && meta ? <span className="truncate text-[11px] text-[color:var(--fg-muted)]">{meta}</span> : meta}
       </div>
       <div className="px-4 pb-4 pt-3">{children}</div>
       {footer && <div className="border-t border-border px-4 py-3">{footer}</div>}

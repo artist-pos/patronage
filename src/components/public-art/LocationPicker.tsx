@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import type { Map as LeafletMap, Marker } from "leaflet";
 import "leaflet/dist/leaflet.css";
+import MapTiles from "./MapTiles";
 
 interface Props {
   value: { lat: number; lng: number } | null;
@@ -87,7 +88,8 @@ export default function LocationPicker({ value, onChange, start, className }: Pr
 
   return (
     <>
-      <style>{`.pa-tiles{filter:grayscale(1) contrast(.5) brightness(1.22)}.leaflet-container{font-family:inherit;background:#F2F1EF;cursor:crosshair}.leaflet-bar a{border-radius:0!important}`}</style>
+      <MapTiles />
+      <style>{`.leaflet-container{font-family:inherit;background:#F2F1EF;cursor:crosshair}.leaflet-bar a{border-radius:0!important}`}</style>
       <div ref={box} className={className} />
     </>
   );

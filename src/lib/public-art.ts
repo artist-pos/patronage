@@ -111,50 +111,63 @@ export const getCountryPage = unstable_cache(
 // ── Explore card ──────────────────────────────────────────────────────────────
 
 export interface PaExploreCard {
-  /** The place on the map: the largest in the viewer's region, else Wellington. */
-  place: { slug: string; name: string };
+  /** The region on the map; null for the whole country. */
+  region: { slug: string; name: string } | null;
+  regions: { slug: string; name: string }[];
   pins: { id: string; lat: number; lng: number; gone: boolean }[];
-  /** The mapped place first, then the largest others. */
+  /** The largest towns and cities on the map. */
   places: { slug: string; name: string; works: number }[];
+  /** Works in the whole country. */
   total: number;
 }
 
-const EXPLORE_DEFAULT = "wellington";
-
-/** The small map on /feed. Pins are thinned to one per map-sized grid cell, so a big city stays a few KB. */
+/** The small map on /feed, for the country or one region. Pins are thinned to one per map-sized grid cell, to stay a few KB. */
 export const getExploreCard = unstable_cache(
-  async (regionId: string | null): Promise<PaExploreCard | null> => {
+  async (regionSlug: string | null): Promise<PaExploreCard | null> => {
     const db = createPublicClient();
-    const { data: areas } = await db.from("geo_areas").select(`${AREA_COLS}, region_id`).eq("country_code", "NZ").or("depth.eq.1,has_page.eq.true").limit(5000);
-    const rows = (areas ?? []).map((r) => ({ ...toArea(r), regionId: r.region_id as string | null }));
-    // Towns and cities only: a district's count takes in the towns inside it.
-    const towns = rows.filter((a) => a.hasPage && a.kind !== "district" && a.workCount > 0).sort((a, b) => b.workCount - a.workCount);
-    const region = regionId ? rows.find((a) => a.depth === 1 && a.regionId === regionId) : undefined;
-    const place = (region && towns.find((a) => a.path[0] === region.id)) ?? towns.find((a) => a.slug === EXPLORE_DEFAULT) ?? towns[0];
-    if (!place) return null;
+    const { data } = await db.from("geo_areas").select(AREA_COLS).eq("country_code", "NZ").or("depth.eq.1,has_page.eq.true").limit(5000);
+    const areas = (data ?? []).map(toArea);
+    const regions = areas.filter((a) => a.depth === 1 && a.workCount > 0).sort((a, b) => a.name.localeCompare(b.name));
+    const region = regionSlug ? regions.find((a) => a.slug === regionSlug) : null;
+    if (region === undefined || !regions.length) return null;
 
-    const works: { id: string; lat: number; lng: number; status: string }[] = [];
-    for (let from = 0; ; from += 1000) {
-      const { data } = await db.from("public_artworks").select("id, lat, lng, status").eq("page_area_id", place.id).is("merged_into", null).not("lat", "is", null).order("short_code").range(from, from + 999);
-      works.push(...((data ?? []) as typeof works));
-      if (!data || data.length < 1000) break;
-    }
+    const within = region ? areas.filter((a) => a.id === region.id || a.path[0] === region.id) : areas;
+    const total = regions.reduce((n, a) => n + a.workCount, 0);
+    const pages = Math.ceil(((region ?? { workCount: total }).workCount + 1) / 1000);
+    const pageIds = within.filter((a) => a.hasPage).map((a) => a.id);
+    const works = (
+      await Promise.all(
+        Array.from({ length: pages }, async (_, i) => {
+          const base = db.from("public_artworks").select("id, lat, lng, status").eq("country_code", "NZ").is("merged_into", null).not("lat", "is", null);
+          const { data: rows, error } = await (region ? base.in("page_area_id", pageIds) : base).order("short_code").range(i * 1000, i * 1000 + 999);
+          if (error) throw error; // Better no card than an hour of a half-empty one.
+          return rows as { id: string; lat: number; lng: number; status: string }[];
+        }),
+      )
+    ).flat();
+
     const mid = (xs: number[], f: number) => [...xs].sort((a, b) => a - b)[Math.floor(f * (xs.length - 1))] ?? 0;
     const lats = works.map((w) => w.lat), lngs = works.map((w) => w.lng);
-    const cellLat = Math.max((mid(lats, 0.98) - mid(lats, 0.02)) / 40, 1e-5), cellLng = Math.max((mid(lngs, 0.98) - mid(lngs, 0.02)) / 60, 1e-5);
+    const cellLat = Math.max((mid(lats, 0.98) - mid(lats, 0.02)) / 40, 1e-5), cellLng = Math.max((mid(lngs, 0.98) - mid(lngs, 0.02)) / 40, 1e-5);
     const cells = new Map<string, PaExploreCard["pins"][number]>();
     for (const w of works) {
       const k = `${Math.round(w.lat / cellLat)}|${Math.round(w.lng / cellLng)}`;
-      if (!cells.has(k)) cells.set(k, { id: w.id, lat: +w.lat.toFixed(4), lng: +w.lng.toFixed(4), gone: isGone(w.status) });
+      if (!cells.has(k)) cells.set(k, { id: String(cells.size), lat: +w.lat.toFixed(4), lng: +w.lng.toFixed(4), gone: isGone(w.status) });
     }
     return {
-      place: { slug: place.slug, name: place.name },
+      region: region ? { slug: region.slug, name: region.name } : null,
+      regions: regions.map((a) => ({ slug: a.slug, name: a.name })),
       pins: [...cells.values()],
-      places: [place, ...towns.filter((a) => a.id !== place.id).slice(0, 2)].map((a) => ({ slug: a.slug, name: a.name, works: a.workCount })),
-      total: rows.filter((a) => a.depth === 1).reduce((n, a) => n + a.workCount, 0),
+      // Towns and cities only: a district's count takes in the towns inside it.
+      places: within
+        .filter((a) => a.hasPage && a.kind !== "district" && a.workCount > 0)
+        .sort((a, b) => b.workCount - a.workCount)
+        .slice(0, 3)
+        .map((a) => ({ slug: a.slug, name: a.name, works: a.workCount })),
+      total,
     };
   },
-  ["pa-explore-card"],
+  ["pa-explore-card-2"],
   { revalidate: REVALIDATE, tags: [TAG] },
 );
 

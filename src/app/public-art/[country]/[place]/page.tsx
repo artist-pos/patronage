@@ -23,6 +23,7 @@ export default async function PlacePage({ params }: Props) {
   return (
     <PlaceExplorer
       country={c.slug}
+      countryName={c.name}
       place={{ slug: data.place.slug, name: data.place.name }}
       works={data.works}
       suburbs={data.suburbs}

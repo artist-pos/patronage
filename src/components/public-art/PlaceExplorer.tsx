@@ -11,6 +11,7 @@ const PaMap = dynamic(() => import("./PaMap"), { ssr: false, loading: () => <div
 
 interface Props {
   country: string;
+  countryName: string;
   place: { slug: string; name: string };
   works: PaWorkPin[];
   suburbs: Record<string, string>;
@@ -19,7 +20,7 @@ interface Props {
 
 const norm = (s: string) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-export function PlaceExplorer({ country, place, works, suburbs, labels }: Props) {
+export function PlaceExplorer({ country, countryName, place, works, suburbs, labels }: Props) {
   const [q, setQ] = useState("");
   const [type, setType] = useState<string | null>(null);
   const [view, setView] = useState<"map" | "list">("map");
@@ -71,6 +72,9 @@ export function PlaceExplorer({ country, place, works, suburbs, labels }: Props)
     <div className="relative flex flex-col md:block md:h-[calc(100vh-60px)] md:min-h-[640px]">
       {/* Panel: on phones it sits above the map; on wider screens it floats over it. */}
       <div className="z-[500] border-b border-[#E7E5E4] bg-white p-4 md:absolute md:left-6 md:top-6 md:w-[520px] md:border md:shadow-[0_2px_12px_rgba(12,10,9,.06)]">
+        <nav aria-label="Breadcrumb" className="mb-1 text-[13px] text-[#737373]">
+          <Link href={`/public-art/${country}`} className="underline underline-offset-[3px] hover:text-foreground">{countryName}</Link> / {place.name}
+        </nav>
         <div className="mb-3 flex items-baseline justify-between gap-3">
           <h1 className="min-w-0 text-xl leading-[26px] tracking-[-0.01em]">
             Public art in {place.name}

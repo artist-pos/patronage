@@ -250,7 +250,8 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
         getRegions(),
         getUpcomingEvents(viewerRegionId),
         getClosingThisWeekCount(),
-        getExploreCard(viewerRegionId),
+        // A nicety: if it can't load, /feed goes out without it.
+        getExploreCard(null).catch(() => null),
         user
           ? supabase.rpc("board_save_counts").then(({ data }) => (data ?? []) as { item_type: string; item_id: string; saves: number }[])
           : Promise.resolve([]),
@@ -286,7 +287,7 @@ export async function ExploreView({ tab, params }: { tab: "feed" | "works"; para
       addFirstEvent={addEventModal("Add event","btn btn-outline btn-sm")}
     />
   );
-  const publicArtBlock = publicArt ? <PublicArtBlock card={publicArt} /> : null;
+  const publicArtBlock = publicArt ? <PublicArtBlock initial={publicArt} /> : null;
   const closingBlock = <ClosingBlock closingCount={closingCount} />;
 
   const hasMore = activeTab === "feed" && feedUpdates.length === INITIAL_COUNT;
