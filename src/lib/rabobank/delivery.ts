@@ -3,7 +3,7 @@ import { ensureLedgerId, createLedgerEntry } from "@/lib/provenance";
 import { detectOrientation } from "@/lib/image";
 import { nzLocalToUtcIso } from "@/lib/rabobank/time";
 import { findAuthUserIdByEmail } from "@/lib/supabase/find-user-by-email";
-import { slugify } from "@/lib/slugify";
+import { generateWorkSlug, slugify } from "@/lib/slugify";
 
 /**
  * Rabobank Te Puke delivery (migration 237). The artist hands over the finished
@@ -322,12 +322,52 @@ export async function submitDelivery(d: Delivery): Promise<{ error?: string; led
     });
   }
 
+  await ensureDeliverySlugs({ ...d, artwork_id: artworkId, project_id: projectId });
+
   const { error: doneErr } = await admin
     .from("rabobank_delivery")
     .update({ status: "submitted", submitted_at: new Date().toISOString(), ledger_id: ledgerId, updated_at: new Date().toISOString() })
     .eq("id", d.id);
   if (doneErr) return { error: doneErr.message };
   return { ledgerId };
+}
+
+/**
+ * Readable addresses for the work and the thread. Only fills empty ones, so a
+ * link that's been shared never changes. The pages work by id without one, so
+ * a failure here is logged and the delivery carries on.
+ */
+export async function ensureDeliverySlugs(d: Delivery): Promise<void> {
+  const admin = createAdminClient();
+  if (d.artwork_id) {
+    const { data: art } = await admin.from("artworks").select("title, year, slug").eq("id", d.artwork_id).maybeSingle();
+    const base = art && !art.slug ? generateWorkSlug(art.title, art.year) : "";
+    if (base) {
+      const { data: rows } = await admin.from("artworks").select("slug").eq("profile_id", d.artist_profile_id).like("slug", `${base}%`);
+      const { error } = await admin.from("artworks").update({ slug: freeSlug(base, rows) }).eq("id", d.artwork_id).is("slug", null);
+      if (error) console.error("[delivery] work slug", error.message);
+    }
+  }
+  if (d.project_id) {
+    const [{ data: proj }, { data: artist }] = await Promise.all([
+      admin.from("projects").select("title, slug").eq("id", d.project_id).maybeSingle(),
+      admin.from("profiles").select("username").eq("id", d.artist_profile_id).maybeSingle(),
+    ]);
+    // Thread slugs are unique across the site, so they lead with the artist (migration 128).
+    const base = proj && !proj.slug && artist?.username ? slugify(`${artist.username} ${proj.title}`) : "";
+    if (base) {
+      const { data: rows } = await admin.from("projects").select("slug").like("slug", `${base}%`);
+      const { error } = await admin.from("projects").update({ slug: freeSlug(base, rows) }).eq("id", d.project_id).is("slug", null);
+      if (error) console.error("[delivery] thread slug", error.message);
+    }
+  }
+}
+
+function freeSlug(base: string, rows: { slug: string | null }[] | null): string {
+  const taken = new Set((rows ?? []).map((r) => r.slug));
+  let slug = base;
+  for (let n = 2; taken.has(slug); n++) slug = `${base}-${n}`;
+  return slug;
 }
 
 // ── Changes after submit ──────────────────────────────────────────────────────

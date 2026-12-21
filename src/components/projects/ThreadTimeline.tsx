@@ -85,6 +85,13 @@ function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdi
     (post.content_type === "audio" && !!(post.audio_url || post.embed_url)) ||
     (post.content_type === "embed" && !!post.embed_url && post.embed_provider !== "Patronage");
 
+  // Portrait pictures leave room for the words beside them early on. Anything
+  // wider stays above its words until there's space for both at a decent size.
+  const portrait = !!post.image_url && !!post.image_width && !!post.image_height && post.image_height >= post.image_width;
+  const beside = portrait
+    ? "@3xl:grid-cols-[auto_minmax(320px,1fr)] @3xl:items-start @3xl:gap-12"
+    : "@5xl:grid-cols-[auto_minmax(320px,1fr)] @5xl:items-start @5xl:gap-12";
+
   return (
     <article id={`post-${post.id}`} className="relative scroll-mt-24 pb-14 pl-[72px] @3xl:pb-[72px] @3xl:pl-[104px]">
       {/* Date column, with the line running down to the next post */}
@@ -99,7 +106,7 @@ function ThreadPostItem({ post, last, viewer, canAppreciate, appreciated, canEdi
         className={`absolute bottom-2.5 left-[24px] top-[64px] w-px @3xl:left-[32px] @3xl:top-[72px] ${last ? "bg-gradient-to-b from-[#A8A29E] from-55% to-transparent" : "bg-[#A8A29E]"}`}
       />
 
-      <div className={hasMedia ? "grid gap-6 @3xl:grid-cols-[auto_minmax(320px,1fr)] @3xl:items-start @3xl:gap-12" : ""}>
+      <div className={hasMedia ? `grid gap-6 ${beside}` : ""}>
         {hasMedia && (
           <div className="min-w-0">
             <Media post={post} artistName={artistName} />
@@ -217,19 +224,23 @@ function Media({ post, artistName }: { post: ThreadPost; artistName: string }) {
         alt={post.caption ?? post.title ?? `Studio update by ${artistName}`}
         width={post.image_width ?? undefined}
         height={post.image_height ?? undefined}
-        style={post.image_width && post.image_height ? { aspectRatio: `${post.image_width} / ${post.image_height}` } : undefined}
-        className="block h-auto w-full @3xl:max-h-[600px] @3xl:w-auto @3xl:max-w-[720px]"
+        style={post.image_width && post.image_height ? {
+          aspectRatio: `${post.image_width} / ${post.image_height}`,
+          // Sized before it loads: a lazy image with no size never starts loading.
+          "--thread-img-w": `${Math.round(Math.min(720, post.image_width, (600 * post.image_width) / post.image_height))}px`,
+        } as React.CSSProperties : undefined}
+        className="block h-auto w-full @3xl:max-h-[600px] @3xl:w-[var(--thread-img-w,auto)] @3xl:max-w-[min(720px,100%)]"
       />
     );
   }
   if (post.content_type === "video" && post.video_url) {
     return (
-      <video controls playsInline preload="metadata" src={post.video_url} className="block w-full bg-[#1c1917] @3xl:max-h-[600px] @3xl:w-auto @3xl:max-w-[720px]" />
+      <video controls playsInline preload="metadata" src={post.video_url} className="block w-full bg-[#1c1917] @3xl:max-h-[600px] @3xl:w-auto @3xl:max-w-[min(720px,100%)]" />
     );
   }
   if ((post.content_type === "video" || post.content_type === "embed" || post.content_type === "audio") && post.embed_url) {
     return (
-      <div className={`w-full bg-[#1c1917] @3xl:w-[560px] ${post.content_type === "audio" ? "" : "aspect-video"}`}>
+      <div className={`w-full max-w-full bg-[#1c1917] @3xl:w-[560px] ${post.content_type === "audio" ? "" : "aspect-video"}`}>
         <iframe
           src={post.embed_url}
           title={post.caption ?? `Media by ${artistName}`}
@@ -243,7 +254,7 @@ function Media({ post, artistName }: { post: ThreadPost; artistName: string }) {
   }
   if (post.content_type === "audio" && post.audio_url) {
     return (
-      <div className="w-full bg-[#1c1917] p-4 @3xl:w-[480px]">
+      <div className="w-full max-w-full bg-[#1c1917] p-4 @3xl:w-[480px]">
         <audio controls className="w-full" src={post.audio_url} />
       </div>
     );

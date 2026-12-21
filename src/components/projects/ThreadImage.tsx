@@ -29,7 +29,7 @@ export function ThreadImage({ src, alt, width, height, style, className }: Props
 
   return (
     <>
-      <button type="button" onClick={() => setOpen(true)} aria-label="View full screen" className="block cursor-zoom-in">
+      <button type="button" onClick={() => setOpen(true)} aria-label="View full screen" className="block w-full cursor-zoom-in @3xl:w-auto">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img src={src} alt={alt} loading="lazy" width={width} height={height} style={style} className={className} />
       </button>

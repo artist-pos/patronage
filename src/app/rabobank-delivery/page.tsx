@@ -85,8 +85,8 @@ export default async function RabobankDeliveryPage({ searchParams }: { searchPar
           <div className="space-y-4 text-[15px]">
             <p className="text-[color:var(--fg-muted)]">Everything is live:</p>
             <ul className="space-y-2.5">
-              {me?.username && art?.slug && <li><Link href={`/${me.username}/works/${art.slug}`} className={link}>The work on your page</Link></li>}
-              {proj?.slug && <li><Link href={`/threads/${proj.slug}`} className={link}>The process thread</Link></li>}
+              {me?.username && d.artwork_id && <li><Link href={`/${me.username}/works/${art?.slug ?? d.artwork_id}`} className={link}>The work on your page</Link></li>}
+              {d.project_id && <li><Link href={`/threads/${proj?.slug ?? d.project_id}`} className={link}>The process thread</Link></li>}
               <li><Link href={`/provenance/${d.ledger_id}`} className={link}>The provenance record</Link></li>
               {owner?.username && <li><Link href={`/${owner.username}`} className={link}>{ownerName}&rsquo;s collection</Link></li>}
             </ul>

@@ -65,8 +65,8 @@ export default async function RabobankDeliveryAdmin() {
 
             {d.status === "submitted" && d.ledger_id && (
               <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-                {artist && art.data?.slug && <Link href={`/${artist.username}/works/${art.data.slug}`} className={link}>The work</Link>}
-                {proj.data?.slug && <Link href={`/threads/${proj.data.slug}`} className={link}>Process thread</Link>}
+                {artist && d.artwork_id && <Link href={`/${artist.username}/works/${art.data?.slug ?? d.artwork_id}`} className={link}>The work</Link>}
+                {d.project_id && <Link href={`/threads/${proj.data?.slug ?? d.project_id}`} className={link}>Process thread</Link>}
                 <Link href={`/provenance/${d.ledger_id}`} className={link}>Provenance record</Link>
                 {owner && <Link href={`/${owner.username}`} className={link}>{owner.full_name}&rsquo;s page</Link>}
                 <a href={`/rabobank-delivery/qr?id=${d.id}`} download className="rounded-lg border border-border px-3 py-1.5 text-sm font-medium hover:border-stone-400">Download QR code</a>
