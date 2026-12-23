@@ -7,12 +7,15 @@ export async function ThanksBlock({
   isOwner,
   highlightId,
   className,
+  inline,
 }: {
   target: ThanksTarget;
   isOwner: boolean;
   highlightId?: string | null;
   className?: string;
+  /** One line of names: see ThanksSection. */
+  inline?: boolean;
 }) {
   const [items, own] = await Promise.all([getPublicThanks(target), isOwner ? getOwnThanks(target) : Promise.resolve(null)]);
-  return <ThanksSection target={target} items={items} own={own} highlightId={highlightId} className={className} />;
+  return <ThanksSection target={target} items={items} own={own} highlightId={highlightId} className={className} inline={inline} />;
 }

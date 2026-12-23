@@ -16,6 +16,8 @@ interface Props {
   /** The thanks an emailed link points at, shown highlighted. */
   highlightId?: string | null;
   className?: string;
+  /** One line of names, no groups or messages: the close of a thread on a work's page. */
+  inline?: boolean;
 }
 
 const LABEL = "text-[11px] font-medium uppercase tracking-[0.12em] text-[color:var(--ink3)]";
@@ -24,7 +26,7 @@ const LABEL = "text-[11px] font-medium uppercase tracking-[0.12em] text-[color:v
  * Thanks on a work or thread: everyone who helped bring it about, formally or
  * not. The artist adds people by @username or email, with an optional message.
  */
-export function ThanksSection({ target, items, own, highlightId, className = "" }: Props) {
+export function ThanksSection({ target, items, own, highlightId, className = "", inline = false }: Props) {
   const router = useRouter();
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<ThanksDraft[]>([]);
@@ -71,7 +73,29 @@ export function ThanksSection({ target, items, own, highlightId, className = "" 
   if (!editing) {
     return (
       <section className={className} aria-label="Thanks">
-        {items.length > 0 && (
+        {items.length > 0 && inline && (
+          <>
+            <p className={LABEL}>Thanks</p>
+            <p className="mt-2 text-[14px] leading-[21px]">
+              {items.map((t, i) => (
+                <span key={t.id} id={`thanks-${t.id}`}>
+                  {i > 0 && ", "}
+                  {t.recipient_username ? (
+                    <Link
+                      href={`/${t.recipient_username}`}
+                      className={`border-b border-[#A8A29E] hover:border-foreground ${t.id === highlightId ? "bg-[color:var(--brand-sub)]" : ""}`}
+                    >
+                      {t.display_name}
+                    </Link>
+                  ) : (
+                    <span className={`${t.is_anonymous ? "text-[color:var(--ink3)]" : ""} ${t.id === highlightId ? "bg-[color:var(--brand-sub)]" : ""}`}>{t.display_name}</span>
+                  )}
+                </span>
+              ))}
+            </p>
+          </>
+        )}
+        {items.length > 0 && !inline && (
           <>
             <p className={LABEL}>Thanks</p>
             {groupThanks(items).map((g) => (

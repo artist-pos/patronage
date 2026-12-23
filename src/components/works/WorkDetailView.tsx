@@ -319,6 +319,7 @@ export function WorkDetailView({ username, data, backTo, thanksLanding, thanksHi
               target={{ projectId: (project as { id: string }).id }}
               isOwner={isOwner}
               highlightId={thanksHighlightId}
+              inline
               className="mt-10 border-t border-border pl-10 pt-4"
             />
           </ProjectThread>
