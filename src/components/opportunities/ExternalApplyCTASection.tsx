@@ -26,6 +26,27 @@ interface Props {
 }
 
 /**
+ * A link to read rather than to apply through: a PDF or Word file, a file in
+ * our own storage, or one labelled as a brief, guidelines or similar. These
+ * open straight away — "Before you go" belongs on the way out to apply, not on
+ * the way to reading the brief.
+ */
+const DOC_LABEL = /\b(brief|guidelines?|document|documents|info(rmation)? pack|terms|conditions|faq|pdf|criteria|prospectus)\b/i;
+const DOC_PATH = /\.(pdf|docx?|rtf|odt|pptx?)$/i;
+
+export function isDocumentLink(link: ApplyLink): boolean {
+  if (link.label && DOC_LABEL.test(link.label)) return true;
+  try {
+    const u = new URL(link.url);
+    if (DOC_PATH.test(u.pathname)) return true;
+    if (u.pathname.startsWith("/storage/v1/object/")) return true;
+  } catch {
+    // mailto:, relative or malformed — not a document
+  }
+  return false;
+}
+
+/**
  * First click intercepts the apply link and shows the signup prompt while
  * focus stays on this tab — signed-out visitors only. The external link
  * opens once they sign up, dismiss, or click "Just apply".
@@ -75,14 +96,21 @@ export function ExternalApplyCTASection({ applyLinks, opportunityId, title, orga
   return (
     <>
       {applyLinks.map((link, i) => {
-        const href = withUtm(link.url, { campaign: "opportunity_listing", content: opportunityId });
+        const isDoc = isDocumentLink(link);
+        const href = isDoc ? link.url : withUtm(link.url, { campaign: "opportunity_listing", content: opportunityId });
         return (
           <a
             key={`${link.url}-${i}`}
             href={href}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={(e) => handleApplyClick(e, link.url)}
+            onClick={(e) => {
+              if (isDoc) {
+                trackEvent("opportunity_document_open", { opportunity_id: opportunityId });
+                return; // opens normally: no prompt, and not counted as an apply click
+              }
+              handleApplyClick(e, link.url);
+            }}
             className={
               i === 0
                 ? "inline-flex items-center gap-2 bg-brand px-[22px] py-3 text-sm font-medium text-white transition-opacity hover:opacity-85"
