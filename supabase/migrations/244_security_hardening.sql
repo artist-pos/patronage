@@ -436,14 +436,27 @@ revoke all on public.opportunity_save_counts from anon, authenticated;
 grant select on public.opportunity_save_counts to anon, authenticated;
 
 -- ── 9. Close direct-API inserts; the app writes these server-side ────────────
-drop policy if exists "subscribers_insert_public" on public.subscribers;
-drop policy if exists "submissions_insert_public" on public.opportunity_submissions;
-drop policy if exists "Public insert" on public.analytics_events;
-drop policy if exists "Anyone can log engagement" on public.engagement_logs;
-drop policy if exists "Anyone can register support intent" on public.support_intents;
-drop policy if exists "Anyone can submit email capture" on public.campaign_email_captures;
-drop policy if exists "Anyone can submit enquiry" on public.enquiries;
-drop policy if exists "poc_public_insert" on public.pending_ownership_claims;
+-- Some of these tables were dropped by later migrations (opportunity_submissions
+-- is gone live), so each drop runs only when its table exists.
+do $$
+declare d record;
+begin
+  for d in select * from (values
+    ('subscribers', 'subscribers_insert_public'),
+    ('opportunity_submissions', 'submissions_insert_public'),
+    ('analytics_events', 'Public insert'),
+    ('engagement_logs', 'Anyone can log engagement'),
+    ('support_intents', 'Anyone can register support intent'),
+    ('campaign_email_captures', 'Anyone can submit email capture'),
+    ('enquiries', 'Anyone can submit enquiry'),
+    ('pending_ownership_claims', 'poc_public_insert')
+  ) as t(tbl, pol)
+  loop
+    if to_regclass('public.' || d.tbl) is not null then
+      execute format('drop policy if exists %I on public.%I', d.pol, d.tbl);
+    end if;
+  end loop;
+end $$;
 -- Any other insert-anything policy on these tables (171 re-created one under a
 -- different name).
 do $$
