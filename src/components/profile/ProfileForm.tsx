@@ -14,7 +14,7 @@ import type { Profile, DisciplineEnum, CityWithRegion, LocalBoard } from "@/type
 import type { ArtsOrganisation } from "@/lib/regions";
 import { IDENTITY_TAGS } from "@/lib/constants/demographics";
 import { SELECTABLE_COUNTRIES as COUNTRIES } from "@/lib/constants/countries";
-import { ageBand } from "@/lib/age";
+import { ageBand, EARLIEST_ESTABLISHED_YEAR } from "@/lib/age";
 
 const STAGES = ["Emerging", "Mid-Career", "Established", "Open"] as const;
 
@@ -39,18 +39,19 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
     {}
   );
 
+  const isOrg = role === "partner";
+  // For an organisation the same field is the year it was established.
   const currentYear = new Date().getFullYear();
-  const minYear = 1920;
-  const maxYear = currentYear - 10;
+  const minYear = isOrg ? EARLIEST_ESTABLISHED_YEAR : 1920;
+  const maxYear = isOrg ? currentYear : currentYear - 10;
 
   // The year someone turns 18 is ambiguous (17 or 18 depending on the month),
   // so that one year asks. Under 18 is told how their profile is shown.
   const savedYear = (profile as Profile & { year_of_birth?: number | null })?.year_of_birth ?? null;
   const [yearInput, setYearInput] = useState(savedYear ? String(savedYear) : "");
-  const band = ageBand(parseInt(yearInput, 10) || null);
+  const band = isOrg ? "unknown" : ageBand(parseInt(yearInput, 10) || null);
   const savedConfirmed = (profile as Profile & { age_confirmed_adult?: boolean })?.age_confirmed_adult ?? false;
 
-  const isOrg = role === "partner";
   // Controlled, so a failed save keeps what was typed (React resets
   // uncontrolled fields after a form action) and the error sits next to it.
   const [username, setUsername] = useState(profile?.username ?? "");
@@ -302,7 +303,7 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
 
         <div className="space-y-2">
           <Label htmlFor="year_of_birth">
-            Year of birth <span className="text-xs text-muted-foreground font-normal">(optional)</span>
+            {isOrg ? "Year established" : "Year of birth"} <span className="text-xs text-muted-foreground font-normal">(optional)</span>
           </Label>
           <Input
             id="year_of_birth"
@@ -312,13 +313,15 @@ export function ProfileForm({ profile, role, cities, boards, artsOrgs, stayOnPag
             max={maxYear}
             value={yearInput}
             onChange={(e) => setYearInput(e.target.value)}
-            placeholder={`e.g. ${currentYear - 30}`}
+            placeholder={`e.g. ${isOrg ? 1995 : currentYear - 30}`}
             className="border-black"
           />
           {state.fieldErrors?.year_of_birth && (
             <p className="text-sm text-destructive">{state.fieldErrors.year_of_birth}</p>
           )}
-          <p className="text-sm text-muted-foreground">Used only for anonymised, aggregate age-bracket reporting.</p>
+          {!isOrg && (
+            <p className="text-sm text-muted-foreground">Used only for anonymised, aggregate age-bracket reporting.</p>
+          )}
         </div>
 
         {band === "ask" && (

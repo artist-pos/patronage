@@ -31,6 +31,32 @@ export function isMinor(
   return band === "minor" || (band === "ask" && !confirmedAdult);
 }
 
+/** Earliest year an organisation can say it was established. */
+export const EARLIEST_ESTABLISHED_YEAR = 1800;
+
+/**
+ * Organisations (role = partner) store the year they were established in the
+ * same column. It is never an age: no minor flag, no 18+ question
+ * (migration 246).
+ */
+export function parseEstablishedYear(
+  formData: FormData,
+  now = new Date()
+): { yearOfBirth: number | null; confirmedAdult: boolean; error?: string } {
+  const raw = (formData.get("year_of_birth") as string)?.trim();
+  const currentYear = now.getFullYear();
+  if (!raw) return { yearOfBirth: null, confirmedAdult: false };
+  const parsed = parseInt(raw, 10);
+  if (isNaN(parsed) || parsed < EARLIEST_ESTABLISHED_YEAR || parsed > currentYear) {
+    return {
+      yearOfBirth: null,
+      confirmedAdult: false,
+      error: `Year must be between ${EARLIEST_ESTABLISHED_YEAR} and ${currentYear}.`,
+    };
+  }
+  return { yearOfBirth: parsed, confirmedAdult: false };
+}
+
 /**
  * Reads the year of birth and the "have you turned 18" answer from a form.
  * The answer only counts in the one year it applies to: an under-18 cannot

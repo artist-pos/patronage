@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { parseAgeFields } from "@/lib/age";
+import { parseAgeFields, parseEstablishedYear } from "@/lib/age";
 import { redirect } from "next/navigation";
 import { isSelectableCountry } from "@/lib/constants/countries";
 import { validLocalBoardId } from "@/lib/local-boards";
@@ -61,6 +61,15 @@ async function maybeSetVerifiedAt(
   }
 }
 
+// Read from the database, never from the form.
+async function isPartnerProfile(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  profileId: string
+): Promise<boolean> {
+  const { data } = await supabase.from("profiles").select("role").eq("id", profileId).maybeSingle();
+  return (data as { role?: string } | null)?.role === "partner";
+}
+
 export interface ProfileFormState {
   error?: string;
   fieldErrors?: Partial<Record<string, string>>;
@@ -113,8 +122,11 @@ export async function upsertProfileAction(
   const website_url = (formData.get("website_url") as string)?.trim() || null;
   const instagram_handle = (formData.get("instagram_handle") as string)?.trim().replace(/^@/, "") || null;
 
-  // Demographic fields (opt-in, private)
-  const age = parseAgeFields(formData);
+  // Demographic fields (opt-in, private). An organisation's year is the year
+  // it was established, not a birth year (migration 246).
+  const age = (await isPartnerProfile(supabase, targetId))
+    ? parseEstablishedYear(formData)
+    : parseAgeFields(formData);
   if (age.error) return { fieldErrors: { year_of_birth: age.error } };
   const year_of_birth = age.yearOfBirth;
 
@@ -251,7 +263,9 @@ export async function updateProfileAction(
   const website_url = (formData.get("website_url") as string)?.trim() || null;
   const instagram_handle = (formData.get("instagram_handle") as string)?.trim().replace(/^@/, "") || null;
 
-  const age = parseAgeFields(formData);
+  const age = (await isPartnerProfile(supabase, targetId))
+    ? parseEstablishedYear(formData)
+    : parseAgeFields(formData);
   if (age.error) return { fieldErrors: { year_of_birth: age.error } };
   const year_of_birth = age.yearOfBirth;
 
