@@ -314,6 +314,13 @@ export function WorkDetailView({ username, data, backTo, thanksLanding, thanksHi
                 </Link>
               </p>
             )}
+            {/* The thread's thanks close it, under the last post. */}
+            <ThanksBlock
+              target={{ projectId: (project as { id: string }).id }}
+              isOwner={isOwner}
+              highlightId={thanksHighlightId}
+              className="mt-10 border-t border-border pl-10 pt-4"
+            />
           </ProjectThread>
         </section>
       )}
