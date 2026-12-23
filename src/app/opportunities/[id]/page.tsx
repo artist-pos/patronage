@@ -388,12 +388,14 @@ async function SocialProof({
   viewCount: number;
 }) {
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("user_saved_opportunities")
-    .select("id", { count: "exact", head: true })
-    .eq("opportunity_id", opportunityId);
+  // The aggregate view, not the rows: who saved what is private (migration 244).
+  const { data: saveRow } = await supabase
+    .from("opportunity_save_counts")
+    .select("save_count")
+    .eq("opportunity_id", opportunityId)
+    .maybeSingle();
 
-  const saveCount = count ?? 0;
+  const saveCount = Number((saveRow as { save_count?: number | string } | null)?.save_count ?? 0);
 
   if (saveCount === 0 && viewCount === 0) return null;
 

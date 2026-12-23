@@ -4,12 +4,52 @@ const supabaseHostname = process.env.NEXT_PUBLIC_SUPABASE_URL
   ? new URL(process.env.NEXT_PUBLIC_SUPABASE_URL).hostname
   : "";
 
+// Enforced now: directives that cannot break a working page.
+const CSP_ENFORCED = [
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+  "upgrade-insecure-requests",
+].join("; ");
+
+// Watched, not enforced: the full policy runs in report-only mode, so any
+// violation shows in the browser console without breaking the page. Once a
+// release shows none, move these directives into CSP_ENFORCED.
+const supabaseOrigin = supabaseHostname || "*.supabase.co";
+const CSP_REPORT_ONLY = [
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' https://js.stripe.com https://*.posthog.com https://va.vercel-scripts.com https://challenges.cloudflare.com",
+  "style-src 'self' 'unsafe-inline'",
+  "img-src 'self' data: blob: https:",
+  "media-src 'self' blob: https:",
+  "font-src 'self' data:",
+  `connect-src 'self' https://${supabaseOrigin} wss://${supabaseOrigin} https://*.posthog.com https://api.stripe.com https://vitals.vercel-insights.com https://challenges.cloudflare.com`,
+  "frame-src 'self' https://challenges.cloudflare.com https://js.stripe.com https://checkout.stripe.com https://www.youtube.com https://www.youtube-nocookie.com https://player.vimeo.com https://w.soundcloud.com https://open.spotify.com https://bandcamp.com",
+  "form-action 'self' https://checkout.stripe.com",
+  "base-uri 'self'",
+  "object-src 'none'",
+  "frame-ancestors 'none'",
+].join("; ");
+
+const PERMISSIONS_POLICY = [
+  "camera=()",
+  "microphone=()",
+  "geolocation=(self)",
+  'payment=(self "https://js.stripe.com")',
+  "usb=()",
+].join(", ");
+
+// X-XSS-Protection is gone on purpose: modern browsers ignore it and the old
+// filter it switched on could itself be abused. CSP replaces it.
 const securityHeaders = [
   { key: "X-Frame-Options",           value: "DENY" },
   { key: "X-Content-Type-Options",    value: "nosniff" },
   { key: "Referrer-Policy",           value: "strict-origin-when-cross-origin" },
-  { key: "X-XSS-Protection",          value: "1; mode=block" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Permissions-Policy",        value: PERMISSIONS_POLICY },
+  { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
+  { key: "Content-Security-Policy",   value: CSP_ENFORCED },
+  { key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY },
 ];
 
 // /embed/* routes are the embeddable iframe surface. Drop X-Frame-Options
@@ -18,9 +58,9 @@ const securityHeaders = [
 const embedHeaders = [
   { key: "X-Content-Type-Options",    value: "nosniff" },
   { key: "Referrer-Policy",           value: "strict-origin-when-cross-origin" },
-  { key: "X-XSS-Protection",          value: "1; mode=block" },
-  { key: "Strict-Transport-Security", value: "max-age=31536000; includeSubDomains" },
-  { key: "Content-Security-Policy",   value: "frame-ancestors *" },
+  { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
+  { key: "Permissions-Policy",        value: PERMISSIONS_POLICY },
+  { key: "Content-Security-Policy",   value: "frame-ancestors *; base-uri 'self'; object-src 'none'" },
 ];
 
 const nextConfig: NextConfig = {
@@ -86,7 +126,9 @@ const nextConfig: NextConfig = {
       {
         source: "/culture-mode/:path*",
         headers: [
-          ...securityHeaders.filter((h) => h.key !== "X-Frame-Options"),
+          ...securityHeaders.filter(
+            (h) => !["X-Frame-Options", "Content-Security-Policy", "Content-Security-Policy-Report-Only"].includes(h.key),
+          ),
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
           { key: "X-Robots-Tag", value: "noindex, nofollow" },

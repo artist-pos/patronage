@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { initializeInquiryThread } from "@/app/messages/actions";
 
 export async function sendWorkOffer(
@@ -29,7 +30,7 @@ export async function sendWorkOffer(
   const workTitle = work?.caption ?? "Untitled";
 
   // Insert work_offer message
-  const { error: insertError } = await supabase
+  const { error: insertError } = await createAdminClient()
     .from("messages")
     .insert({
       conversation_id: conversationId,

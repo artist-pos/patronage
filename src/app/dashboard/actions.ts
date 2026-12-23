@@ -103,20 +103,44 @@ export async function verifyProvenanceLink(linkId: string): Promise<{ error?: st
 
   const { data: link } = await supabase
     .from("provenance_links")
-    .select("id, artwork_id, patron_id")
+    .select("id, artwork_id, artist_id, patron_id, status")
     .eq("id", linkId)
     .eq("patron_id", user.id)
     .single();
 
   if (!link) return { error: "Link not found." };
+  if (link.status !== "pending") return { error: "This link has already been answered." };
+  if (link.artist_id === user.id) return { error: "Link not found." };
 
-  const [{ error: linkErr }, { error: artworkErr }] = await Promise.all([
-    supabase.from("provenance_links").update({ status: "verified" }).eq("id", linkId),
-    supabase.from("artworks").update({ current_owner_id: user.id }).eq("id", link.artwork_id),
-  ]);
+  // A link passes ownership on only from whoever legitimately holds the work
+  // now: the artist who made the link, the placeholder account a sale created
+  // for a buyer who had no account yet, or nobody. The move is made
+  // server-side and only if the holder hasn't changed in between.
+  const admin = createAdminClient();
+  const { data: art } = await admin
+    .from("artworks")
+    .select("current_owner_id")
+    .eq("id", link.artwork_id)
+    .maybeSingle();
+  if (!art) return { error: "Artwork not found." };
+  const holder = art.current_owner_id as string | null;
+  let mayMove = holder === null || holder === user.id || holder === link.artist_id;
+  if (!mayMove && holder) {
+    const { data: holderProfile } = await admin.from("profiles").select("account_status").eq("id", holder).maybeSingle();
+    mayMove = holderProfile?.account_status === "shadow";
+  }
+  if (!mayMove) return { error: "This work can no longer be passed on through this link." };
 
+  if (holder !== user.id) {
+    let move = admin.from("artworks").update({ current_owner_id: user.id }).eq("id", link.artwork_id);
+    move = holder === null ? move.is("current_owner_id", null) : move.eq("current_owner_id", holder);
+    const { data: moved, error: artworkErr } = await move.select("id");
+    if (artworkErr) return { error: artworkErr.message };
+    if (!moved || moved.length === 0) return { error: "This work can no longer be passed on through this link." };
+  }
+
+  const { error: linkErr } = await admin.from("provenance_links").update({ status: "verified" }).eq("id", linkId);
   if (linkErr) return { error: linkErr.message };
-  if (artworkErr) return { error: artworkErr.message };
 
   // Add to patron's acquired_works array
   const { data: profile } = await supabase

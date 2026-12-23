@@ -1,6 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { INCOME_CHANGE_OPTIONS } from "@/lib/constants/demographics";
 
 export interface FollowupFormState {
@@ -13,6 +14,9 @@ export async function submitFollowup(
   _prev: FollowupFormState,
   formData: FormData
 ): Promise<FollowupFormState> {
+  // public: the emailed follow-up link (an unguessable ID) is the capability.
+  if (!/^[0-9a-f-]{36}$/i.test(followupId)) return { error: "Follow-up not found." };
+  if (!(await checkRateLimit(`followup:${await getClientIp()}`, 20, 3600))) return { error: "Too many attempts. Try again later." };
   const admin = createAdminClient();
 
   // Verify followup exists and is not already completed

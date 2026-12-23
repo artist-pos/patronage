@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth/guards";
 import { createNotification, mentionedProfileIds, withoutMuted } from "@/lib/notifications";
 import { isNoticeKind, NOTICE_MAX } from "@/lib/noticeboard-kinds";
 
@@ -120,6 +121,7 @@ export async function replyToNotice(noticeId: string, body: string): Promise<{ e
 
 /** The poster hides or shows a reply on their notice (RLS: poster only). */
 export async function setNoticeReplyHidden(replyId: string, noticeId: string, hidden: boolean): Promise<{ error?: string }> {
+  await requireUser(); // RLS: only the notice's author may hide replies
   const supabase = await createClient();
   const { error } = await supabase.from("notice_replies").update({ hidden }).eq("id", replyId);
   if (error) return { error: "We couldn't change that reply. Try again." };

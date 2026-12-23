@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/admin";
@@ -32,7 +33,7 @@ export default async function ManagePage({ params, searchParams }: Props) {
   if (!user) redirect("/auth/login");
 
   const [{ data: opp }, adminUser] = await Promise.all([
-    supabase.from("opportunities").select("*").eq("id", id).single(),
+    supabase.from("opportunities").select(PUBLIC_OPPORTUNITY_COLUMNS).eq("id", id).single(),
     isAdmin(),
   ]);
 

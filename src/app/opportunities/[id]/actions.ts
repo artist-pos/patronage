@@ -1,4 +1,5 @@
 "use server";
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -117,7 +118,7 @@ export async function submitApplication(
   // Eligibility check + opportunity data fetched together — reused for email below
   const [{ data: pd }, { data: opp }] = await Promise.all([
     supabase.from("profiles").select("role, full_name, username").eq("id", user.id).single(),
-    supabase.from("opportunities").select("*").eq("id", opportunityId).single(),
+    supabase.from("opportunities").select(PUBLIC_OPPORTUNITY_COLUMNS).eq("id", opportunityId).single(),
   ]);
 
   // The page hides closed listings, but this action is callable directly.

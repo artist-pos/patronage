@@ -10,6 +10,7 @@ import { NavBar } from "./NavBar";
 import { HeaderNav } from "./HeaderNav";
 import { SearchCommand } from "@/components/search/SearchCommand";
 
+// public: signing out only ends the caller's own session.
 async function signOut() {
   "use server";
   const supabase = await createClient();

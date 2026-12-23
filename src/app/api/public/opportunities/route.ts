@@ -20,6 +20,7 @@ export function OPTIONS() {
   return new NextResponse(null, { status: 204, headers: CORS });
 }
 
+// public: public listings API, public columns only
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
 

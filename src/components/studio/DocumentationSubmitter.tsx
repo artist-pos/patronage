@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useState } from "react";
 import type { PostSelectionDocField } from "@/types/database";
@@ -28,7 +29,7 @@ export function DocumentationSubmitter({ applicationId, fields, initial }: Props
   async function handleFileUpload(field: PostSelectionDocField, file: File) {
     setUploading(field.id);
     try {
-      const path = `${applicationId}/${field.id}-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "_")}`;
+      const path = await ownedUploadPath(`${applicationId}/${field.id}-${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "_")}`);
       const { error: uploadErr } = await supabase.storage
         .from("application-docs")
         .upload(path, file, { contentType: file.type, upsert: true });

@@ -1,7 +1,39 @@
+import { randomUUID } from "crypto";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { processImage } from "@/lib/image-processing";
+import { canActForProfile } from "@/lib/auth/guards";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const MAX_BYTES = 25 * 1024 * 1024;
+
+/**
+ * Where uploads may go. The route writes with the service role, so it must
+ * decide the bucket and the path itself rather than trust the form.
+ * - "owned": the path must start with a profile the caller may act for
+ *   (their own, or an organisation they belong to). Overwriting is allowed
+ *   only inside that folder.
+ * - "server": the caller's path is ignored; the server picks a fresh one.
+ */
+const BUCKETS: Record<string, "owned" | "server"> = {
+  portfolio: "owned",
+  "activation-images": "server",
+  "opportunity-images": "server",
+};
+
+const SAFE_PATH = /^[A-Za-z0-9][A-Za-z0-9/_.-]{0,250}$/;
+
+function cleanPath(p: string | null): string | null {
+  if (!p || !SAFE_PATH.test(p) || p.includes("..") || p.includes("//")) return null;
+  return p;
+}
+
+function bounded(raw: FormDataEntryValue | null, min: number, max: number, fallback: number | undefined) {
+  if (raw == null) return fallback;
+  const n = Math.round(Number(raw));
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
+}
 
 export async function POST(req: NextRequest) {
   const supabase = await createClient();
@@ -10,29 +42,63 @@ export async function POST(req: NextRequest) {
   } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: "Unauthorised" }, { status: 401 });
 
-  const form = await req.formData();
-  const file = form.get("file") as File | null;
-  const bucket = form.get("bucket") as string | null;
-  const path = form.get("path") as string | null;
-
-  if (!file || !bucket || !path) {
-    return NextResponse.json({ error: "Missing file, bucket, or path" }, { status: 400 });
+  if (Number(req.headers.get("content-length") ?? 0) > MAX_BYTES + 64 * 1024) {
+    return NextResponse.json({ error: "That image is too large (25 MB at most)." }, { status: 413 });
+  }
+  if (!(await checkRateLimit(`upload:${user.id}`, 120, 3600))) {
+    return NextResponse.json({ error: "Too many uploads. Try again in a while." }, { status: 429 });
   }
 
-  const maxWidth = form.get("maxWidth") ? Number(form.get("maxWidth")) : undefined;
-  const quality = form.get("quality") ? Number(form.get("quality")) : 90;
-  const upsert = form.get("upsert") === "true";
+  const form = await req.formData();
+  const file = form.get("file") as File | null;
+  const bucket = String(form.get("bucket") ?? "");
+  const mode = BUCKETS[bucket];
+  if (!file || !mode) {
+    return NextResponse.json({ error: "Missing file, or that place isn't allowed." }, { status: 400 });
+  }
+  if (file.size > MAX_BYTES) {
+    return NextResponse.json({ error: "That image is too large (25 MB at most)." }, { status: 413 });
+  }
+
+  let path: string | null;
+  let thumbPath: string | null;
+  let upsert = form.get("upsert") === "true";
+
+  if (mode === "server") {
+    const id = randomUUID();
+    path = `${user.id}/${id}.webp`;
+    thumbPath = `${user.id}/${id}-thumb.webp`;
+    upsert = false;
+  } else {
+    path = cleanPath(form.get("path") as string | null);
+    thumbPath = cleanPath(form.get("thumbPath") as string | null);
+    if (!path) return NextResponse.json({ error: "Invalid path." }, { status: 400 });
+    const owner = path.split("/")[0];
+    if (thumbPath && thumbPath.split("/")[0] !== owner) {
+      return NextResponse.json({ error: "Invalid path." }, { status: 400 });
+    }
+    if (!(await canActForProfile(user.id, owner))) {
+      return NextResponse.json({ error: "You can only upload to your own profile." }, { status: 403 });
+    }
+  }
+
+  const maxWidth = bounded(form.get("maxWidth"), 64, 4000, undefined);
+  const quality = bounded(form.get("quality"), 30, 95, 90) ?? 90;
   const thumb = form.get("thumb") === "true";
-  const thumbPath = form.get("thumbPath") as string | null;
-  const thumbWidth = form.get("thumbWidth") ? Number(form.get("thumbWidth")) : 800;
-  const thumbQuality = form.get("thumbQuality") ? Number(form.get("thumbQuality")) : 80;
+  const thumbWidth = bounded(form.get("thumbWidth"), 64, 2000, 800) ?? 800;
+  const thumbQuality = bounded(form.get("thumbQuality"), 30, 95, 80) ?? 80;
 
   const buffer = Buffer.from(await file.arrayBuffer());
 
-  const [full, thumbProcessed] = await Promise.all([
-    processImage(buffer, { maxWidth, quality }),
-    thumb ? processImage(buffer, { maxWidth: thumbWidth, quality: thumbQuality }) : Promise.resolve(null),
-  ]);
+  let full, thumbProcessed;
+  try {
+    [full, thumbProcessed] = await Promise.all([
+      processImage(buffer, { maxWidth, quality }),
+      thumb ? processImage(buffer, { maxWidth: thumbWidth, quality: thumbQuality }) : Promise.resolve(null),
+    ]);
+  } catch {
+    return NextResponse.json({ error: "That file couldn't be read as an image." }, { status: 415 });
+  }
 
   const admin = createAdminClient();
 
@@ -54,7 +120,8 @@ export async function POST(req: NextRequest) {
 
   const [fullResult, thumbResult] = await Promise.all(uploadPromises);
   if (fullResult.error) {
-    return NextResponse.json({ error: fullResult.error.message }, { status: 500 });
+    console.error("[upload/image]", fullResult.error.message);
+    return NextResponse.json({ error: "Upload failed. Try again." }, { status: 500 });
   }
 
   const url = admin.storage.from(bucket).getPublicUrl(path).data.publicUrl;

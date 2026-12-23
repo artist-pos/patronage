@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { isSafePath } from "@/lib/safe-path";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -229,7 +230,7 @@ async function applyRole(role: string, next?: string | null) {
   // artist back here, where a role now exists, and on to /settings. Only a
   // destination outside onboarding is a real interrupted flow.
   const safeNext =
-    next && next.startsWith("/") && !next.startsWith("/onboarding") ? next : null;
+    isSafePath(next) && !next.startsWith("/onboarding") ? next : null;
   // signup=1 lets the client capture signup_completed. This action runs exactly
   // once per account, so it is the only honest marker of a finished signup.
   // Artists take one more step before landing: the four fields the matching
@@ -279,7 +280,7 @@ export default async function SelectRolePage({ searchParams }: Props) {
     // /onboarding/profile already use.
     const isArtistProfile = profile.role === "artist" || profile.role === "owner";
     const hasLocation = !!((profile as { city_id?: string | null }).city_id || profile.country);
-    const safeNext = next && next.startsWith("/") && !next.startsWith("/onboarding") ? next : null;
+    const safeNext = isSafePath(next) && !next.startsWith("/onboarding") ? next : null;
     const qs = safeNext ? `?next=${encodeURIComponent(safeNext)}` : "";
 
     if (isArtistProfile && (!profile.disciplines?.length || !profile.full_name?.trim() || !hasLocation)) {

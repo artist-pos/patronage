@@ -4,24 +4,21 @@ import type { Profile, Opportunity } from "@/types/database";
 import { getOpportunityById } from "@/lib/opportunities";
 import { getAgeBracket } from "@/lib/constants/demographics";
 import { getDigestRecipientCount } from "@/lib/digest-send";
+import { isAdminViewer, requireAdmin } from "@/lib/auth/guards";
 
+/**
+ * True for an admin whose session meets the two-step rule (see
+ * src/lib/auth/guards.ts). Kept as the name every admin page already imports.
+ */
 export async function isAdmin(): Promise<boolean> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (!user) return false;
-  const { data } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", user.id)
-    .maybeSingle();
-  return data?.role === "admin" || data?.role === "owner";
+  return isAdminViewer();
 }
 
+// Admin screens read every column, so they go through the service role after
+// the caller is confirmed as an admin.
 export async function getAllProfiles(limit = 500, offset = 0): Promise<Profile[]> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
+  await requireAdmin();
+  const { data, error } = await createAdminClient()
     .from("profiles")
     .select("*")
     .order("created_at", { ascending: false })
@@ -31,7 +28,8 @@ export async function getAllProfiles(limit = 500, offset = 0): Promise<Profile[]
 }
 
 export async function getAllOpportunities(limit = 500, offset = 0): Promise<Opportunity[]> {
-  const supabase = await createClient();
+  await requireAdmin();
+  const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("opportunities")
     .select("*")

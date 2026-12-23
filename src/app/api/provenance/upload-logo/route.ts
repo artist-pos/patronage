@@ -16,7 +16,12 @@ export async function POST(req: NextRequest) {
   }
 
   const bytes = await file.arrayBuffer();
-  const { data: processed } = await processImage(Buffer.from(bytes), { maxWidth: 400, quality: 85 });
+  let processed: Buffer;
+  try {
+    ({ data: processed } = await processImage(Buffer.from(bytes), { maxWidth: 400, quality: 85 }));
+  } catch {
+    return NextResponse.json({ error: "That file couldn't be read as an image." }, { status: 415 });
+  }
 
   const path = `${user.id}/logo.webp`;
   const admin = createAdminClient();

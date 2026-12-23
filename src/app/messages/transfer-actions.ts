@@ -139,7 +139,7 @@ export async function initiateTransfer(
 
   // Insert the transfer_request message. For paid transfers, metadata stores
   // the sale price so the patron's chat UI can show it.
-  const { error: insertError } = await supabase
+  const { error: insertError } = await createAdminClient()
     .from("messages")
     .insert({
       conversation_id: conversationId,
@@ -193,7 +193,7 @@ export async function acceptTransfer(
   // Fetch the transfer_request message
   const { data: message } = await supabase
     .from("messages")
-    .select("id, sender_id, work_id, message_type, conversation_id")
+    .select("id, sender_id, work_id, message_type, conversation_id, metadata")
     .eq("id", messageId)
     .maybeSingle();
 
@@ -201,6 +201,11 @@ export async function acceptTransfer(
   if (message.message_type !== "transfer_request") return { error: "Not a transfer request" };
   if (message.sender_id === user.id) return { error: "You cannot accept your own transfer" };
   if (!message.work_id) return { error: "No work associated with this transfer" };
+  // A sale completes only through Stripe (the negotiated_sale webhook). This
+  // action is a public endpoint, so it must refuse a paid request outright
+  // rather than rely on the button being hidden.
+  const transferType = (message.metadata as { transfer_type?: string } | null)?.transfer_type;
+  if (transferType && transferType !== "gift") return { error: "This work is paid for at checkout." };
 
   // Verify work is still available (guard against double-accept)
   const { data: work } = await supabase
@@ -211,15 +216,22 @@ export async function acceptTransfer(
 
   if (!work) return { error: "Work not found" };
   if (!work.is_available) return { error: "This work has already been transferred" };
+  // Only the work's current owner can give it away.
+  if (work.current_owner_id !== message.sender_id) return { error: "This transfer is no longer valid" };
 
   // Update ownership — use admin client to bypass RLS; auth checks above are sufficient
   const admin = createAdminClient();
-  const { error: updateError } = await admin
+  // Conditional on the state just checked, so two accepts racing can't both win.
+  const { data: moved, error: updateError } = await admin
     .from("artworks")
     .update({ current_owner_id: user.id, is_available: false, price_cents: null, is_poa: false })
-    .eq("id", message.work_id);
+    .eq("id", message.work_id)
+    .eq("current_owner_id", message.sender_id)
+    .eq("is_available", true)
+    .select("id");
 
   if (updateError) return { error: updateError.message };
+  if (!moved || moved.length === 0) return { error: "This work has already been transferred" };
 
   // Append work id to buyer's acquired_works array
   const { data: buyerProfile } = await supabase
@@ -235,7 +247,7 @@ export async function acceptTransfer(
     .eq("id", user.id);
 
   // Insert transfer_accepted system message — capture ID for certificate
-  const { data: acceptedMsg, error: acceptMsgError } = await supabase
+  const { data: acceptedMsg, error: acceptMsgError } = await createAdminClient()
     .from("messages")
     .insert({
       conversation_id: message.conversation_id,

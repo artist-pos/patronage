@@ -80,6 +80,13 @@ export async function updateProject(
 
 export async function assignUpdateToProject(updateId: string, projectId: string | null) {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) throw new Error("Not authenticated");
+  // An update can only be filed under one of the caller's own projects.
+  if (projectId) {
+    const { data: project } = await supabase.from("projects").select("id").eq("id", projectId).eq("artist_id", user.id).maybeSingle();
+    if (!project) throw new Error("Project not found");
+  }
   const { error } = await supabase
     .from("project_updates")
     .update({ project_id: projectId })

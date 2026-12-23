@@ -11,6 +11,7 @@ function ics(text: string): string {
  * file in NZ time. Two hours long when only a start time is known; all day
  * when there's no time. Private to the person downloading it; nothing is counted.
  */
+// public: calendar file for a public studio event
 export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!/^[0-9a-f-]{36}$/i.test(id)) return new NextResponse("Not found", { status: 404 });

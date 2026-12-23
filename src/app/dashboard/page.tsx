@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { getMemberOrgIds } from "@/lib/partner-org";
@@ -125,7 +126,7 @@ export default async function DashboardPage({ searchParams }: PageProps) {
       .order("created_at", { ascending: false }),
     supabase
       .from("opportunity_application_drafts")
-      .select("*, opportunity:opportunities(*)")
+      .select(`*, opportunity:opportunities(${PUBLIC_OPPORTUNITY_COLUMNS})`)
       .eq("artist_id", user.id)
       .order("updated_at", { ascending: false }),
     isPatron

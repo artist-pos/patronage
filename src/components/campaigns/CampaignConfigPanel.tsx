@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
@@ -407,7 +408,7 @@ export function CampaignConfigPanel({
       return;
     }
     setUploading(true);
-    const path = `${campaign.id}/${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "_")}`;
+    const path = await ownedUploadPath(`${campaign.id}/${Date.now()}-${file.name.replace(/[^a-z0-9._-]/gi, "_")}`);
     const { error: uploadErr } = await supabase.storage
       .from("campaign-files")
       .upload(path, file, { contentType: file.type, upsert: false });

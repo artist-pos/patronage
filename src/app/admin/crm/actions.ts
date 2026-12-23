@@ -2,7 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
+import { requireAdmin } from "@/lib/auth/guards";
 import type {
   OutreachContact,
   OutreachActivity,
@@ -18,14 +18,13 @@ function getAdmin() {
 }
 
 async function assertAdmin() {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) throw new Error("Not authenticated");
+  await requireAdmin();
 }
 
 // ── Read ──────────────────────────────────────────────────────────────────────
 
 export async function getCRMContacts(): Promise<OutreachContact[]> {
+  await assertAdmin();
   const admin = getAdmin();
   const { data, error } = await admin
     .from("outreach_contacts")
@@ -36,6 +35,7 @@ export async function getCRMContacts(): Promise<OutreachContact[]> {
 }
 
 export async function getActivities(contactId: string): Promise<OutreachActivity[]> {
+  await assertAdmin();
   const admin = getAdmin();
   const { data, error } = await admin
     .from("outreach_activity")

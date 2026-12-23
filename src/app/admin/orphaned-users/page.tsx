@@ -1,3 +1,4 @@
+import { requireAdmin } from "@/lib/auth/guards";
 export const dynamic = "force-dynamic";
 
 import { redirect } from "next/navigation";
@@ -14,6 +15,7 @@ function siteUrl(): string {
 // still routes through /auth/confirm into /onboarding/role once clicked.
 async function resendPending(formData: FormData) {
   "use server";
+  await requireAdmin();
   const email = (formData.get("email") as string)?.trim();
   if (!email) return;
 
@@ -31,6 +33,7 @@ type Role = (typeof VALID_ROLES)[number];
 
 async function assignRole(formData: FormData) {
   "use server";
+  await requireAdmin();
   const userId = formData.get("userId") as string;
   const email = formData.get("email") as string;
   const role = formData.get("role") as string;

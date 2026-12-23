@@ -27,7 +27,9 @@ export async function processImage(
   options?: { maxWidth?: number; quality?: number }
 ): Promise<ProcessedImage> {
   const { maxWidth, quality = 90 } = options ?? {};
-  let pipeline = sharp(buffer);
+  // 100 megapixels: far above any real artwork photo, well below what a
+  // decompression bomb needs to exhaust memory. Animated input is read as one frame.
+  let pipeline = sharp(buffer, { limitInputPixels: 100_000_000, animated: false });
   if (maxWidth) {
     pipeline = pipeline.resize({ width: maxWidth, withoutEnlargement: true });
   }

@@ -1,4 +1,5 @@
 "use server";
+import { readOwnProfile } from "@/lib/supabase/own-profile";
 
 import { after } from "next/server";
 import { revalidatePath } from "next/cache";
@@ -55,11 +56,9 @@ export async function completeOnboarding(
   const isOAuth = user.app_metadata?.provider === "google";
 
   // Determine whether we're creating or updating
-  const { data: existing } = await supabase
-    .from("profiles")
-    .select("id, username, role, signup_source, full_name")
-    .eq("id", user.id)
-    .maybeSingle();
+  const existing = await readOwnProfile<{
+    id: string; username: string | null; role: string | null; signup_source: string | null; full_name: string | null;
+  }>(user.id, "id, username, role, signup_source, full_name");
 
   // For existing profiles, guard against a role mismatch (form manipulation)
   if (existing?.role && existing.role !== role) {
@@ -220,12 +219,10 @@ export async function completeOnboarding(
       ...(isArtist && !existing.full_name && metaName ? { full_name: metaName } : {}),
     };
 
-    const { data: updated, error } = await supabase
+    const { error } = await supabase
       .from("profiles")
       .update(updates)
-      .eq("id", user.id)
-      .select("signup_source")
-      .single();
+      .eq("id", user.id);
 
     if (error) {
       console.error("completeOnboarding: update failed", { userId: user.id, role, error });
@@ -233,7 +230,7 @@ export async function completeOnboarding(
     }
 
     await trackEvent("signup_onboarding_completed", {
-      source: updated?.signup_source ?? existing.signup_source ?? "none",
+      source: existing.signup_source ?? "none",
       role,
     });
   }

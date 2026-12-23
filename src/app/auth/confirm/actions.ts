@@ -1,8 +1,10 @@
 "use server";
+import { isSafePath } from "@/lib/safe-path";
 
 import { redirect } from "next/navigation";
 import type { EmailOtpType } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 const VALID_ROLES = ["artist", "patron", "partner", "owner"];
 const VALID_OTP_TYPES: EmailOtpType[] = [
@@ -27,7 +29,7 @@ function siteUrl(): string {
  */
 function destinationFor(role: string | null, next: string | null): string {
   void role; // role pre-selection now handled by OnboardingGate via suggestedRoleForPath
-  if (next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/onboarding")) {
+  if (isSafePath(next) && !next.startsWith("/onboarding")) {
     return next;
   }
   return "/opportunities";
@@ -40,6 +42,7 @@ function destinationFor(role: string | null, next: string | null): string {
  * need the code_verifier cookie, so opening the email on a different device
  * than signup will fail — the expired-link recovery path handles that.
  */
+// public: completes the caller's own email link; Supabase checks the code.
 export async function exchangeCode(formData: FormData): Promise<void> {
   const code = String(formData.get("code") ?? "");
   const role = (formData.get("role") as string) || null;
@@ -65,6 +68,7 @@ export async function exchangeCode(formData: FormData): Promise<void> {
  * token_hash also doesn't need the PKCE code_verifier cookie, so it works when
  * the email is opened on a different device than signup.
  */
+// public: Supabase checks the one-time token.
 export async function verifyEmail(formData: FormData): Promise<void> {
   const token_hash = String(formData.get("token_hash") ?? "");
   const type = String(formData.get("type") ?? "") as EmailOtpType;
@@ -91,6 +95,7 @@ export async function verifyEmail(formData: FormData): Promise<void> {
  * recover instead of being permanently locked out (they can't sign in until
  * the email is confirmed).
  */
+// public: resends a confirmation email; rate-limited per IP and per address below.
 export async function resendConfirmation(formData: FormData): Promise<void> {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
   const role = (formData.get("role") as string) || null;
@@ -107,6 +112,12 @@ export async function resendConfirmation(formData: FormData): Promise<void> {
 
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     redirect(retryUrl("invalid-email"));
+  }
+  // public: resending a confirmation needs no account. Limited per IP and per
+  // address so it can't be used to flood someone's inbox.
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`confirm-resend:ip:${ip}`, 10, 3600)) || !(await checkRateLimit(`confirm-resend:to:${email}`, 3, 3600))) {
+    redirect(retryUrl("rate-limit"));
   }
 
   const params = new URLSearchParams();

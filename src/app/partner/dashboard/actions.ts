@@ -1,4 +1,5 @@
 "use server";
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 
 import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -324,7 +325,7 @@ async function assertOpportunityOwner(opportunityId: string) {
     isAdminRole(supabase, user.id),
     supabase
       .from("opportunities")
-      .select("*")
+      .select(PUBLIC_OPPORTUNITY_COLUMNS)
       .eq("id", opportunityId)
       .single(),
   ]);

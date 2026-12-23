@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import {
   ensureLedgerId,
   createLedgerEntry,
@@ -122,9 +123,16 @@ export async function submitOwnershipClaim(
   claimerName: string,
   claimerEmail: string,
 ): Promise<{ error?: string }> {
-  if (!claimerName.trim() || !claimerEmail.trim()) {
+  // public: a collector without an account asks the artist to confirm they own a work.
+  // Nothing changes hands here; the artist decides. Limited per IP.
+  if (!claimerName.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(claimerEmail.trim())) {
     return { error: "Name and email are required." };
   }
+  if (!(await checkRateLimit(`ownership-claim:${await getClientIp()}`, 5, 3600))) {
+    return { error: "Too many requests. Try again later." };
+  }
+  claimerName = claimerName.trim().slice(0, 120);
+  claimerEmail = claimerEmail.trim().slice(0, 254);
 
   const admin = createAdminClient();
 

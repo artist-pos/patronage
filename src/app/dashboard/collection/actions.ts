@@ -1,5 +1,7 @@
 "use server";
 
+import { pgrstTerm } from "@/lib/pgrst";
+import { requireUser } from "@/lib/auth/guards";
 import { randomBytes } from "crypto";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
@@ -650,8 +652,9 @@ export async function requestCertificate(artworkId: string): Promise<{ error?: s
 export async function searchProfiles(query: string): Promise<
   { id: string; username: string; full_name: string | null; avatar_url: string | null }[]
 > {
+  await requireUser();
   const supabase = await createClient();
-  const trimmed = query.trim();
+  const trimmed = pgrstTerm(query);
   if (trimmed.length < 2) return [];
 
   const { data } = await supabase

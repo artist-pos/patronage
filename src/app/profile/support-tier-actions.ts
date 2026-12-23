@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 import { getCommerceEligibility, eligibilityError } from "@/lib/commerce/eligibility";
 import { revalidatePath } from "next/cache";
 import type { SupportTierType } from "@/types/database";
@@ -113,15 +114,29 @@ export async function registerSupportIntent(
   tierId: string,
   email: string
 ): Promise<{ error?: string }> {
-  if (!email.trim() || !email.includes("@")) return { error: "Please enter a valid email address." };
+  // public: a signed-out visitor leaves their address against a tier.
+  const address = email.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address) || address.length > 254) {
+    return { error: "Please enter a valid email address." };
+  }
+  if (!/^[0-9a-f-]{36}$/i.test(tierId)) return { error: "That support option isn't available." };
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("support_intents").insert({
+  const ip = await getClientIp();
+  if (!(await checkRateLimit(`support-intent:${ip}`, 10, 3600))) {
+    return { error: "Too many attempts. Try again later." };
+  }
+
+  // Written server-side (migration 244), and only against a live tier.
+  const admin = createAdminClient();
+  const { data: tier } = await admin.from("support_tiers").select("id").eq("id", tierId).eq("is_active", true).maybeSingle();
+  if (!tier) return { error: "That support option isn't available." };
+
+  const { error } = await admin.from("support_intents").insert({
     tier_id: tierId,
-    email: email.trim().toLowerCase(),
+    email: address,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: "Couldn't save that. Try again." };
   return {};
 }
 

@@ -13,6 +13,7 @@ export interface RecordSummary {
 }
 
 /** Looks a record up by its ID for the lookup page's in-place answer. Public data only. */
+// public: anyone can look up a record by its ID; only public fields come back.
 export async function lookupRecord(ledgerId: string): Promise<RecordSummary | null> {
   const id = ledgerId.trim().toUpperCase();
   if (!/^PTRN-\d{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(id)) return null;

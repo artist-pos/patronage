@@ -1,5 +1,6 @@
 "use server";
 
+import { pgrstTerm } from "@/lib/pgrst";
 import { getActingOrg, isOrgMember } from "@/lib/partner-org";
 import { isAdmin } from "@/lib/admin";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -346,7 +347,7 @@ export async function searchArtists(
   const { caller } = await requireRosterOrg(forOrgId);
   if (!caller) return [];
 
-  const q = query.trim();
+  const q = pgrstTerm(query);
   if (q.length < 2) return [];
 
   const admin = createAdminClient();

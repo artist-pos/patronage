@@ -3,8 +3,8 @@
 import { Resend } from "resend";
 import { randomUUID } from "crypto";
 import { revalidatePath } from "next/cache";
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { adminError, getViewer, requireAdmin } from "@/lib/auth/guards";
 
 const FROM_OUTREACH = "Patronage <hello@patronage.nz>";
 
@@ -58,9 +58,10 @@ export async function sendOutreachEmail(data: {
   inReplyTo?: string; // Message-ID of the email being replied to
   scheduledAt?: string; // NZ local datetime string "YYYY-MM-DDTHH:mm"
 }): Promise<{ error?: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated." };
+  const denied = await adminError();
+  if (denied) return { error: denied };
+  const { user } = await getViewer();
+  if (!user) return { error: "Not authorised." };
 
   const { toName, toEmail, subject, body, cc = [], inReplyTo, scheduledAt } = data;
   if (!toName.trim() || !toEmail.trim() || !subject.trim() || !body.trim()) {
@@ -131,6 +132,7 @@ export async function sendOutreachEmail(data: {
 }
 
 export async function getOutreachHistory() {
+  await requireAdmin();
   const admin = createAdminClient();
   const { data } = await admin
     .from("outreach_emails")
@@ -141,9 +143,10 @@ export async function getOutreachHistory() {
 }
 
 export async function sendScheduledNow(id: string): Promise<{ error?: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated." };
+  const denied = await adminError();
+  if (denied) return { error: denied };
+  const { user } = await getViewer();
+  if (!user) return { error: "Not authorised." };
 
   const admin = createAdminClient();
 
@@ -197,9 +200,10 @@ export async function sendScheduledNow(id: string): Promise<{ error?: string }> 
 }
 
 export async function cancelScheduledEmail(id: string): Promise<{ error?: string }> {
-  const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return { error: "Not authenticated." };
+  const denied = await adminError();
+  if (denied) return { error: denied };
+  const { user } = await getViewer();
+  if (!user) return { error: "Not authorised." };
 
   const admin = createAdminClient();
   const { error } = await admin

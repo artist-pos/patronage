@@ -1,4 +1,5 @@
 "use server";
+import { requireUser } from "@/lib/auth/guards";
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -127,6 +128,7 @@ export async function updateCriterionWording(
 }
 
 export async function getRubricCriteria(opportunityId: string): Promise<RubricCriterion[]> {
+  await requireUser(); // rows themselves are limited by RLS
   const supabase = await createClient();
   const { data } = await supabase
     .from("rubric_criteria")
@@ -137,6 +139,7 @@ export async function getRubricCriteria(opportunityId: string): Promise<RubricCr
 }
 
 export async function getPartnerDocuments(opportunityId: string): Promise<PartnerDocument[]> {
+  await requireUser(); // rows themselves are limited by RLS
   const supabase = await createClient();
   const { data } = await supabase
     .from("partner_documents")

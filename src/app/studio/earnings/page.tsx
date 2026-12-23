@@ -1,3 +1,4 @@
+import { readOwnProfile } from "@/lib/supabase/own-profile";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -15,11 +16,9 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/login");
 
-  const { data: profileRow } = await supabase
-    .from("profiles")
-    .select("role, username, stripe_connect_status, gst_registered, gst_number")
-    .eq("id", user.id)
-    .single();
+  const profileRow = await readOwnProfile<{
+    role: string | null; username: string; stripe_connect_status: string | null; gst_registered: boolean | null; gst_number: string | null;
+  }>(user.id, "role, username, stripe_connect_status, gst_registered, gst_number");
 
   if (!profileRow || (profileRow.role !== "artist" && profileRow.role !== "owner")) {
     redirect("/studio");

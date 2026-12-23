@@ -1,6 +1,8 @@
+import { isSafePath } from "@/lib/safe-path";
 import { createClient } from "@/lib/supabase/server";
 import { NextResponse } from "next/server";
 
+// public: OAuth/email callback; Supabase checks the code, next is isSafePath-checked
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
@@ -11,7 +13,7 @@ export async function GET(request: Request) {
   // client-side and handles profile creation inline, so we no longer route
   // through the full-page /onboarding/role step.
   const next =
-    nextParam && nextParam.startsWith("/") && !nextParam.startsWith("//")
+    isSafePath(nextParam)
       ? nextParam
       : "/opportunities";
 

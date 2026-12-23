@@ -1,3 +1,4 @@
+import { PUBLIC_PROFILE_COLUMNS } from "@/lib/columns";
 import { unstable_cache } from "next/cache";
 import { createPublicClient } from "@/lib/supabase/public";
 import { CARD_FIELDS } from "@/lib/opportunity-card-fields";
@@ -203,7 +204,7 @@ export async function getRegionalPageData(
 
   const artistsPromise = supabase
     .from("profiles")
-    .select("*")
+    .select(PUBLIC_PROFILE_COLUMNS)
     .eq("is_active", true)
     .eq("region_id", region.id)
     .in("role", ["artist", "owner"])

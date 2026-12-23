@@ -1,4 +1,5 @@
 "use client";
+import { isSafePath } from "@/lib/safe-path";
 
 import { SIGNUP_SOURCE_SESSION_KEY } from "@/lib/signup-source";
 import { useCallback, useState } from "react";
@@ -131,7 +132,7 @@ export function AuthForm({ mode, next = "/profile/edit", role, initialEmail, sub
   function signupDestination(): string {
     if (!role) return next;
     const params = new URLSearchParams({ role });
-    if (next && next.startsWith("/") && !next.startsWith("/onboarding")) {
+    if (isSafePath(next) && !next.startsWith("/onboarding")) {
       params.set("next", next);
     }
     return `/onboarding/role?${params.toString()}`;

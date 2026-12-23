@@ -1,4 +1,6 @@
 "use server";
+import { readOwnProfile } from "@/lib/supabase/own-profile";
+import { isSafePath } from "@/lib/safe-path";
 import { normaliseUsername, usernameProblem } from "@/lib/username";
 
 import { redirect } from "next/navigation";
@@ -57,7 +59,7 @@ export async function saveOnboardingProfile(
   // the role step. Same-site paths only, and never back into onboarding.
   const nextRaw = String(formData.get("next") ?? "");
   const next =
-    nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.startsWith("/onboarding")
+    isSafePath(nextRaw) && !nextRaw.startsWith("/onboarding")
       ? nextRaw
       : null;
 
@@ -81,11 +83,8 @@ export async function saveOnboardingProfile(
 
   // A school's invitation makes the year of birth required. Decided here, from
   // the account's own record, not from anything the form says.
-  const { data: self } = await supabase
-    .from("profiles")
-    .select("invited_by_org_id")
-    .eq("id", user.id)
-    .single();
+  const self = await readOwnProfile<{ invited_by_org_id: string | null }>(user.id, "invited_by_org_id");
+
   const invitedBy = (self as { invited_by_org_id?: string | null } | null)?.invited_by_org_id ?? null;
   let requireAge = false;
   if (invitedBy) {
@@ -99,7 +98,7 @@ export async function saveOnboardingProfile(
     return { fieldErrors: { year_of_birth: "Add your year of birth to continue." } };
   }
 
-  const { data: updated, error } = await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({
       ...(ageSubmitted ? { year_of_birth: age.yearOfBirth, age_confirmed_adult: age.confirmedAdult } : {}),
@@ -115,14 +114,14 @@ export async function saveOnboardingProfile(
       weekly_digest: weeklyDigest,
     })
     .eq("id", user.id)
-    .select("signup_source")
+    .select("id")
     .single();
 
   if (error) return { error: "Couldn't save that. Try again." };
 
   // The artist's own "onboarding completed" moment — patrons/partners have
   // no profile step, so theirs already fired in /onboarding/role.
-  await trackEvent("signup_onboarding_completed", { source: updated?.signup_source ?? "none", role: "artist" });
+  await trackEvent("signup_onboarding_completed", { source: (await readOwnProfile<{ signup_source: string | null }>(user.id, "signup_source"))?.signup_source ?? "none", role: "artist" });
 
   revalidatePath("/opportunities");
   // Straight to the payoff. Not a bespoke summary screen: this is the real

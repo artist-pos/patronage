@@ -53,11 +53,6 @@ export default async function AdminFollowupsPage() {
   const sent = rows.filter((r) => r.sent_at && !r.completed_at);
   const completed = rows.filter((r) => r.completed_at);
 
-  const triggerCron = async () => {
-    "use server";
-    // Manual trigger handled via API call — link provided in UI
-  };
-
   return (
     <div className="space-y-8">
       <div className="flex items-start justify-between gap-4">

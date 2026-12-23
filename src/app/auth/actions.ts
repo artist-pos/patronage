@@ -1,4 +1,5 @@
 "use server";
+import { isSafePath } from "@/lib/safe-path";
 
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
@@ -42,7 +43,7 @@ function friendlyAuthError(message: string): string {
 // Only allow same-site relative paths as post-auth destinations, so a crafted
 // ?next=https://evil.com link can't redirect users off-site after login.
 function safeNext(next: string | undefined, fallback: string): string {
-  return next && next.startsWith("/") && !next.startsWith("//") ? next : fallback;
+  return isSafePath(next) ? next : fallback;
 }
 
 // Prefer the request origin so email links point back at the deployment the
@@ -161,6 +162,19 @@ export async function signInAction(input: {
   if (input[HONEYPOT_FIELD]) {
     await recordBlocked("form_blocked", { reason: "honeypot", form: "login" });
     return { error: "That email and password combination didn't work. Try again or reset your password." };
+  }
+
+  // Password guessing: per IP (one machine trying many accounts) and per
+  // address (many machines trying one account). Supabase has its own limit;
+  // this one stops attempts before they reach it.
+  const ip = await getClientIp();
+  const addressKey = email.toLowerCase().slice(0, 254);
+  if (
+    !(await checkRateLimit(`signin:ip:${ip}`, 30, 900)) ||
+    !(await checkRateLimit(`signin:to:${addressKey}`, 10, 900))
+  ) {
+    await recordBlocked("form_blocked", { reason: "rate_limit", form: "login" });
+    return { error: "Too many sign-in attempts. Wait 15 minutes, or reset your password." };
   }
 
   const supabase = await createClient();

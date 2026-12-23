@@ -17,12 +17,17 @@ export async function markInCollection(
   // Verify caller is the creator
   const { data: artwork } = await supabase
     .from("artworks")
-    .select("id, caption, creator_id")
+    .select("id, caption, creator_id, current_owner_id")
     .eq("id", artworkId)
     .single();
 
   if (!artwork || artwork.creator_id !== user.id) {
     return { error: "Not authorised." };
+  }
+  // Only a work the artist still holds can be marked collected and linked to a
+  // collector: once it belongs to someone else, it is theirs to pass on.
+  if (artwork.current_owner_id && artwork.current_owner_id !== user.id) {
+    return { error: "This work already belongs to a collector." };
   }
 
   // Mark as collected
@@ -98,7 +103,8 @@ export async function markInCollection(
         .single();
 
       if (patronProfile) {
-        await supabase.from("provenance_links").insert({
+        // Ownership was checked above; the link is written server-side like the email path.
+        await admin.from("provenance_links").insert({
           artwork_id: artworkId,
           artist_id: user.id,
           patron_id: patronProfile.id,

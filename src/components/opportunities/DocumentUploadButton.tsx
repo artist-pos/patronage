@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useRef, useState } from "react";
 import { FileText } from "lucide-react";
@@ -41,7 +42,7 @@ export function DocumentUploadButton({ folder, onUploaded }: Props) {
       return null;
     }
     const supabase = createClient();
-    const path = `${folder}/${new Date().getTime()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`${folder}/${new Date().getTime()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error: upErr } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: true });

@@ -6,6 +6,7 @@ import { nzDatePlus } from "@/lib/deadline-reminders";
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz";
 
 /** A listing as clean Markdown: the same facts as the page, without the chrome. */
+// public: markdown copy of a public listing
 export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const opp = await getOpportunityById(id);

@@ -1,6 +1,5 @@
 "use server";
 
-import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/admin";
 import { revalidatePath } from "next/cache";
@@ -23,7 +22,9 @@ import {
 
 // ── Track claim link open ─────────────────────────────────────────────────────
 
+// public: anyone holding the claim link may record that it was opened.
 export async function trackClaimOpen(token: string): Promise<void> {
+  if (!/^[0-9a-f-]{16,64}$/i.test(token)) return;
   const admin = createAdminClient();
   const { data: opp } = await admin
     .from("opportunities")
@@ -62,7 +63,7 @@ export async function sendClaimInvite(
     return { error: "This address has opted out of claim invites." };
   }
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { data: opp } = await supabase
     .from("opportunities")
@@ -135,10 +136,11 @@ export async function sendSingleBulkInvite(
   template: "claim_only" | "claim_pipeline",
   scheduleFor9am: boolean
 ): Promise<{ error?: string }> {
+  if (!(await isAdmin())) return { error: "Not authorised." };
   if (!item.recipientEmail.trim()) return { error: "No email" };
   if (await isEmailOptedOut(item.recipientEmail)) return { error: "Opted out" };
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   let claimToken = item.claimToken;
   if (!claimToken || !item.claimTokenExpiresAt || new Date(item.claimTokenExpiresAt) < new Date()) {

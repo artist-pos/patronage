@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useActionState, useRef, useState, useEffect } from "react";
 import { X } from "lucide-react";
@@ -86,7 +87,7 @@ export function OpportunitySubmissionForm({
 
   async function handleImgUpload(file: File): Promise<string | null> {
     const baseName = file.name.replace(/\.[^.]+$/, "").replace(/[^a-z0-9]/gi, "_");
-    const path = `${Date.now()}-${baseName}.webp`;
+    const path = `${Date.now()}-${baseName}.webp`; // the upload route picks the stored path
     const { url } = await uploadImage(file, {
       bucket: "opportunity-images",
       path,
@@ -97,7 +98,7 @@ export function OpportunitySubmissionForm({
   }
 
   async function handleTermsUpload(file: File): Promise<string | null> {
-    const path = `terms/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`terms/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: false });

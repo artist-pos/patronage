@@ -1,8 +1,13 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { MESSAGING_UNAVAILABLE, anyMinor } from "@/lib/minor";
 import { notifyMessageRecipient } from "@/lib/email";
+import { checkRateLimit } from "@/lib/rate-limit";
+
+const SOURCE_ACTIONS = new Set(["profile_enquiry", "artwork_enquiry", "artwork_offer"]);
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
  * Checks whether an artist/owner has a messaging relationship with another user.
@@ -142,6 +147,9 @@ export async function initializeInquiryThread(
   if (!user) return { error: "not_authenticated" };
   if (user.id === otherUserId) return { error: "cannot_message_self" };
   if (await anyMinor([user.id, otherUserId])) return { error: MESSAGING_UNAVAILABLE };
+  if (!UUID_RE.test(otherUserId) || !SOURCE_ACTIONS.has(sourceAction) || (workId && !UUID_RE.test(workId))) {
+    return { error: "not_found" };
+  }
 
   // Always order UUIDs so participant_a < participant_b
   const [a, b] = [user.id, otherUserId].sort();
@@ -163,6 +171,12 @@ export async function initializeInquiryThread(
         .eq("id", existing.id);
     }
     return { id: existing.id };
+  }
+
+  // Enquiries skip the follower rule, so new threads are limited per sender
+  // to keep the inbox from being a spam channel.
+  if (!(await checkRateLimit(`enquiry-thread:${user.id}`, 15, 3600))) {
+    return { error: "You've started a lot of conversations recently. Try again in an hour." };
   }
 
   // New thread — create with enquiry metadata
@@ -188,7 +202,8 @@ export async function initializeInquiryThread(
     .eq("id", otherUserId)
     .maybeSingle();
   if (recipient?.role === "artist" || recipient?.role === "owner") {
-    await supabase.from("messages").insert({
+    // A system message: only the server may write one (migration 244).
+    await createAdminClient().from("messages").insert({
       conversation_id: created.id,
       sender_id: user.id,
       content: INQUIRY_DISCLAIMER,
@@ -211,6 +226,9 @@ export async function sendMessage(
 
   const trimmed = content.trim();
   if (trimmed.length === 0 || trimmed.length > 10000) return { error: "Message must be between 1 and 10,000 characters." };
+  if (!(await checkRateLimit(`message:${user.id}`, 120, 3600))) {
+    return { error: "You're sending messages very quickly. Wait a little and try again." };
+  }
 
   // Closed to under-18s both ways, including threads that already exist.
   const { data: convo } = await supabase

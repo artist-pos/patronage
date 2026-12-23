@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { createAdminClient } from "@/lib/supabase/admin";
 import type { CustomField, PipelineConfig } from "@/types/database";
 import type { EnrichedApp } from "@/components/partner/types";
 
@@ -84,8 +85,11 @@ export async function loadPipelineApplications(
   const ids = apps.map((a) => a.id);
 
   const [profilesResult, logResult, worksResult, decisionResult] = await Promise.all([
+    // Applicants come from the caller's own RLS-checked read above. Year of
+    // birth (for age-limited calls) is private, so their profiles are read
+    // with the service role, and only for those applicants.
     artistIds.length > 0
-      ? supabase
+      ? createAdminClient()
           .from("profiles")
           .select("id, username, full_name, avatar_url, bio, medium, career_stage, city, country, cv_url, exhibition_history, received_grants, is_patronage_supported, year_of_birth, identity_tags")
           .in("id", artistIds)

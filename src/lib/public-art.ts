@@ -58,7 +58,7 @@ export const getTypeLabels = unstable_cache(
       .from("public_art_type_labels")
       .select("type_slug, country_code, label, label_plural")
       .eq("lang", "en")
-      .or(`country_code.is.null,country_code.eq.${countryCode}`);
+      .or(`country_code.is.null,country_code.eq.${countryCode.replace(/[^A-Za-z]/g, "")}`);
     const out: Record<string, PaTypeLabel> = {};
     for (const r of (data ?? []).sort((a, b) => (a.country_code ? 1 : 0) - (b.country_code ? 1 : 0))) {
       out[r.type_slug] = { label: r.label, plural: r.label_plural };
@@ -108,7 +108,7 @@ export const getCountryPage = unstable_cache(
     const [{ data: areas }, { data: types }, { count: sources }] = await Promise.all([
       db.from("geo_areas").select(AREA_COLS).eq("country_code", countryCode).or("depth.eq.1,has_page.eq.true").limit(5000),
       db.from("public_art_type_counts").select("type_slug, works").eq("country_code", countryCode),
-      db.from("public_art_sources").select("id", { count: "exact", head: true }).neq("use", "internal").or(`country_code.is.null,country_code.eq.${countryCode}`),
+      db.from("public_art_sources").select("id", { count: "exact", head: true }).neq("use", "internal").or(`country_code.is.null,country_code.eq.${countryCode.replace(/[^A-Za-z]/g, "")}`),
     ]);
     const all = (areas ?? []).map(toArea);
     const regions = all.filter((a) => a.depth === 1).sort((a, b) => a.name.localeCompare(b.name));

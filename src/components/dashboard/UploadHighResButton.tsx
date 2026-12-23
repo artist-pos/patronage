@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -39,7 +40,7 @@ export function UploadHighResButton({ applicationId }: Props) {
     setUploading(true);
     try {
       const supabase = createClient();
-      const path = `${applicationId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+      const path = await ownedUploadPath(`${applicationId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
       const { error: uploadError } = await supabase.storage
         .from("production-assets")
         .upload(path, file, { contentType: file.type, upsert: false });

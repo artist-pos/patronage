@@ -1,3 +1,4 @@
+import { isSafePath } from "@/lib/safe-path";
 import dns from "node:dns/promises";
 import net from "node:net";
 import { absoluteHref, firstLink } from "@/lib/linkify";
@@ -188,7 +189,7 @@ export function parseStoredPreview(raw: unknown): LinkPreview | null {
   if (!raw || typeof raw !== "object") return null;
   const r = raw as Record<string, unknown>;
   const str = (v: unknown, max: number) => (typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null);
-  const okUrl = (v: string | null) => !!v && (/^https?:\/\//i.test(v) || (v.startsWith("/") && !v.startsWith("//")));
+  const okUrl = (v: string | null) => !!v && (/^https?:\/\//i.test(v) || isSafePath(v));
 
   const url = str(r.url, 2000);
   const title = str(r.title, 160);

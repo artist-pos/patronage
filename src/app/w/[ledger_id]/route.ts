@@ -7,6 +7,7 @@ import { createPublicClient } from "@/lib/supabase/public";
  * is now, with its process thread, so a renamed account or a new owner never
  * breaks a printed code. Unknown IDs go to the provenance lookup.
  */
+// public: record ID short link: redirects to a public work page
 export async function GET(req: NextRequest, { params }: { params: Promise<{ ledger_id: string }> }) {
   const { ledger_id } = await params;
   const id = decodeURIComponent(ledger_id).trim().toUpperCase();

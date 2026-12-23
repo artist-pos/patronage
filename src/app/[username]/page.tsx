@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { ThanksReceived } from "@/components/thanks/ThanksReceived";
 import { notFound, redirect } from "next/navigation";
 import Image from "next/image";
@@ -429,7 +430,7 @@ export default async function ArtistProfilePage({ params, searchParams }: Props)
     !isArtistProfile
       ? supabase
           .from("opportunities")
-          .select("*")
+          .select(PUBLIC_OPPORTUNITY_COLUMNS)
           .or(`profile_id.eq.${profile.id},organiser_profile_id.eq.${profile.id}`)
           .eq("is_active", true)
           .or(`deadline.gte.${new Date().toISOString().split("T")[0]},deadline.is.null`)

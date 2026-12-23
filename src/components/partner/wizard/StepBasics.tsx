@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useRef, useState } from "react";
 import { DocumentUploadButton, withDocumentLink } from "@/components/opportunities/DocumentUploadButton";
@@ -279,7 +280,7 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
 
   async function handleImageUpload(file: File) {
     setImageUploading(true);
-    const path = `listings/${opp.id}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`listings/${opp.id}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: true });
@@ -291,7 +292,7 @@ export function StepBasics({ opp, isFree, onChange, canUploadImage = true, canCr
 
   async function handleSecondaryImageUpload(file: File) {
     setSecondaryImageUploading(true);
-    const path = `listings/${opp.id}/secondary-${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`listings/${opp.id}/secondary-${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: true });

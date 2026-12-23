@@ -1,3 +1,4 @@
+import { isSafePath } from "@/lib/safe-path";
 import { parseStoredPreview } from "@/lib/link-preview";
 
 /**
@@ -8,7 +9,7 @@ import { parseStoredPreview } from "@/lib/link-preview";
 export function LinkCard({ preview }: { preview: unknown }) {
   const p = parseStoredPreview(preview);
   if (!p) return null;
-  const internal = p.url.startsWith("/");
+  const internal = isSafePath(p.url);
 
   return (
     <a

@@ -10,7 +10,7 @@ export async function GET(req: NextRequest) {
   if (!user) return NextResponse.json({ partners: [] }, { status: 401 });
 
   const raw = req.nextUrl.searchParams.get("q")?.trim() ?? "";
-  const q = raw.replace(/^@/, "").replace(/[%_,()]/g, " ").trim();
+  const q = raw.replace(/^@/, "").replace(/[%_,()*\\"'`:]/g, " ").trim();
 
   const supabase = await createClient();
   let query = supabase

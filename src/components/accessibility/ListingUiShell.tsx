@@ -1,3 +1,4 @@
+import { readOwnProfile } from "@/lib/supabase/own-profile";
 import { cookies } from "next/headers";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { DEFAULT_UI_PREFS, UI_PREFS_COOKIE, parseUiPrefs, type UiPrefs } from "@/lib/ui-prefs";
@@ -16,9 +17,9 @@ export async function ListingUiShell({ children }: { children: React.ReactNode }
 
   let prefs: UiPrefs = fromCookie ?? DEFAULT_UI_PREFS;
   if (!fromCookie) {
-    const { supabase, user } = await getServerUser();
+    const { user } = await getServerUser();
     if (user) {
-      const { data } = await supabase.from("profiles").select("ui_prefs").eq("id", user.id).maybeSingle();
+      const data = await readOwnProfile<{ ui_prefs?: unknown }>(user.id, "ui_prefs");
       prefs = parseUiPrefs((data as { ui_prefs?: unknown } | null)?.ui_prefs) ?? DEFAULT_UI_PREFS;
     }
   }

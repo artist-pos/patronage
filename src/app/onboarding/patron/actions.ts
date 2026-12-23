@@ -1,4 +1,6 @@
 "use server";
+import { readOwnProfile } from "@/lib/supabase/own-profile";
+import { isSafePath } from "@/lib/safe-path";
 
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
@@ -31,14 +33,14 @@ export async function saveOnboardingPatron(
   const medium = mediumRaw ? mediumRaw.split(",").map((m) => m.trim()).filter(Boolean) : null;
   const nextRaw = String(formData.get("next") ?? "");
   const next =
-    nextRaw.startsWith("/") && !nextRaw.startsWith("//") && !nextRaw.startsWith("/onboarding")
+    isSafePath(nextRaw) && !nextRaw.startsWith("/onboarding")
       ? nextRaw
       : null;
 
   if (!isSelectableCountry(country)) return { error: "Choose where you're based." };
   if (!city) return { error: "Add your city or town." };
 
-  const { data: updated, error } = await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({
       country,
@@ -49,13 +51,13 @@ export async function saveOnboardingPatron(
       ...(medium ? { medium } : {}),
     })
     .eq("id", user.id)
-    .select("signup_source")
+    .select("id")
     .single();
 
   if (error) return { error: "Couldn't save that. Try again." };
 
   await trackEvent("signup_onboarding_completed", {
-    source: updated?.signup_source ?? "none",
+    source: (await readOwnProfile<{ signup_source: string | null }>(user.id, "signup_source"))?.signup_source ?? "none",
     role: "patron",
   });
 

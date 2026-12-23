@@ -7,6 +7,7 @@ const BASE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "https://patronage.nz";
 
 // Arts organisations, galleries, residencies and other partners with a public
 // profile. Kept apart from the artist sitemap so each can be read on its own.
+// public: sitemap of public pages
 export async function GET() {
   const supabase = await createClient();
   const { data: profiles } = await supabase

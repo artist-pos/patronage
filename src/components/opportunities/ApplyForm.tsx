@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useState, useRef, useEffect } from "react";
 import { useRouter } from "next/navigation";
@@ -661,7 +662,7 @@ export function ApplyForm({
 
     for (const file of toUpload) {
       const safeName = file.name.replace(/[^a-z0-9._-]/gi, "_");
-      const path = `answers/${opportunity.id}/${fieldId}/${Date.now()}-${safeName}`;
+      const path = await ownedUploadPath(`answers/${opportunity.id}/${fieldId}/${Date.now()}-${safeName}`);
       const { error: uploadError } = await supabase.storage
         .from("opportunity-images")
         .upload(path, file, { contentType: file.type });

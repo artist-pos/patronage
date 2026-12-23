@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { pgrstTerm } from "@/lib/pgrst";
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient();
@@ -8,7 +9,7 @@ export async function GET(req: NextRequest) {
     return NextResponse.json({ error: "Not authenticated" }, { status: 401 });
   }
 
-  const q = req.nextUrl.searchParams.get("q")?.trim();
+  const q = pgrstTerm(req.nextUrl.searchParams.get("q") ?? "");
   if (!q || q.length < 2) {
     return NextResponse.json({ artists: [] });
   }

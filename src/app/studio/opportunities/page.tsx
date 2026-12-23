@@ -1,3 +1,4 @@
+import { readOwnProfile } from "@/lib/supabase/own-profile";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { Metadata } from "next";
@@ -39,7 +40,7 @@ export default async function StudioOpportunitiesPage({ searchParams }: PageProp
   const tab: Tab = (TABS.some((t) => t.v === raw) ? raw : LEGACY[raw] ?? "all") as Tab;
 
   const [{ data: profileRow }, saved, applicationsRes] = await Promise.all([
-    supabase.from("profiles").select("full_name, gst_registered, gst_number").eq("id", user.id).single(),
+    readOwnProfile<{ full_name: string | null; gst_registered: boolean | null; gst_number: string | null }>(user.id, "full_name, gst_registered, gst_number").then((data) => ({ data })),
     getSavedOpportunities(),
     supabase
       .from("opportunity_applications")

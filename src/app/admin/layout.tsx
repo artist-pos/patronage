@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { isAdmin } from "@/lib/admin";
+import { getAdminMfaState, isAdminViewer } from "@/lib/auth/guards";
+import { AdminTwoStep } from "@/components/admin/AdminTwoStep";
 
 const NAV = [
   { href: "/admin", label: "Dashboard" },
@@ -22,6 +23,7 @@ const NAV = [
   { href: "/admin/social", label: "Social" },
   { href: "/admin/rabobank", label: "Rabobank pilot" },
   { href: "/admin/public-art", label: "Public art" },
+  { href: "/admin/security", label: "Security" },
   { href: "/dashboard?view=partner", label: "Open Calls" },
 ];
 
@@ -30,7 +32,9 @@ export default async function AdminLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const admin = await isAdmin();
+  // The role first, then two-step verification: an admin whose session hasn't
+  // passed it sees the code screen in place of any admin page.
+  const admin = await isAdminViewer({ allowWithoutMfa: true });
 
   if (!admin) {
     return (
@@ -47,6 +51,9 @@ export default async function AdminLayout({
       </div>
     );
   }
+
+  const mfa = await getAdminMfaState();
+  if (mfa !== "ok") return <AdminTwoStep mode={mfa === "needs_verify" ? "verify" : "enrol"} />;
 
   return (
     <div className="max-w-[1600px] mx-auto px-6 py-12 space-y-8">

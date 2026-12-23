@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNudgeEmail } from "@/lib/email";
 import { saveScores } from "@/app/review/actions";
+import { requireUser } from "@/lib/auth/guards";
 import { isOrgMember } from "@/lib/partner-org";
 import type { RubricCriterion, ApplicationScore } from "@/types/database";
 
@@ -34,6 +35,7 @@ async function authoriseReviewer(opportunityId: string, requireEditor = false) {
 export async function getCriteriaForOpportunity(
   opportunityId: string
 ): Promise<RubricCriterion[]> {
+  await requireUser(); // rows themselves are limited by RLS
   const supabase = await createClient();
   const { data } = await supabase
     .from("rubric_criteria")
@@ -46,6 +48,7 @@ export async function getCriteriaForOpportunity(
 export async function getScoresForApplication(
   applicationId: string
 ): Promise<ApplicationScore[]> {
+  await requireUser(); // rows themselves are limited by RLS
   const supabase = await createClient();
   const { data } = await supabase
     .from("application_scores")
@@ -61,6 +64,7 @@ export async function upsertScore(
   score: number,
   _note?: string
 ): Promise<{ error?: string }> {
+  await requireUser(); // saveScores decides access
   // One path for every score: range-checked and limited to assigned applications.
   return saveScores(opportunityId, applicationId, { [criterionId]: score });
 }

@@ -1,3 +1,4 @@
+import { isSafePath } from "@/lib/safe-path";
 /**
  * Turns links in plain text into links, the way X does: a pasted URL (with or
  * without https://), a bare domain like patronage.nz/studio, or a site path like
@@ -71,6 +72,8 @@ function shorten(display: string, max = 32): string {
 function toSegment(raw: string): LinkSegment {
   // Site path typed on its own.
   if (raw.startsWith("/")) {
+    // "//host" and "/\host" lead off-site: treat them as plain text.
+    if (!isSafePath(raw)) return { type: "text", text: raw };
     return { type: "link", text: raw, href: raw, display: shorten(raw.replace(/\/$/, "")), internal: true };
   }
 

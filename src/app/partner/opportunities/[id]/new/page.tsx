@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { WizardShell } from "@/components/partner/wizard/WizardShell";
@@ -27,7 +28,7 @@ export default async function NewOpportunityWizardPage({ params, searchParams }:
   const [oppResult, criteriaResult, docsResult] = await Promise.all([
     supabase
       .from("opportunities")
-      .select("*")
+      .select(PUBLIC_OPPORTUNITY_COLUMNS)
       .eq("id", id)
       .single(),
     getRubricCriteria(id),

@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useState, useRef } from "react";
 import { Paperclip, X } from "lucide-react";
@@ -22,7 +23,7 @@ export function PartnerDocumentsUploader({ opportunityId, documents, onUploaded,
   async function handleFile(file: File) {
     const label = labelInput.trim() || file.name.replace(/\.[^.]+$/, "");
     setUploading(true);
-    const path = `briefs/${opportunityId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`briefs/${opportunityId}/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: false });

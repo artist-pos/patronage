@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getWorkPath } from "@/lib/public-art";
 
 /** Short links for plaques and print: /a/<short code> → the work's current address. */
+// public: plaque short link: redirects to a public work page
 export async function GET(req: NextRequest, { params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const n = /^\d{1,12}$/.test(code) ? Number(code) : NaN;

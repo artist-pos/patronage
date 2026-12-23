@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { cleanSearchTerm, searchOpportunityRows, searchPartners } from "@/lib/search";
 
+// public: site search over public records
 export async function GET(req: NextRequest) {
   // Leading "@" is tolerated so "@username" searches the same as "username".
   const q = cleanSearchTerm(req.nextUrl.searchParams.get("q") ?? "");

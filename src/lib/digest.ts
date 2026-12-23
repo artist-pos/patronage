@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { createClient } from "@/lib/supabase/server";
 import type { Opportunity } from "@/types/database";
 import { nzDatePlus } from "@/lib/deadline-reminders";
@@ -139,7 +140,7 @@ export async function getDigestData(): Promise<DigestData> {
   // selectDigestOpportunities — the query's job is only to bound the pool.
   const { data } = await supabase
     .from("opportunities")
-    .select("*")
+    .select(PUBLIC_OPPORTUNITY_COLUMNS)
     .eq("is_active", true)
     .eq("status", "published")
     .or(`deadline.is.null,deadline.gte.${minDate}`)

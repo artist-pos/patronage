@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useRef, useState } from "react";
 import { FileText, X } from "lucide-react";
@@ -19,7 +20,7 @@ export function TermsUploader({ opportunityId, termsPdfUrl, onChange }: Props) {
   async function handleFile(file: File) {
     setError(null);
     setUploading(true);
-    const path = `terms/${opportunityId}/terms-${Date.now()}.pdf`;
+    const path = await ownedUploadPath(`terms/${opportunityId}/terms-${Date.now()}.pdf`);
     const { error: uploadError } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: "application/pdf", upsert: true });

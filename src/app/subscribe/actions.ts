@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
 export type SubscribeState =
   | { status: "idle" }
@@ -22,6 +23,10 @@ export async function subscribeAction(
   // form. Since 185 their profile flag is the subscription, so turning it on is
   // both the correct outcome and what stops a duplicate row reappearing in a
   // table that is meant to hold only addresses belonging to nobody.
+  if (!(await checkRateLimit(`subscribe:${await getClientIp()}`, 8, 3600))) {
+    return { status: "error", message: "Too many attempts. Try again later." };
+  }
+
   const admin = createAdminClient();
   const { data: existing } = await admin
     .from("profiles")
@@ -30,19 +35,26 @@ export async function subscribeAction(
     .maybeSingle();
 
   if (existing) {
-    const { error: flagError } = await admin
-      .from("profiles")
-      .update({ weekly_digest: true })
-      .eq("id", (existing as { id: string }).id);
-
-    if (flagError) {
-      return { status: "error", message: "Something went wrong. Please try again." };
+    // Only the account holder may turn their own digest back on: anyone could
+    // type someone else's address here, and an unsubscribe has to stick. The
+    // answer is the same either way, so the form says nothing about who has
+    // an account.
+    const supabase = await createClient();
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user?.id === (existing as { id: string }).id) {
+      const { error: flagError } = await admin
+        .from("profiles")
+        .update({ weekly_digest: true })
+        .eq("id", user.id);
+      if (flagError) {
+        return { status: "error", message: "Something went wrong. Please try again." };
+      }
     }
     return { status: "success" };
   }
 
-  const supabase = await createClient();
-  const { error } = await supabase.from("subscribers").insert({ email });
+  // Written server-side (migration 244 closed direct inserts from the browser).
+  const { error } = await admin.from("subscribers").insert({ email });
 
   if (error) {
     // Unique violation — already subscribed

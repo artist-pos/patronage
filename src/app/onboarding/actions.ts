@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { parseAgeFields } from "@/lib/age";
 import { redirect } from "next/navigation";
 import { isSelectableCountry } from "@/lib/constants/countries";
@@ -51,7 +52,9 @@ async function maybeSetVerifiedAt(
     .eq("profile_id", userId);
 
   if ((artworkCount ?? 0) >= 3) {
-    await supabase
+    // The badge is Patronage's to give (migration 244 blocks it from a user's
+    // own session); the conditions were just checked here, server-side.
+    await createAdminClient()
       .from("profiles")
       .update({ verified_at: new Date().toISOString() })
       .eq("id", userId);

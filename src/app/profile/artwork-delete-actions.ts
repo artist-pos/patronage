@@ -103,7 +103,7 @@ export async function requestArtworkDeletion(
   }
 
   // Insert deletion_request message
-  const { error: msgErr } = await supabase.from("messages").insert({
+  const { error: msgErr } = await admin.from("messages").insert({
     conversation_id: conversationId,
     sender_id: user.id,
     content: "",
@@ -147,6 +147,8 @@ export async function approveDeletionRequest(
 
   if (!artwork) return { error: "Artwork not found or already deleted." };
   if (artwork.current_owner_id !== user.id) return { error: "Not authorised." };
+  // Only the work's creator can ask for it to be deleted.
+  if (message.sender_id !== artwork.creator_id) return { error: "Not authorised." };
 
   // Delete artwork — clear RESTRICT FK tables first, messages.work_id cascades to null
   await Promise.all([
@@ -158,7 +160,7 @@ export async function approveDeletionRequest(
   if (delErr) return { error: delErr.message };
 
   // Send deletion_accepted message
-  await supabase.from("messages").insert({
+  await admin.from("messages").insert({
     conversation_id: message.conversation_id,
     sender_id: user.id,
     content: "",

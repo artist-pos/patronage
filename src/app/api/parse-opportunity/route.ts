@@ -1,26 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sourceKeyForText, sourceKeyForUrl } from "@/lib/opportunity-sources";
 import { detectApplicationTool } from "@/lib/application-tool";
+import { createClient } from "@/lib/supabase/server";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
+import { safeFetch, UnsafeUrlError } from "@/lib/safe-fetch";
 
 const CLAUDE_API_URL = "https://api.anthropic.com/v1/messages";
 const CLAUDE_MODEL = "claude-sonnet-4-6";
-
-// In-memory rate limiter (resets on cold start — acceptable for Vercel serverless)
-const rateLimitMap = new Map<string, { count: number; resetAt: number }>();
-const RATE_LIMIT_MAX = 10;
-const RATE_LIMIT_WINDOW_MS = 60_000; // 1 minute
-
-function checkRateLimit(ip: string): boolean {
-  const now = Date.now();
-  const entry = rateLimitMap.get(ip);
-  if (!entry || now > entry.resetAt) {
-    rateLimitMap.set(ip, { count: 1, resetAt: now + RATE_LIMIT_WINDOW_MS });
-    return true;
-  }
-  if (entry.count >= RATE_LIMIT_MAX) return false;
-  entry.count++;
-  return true;
-}
 
 const SYSTEM_PROMPT = `You extract opportunity listing data for Patronage (patronage.nz), a cultural infrastructure platform for artists in Aotearoa New Zealand and Australia.
 
@@ -82,11 +68,27 @@ function stripHtml(html: string): string {
 }
 
 export async function POST(req: NextRequest) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "unknown";
-  if (!checkRateLimit(ip)) {
+  // This route spends our Claude budget and fetches pages on our behalf. The
+  // partner wizard uses it before an organiser has an account, so signed-out
+  // use stays open but is held to a small per-IP allowance and a daily ceiling
+  // across everyone. Limits hold across every server instance (rate_limits).
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  const ip = await getClientIp();
+  const checks = user
+    ? [
+        checkRateLimit(`parse-opportunity:user:${user.id}`, 30, 3600),
+        checkRateLimit(`parse-opportunity:ip:${ip}`, 60, 3600),
+      ]
+    : [
+        checkRateLimit(`parse-opportunity:anon-ip:${ip}`, 6, 3600),
+        checkRateLimit(`parse-opportunity:anon-all`, 300, 86400),
+      ];
+  if ((await Promise.all(checks)).some((ok) => !ok)) {
     return NextResponse.json(
-      { error: "Too many requests — please wait a minute before trying again." },
-      { status: 429, headers: { "Retry-After": "60" } }
+      { error: "Too many requests. Please wait a while before trying again." },
+      { status: 429, headers: { "Retry-After": "600" } }
     );
   }
 
@@ -124,21 +126,20 @@ export async function POST(req: NextRequest) {
     sourceKey = sourceKeyForUrl(url);
     if (sourceKey) sourcePageUrl = url.trim();
     try {
-      const pageRes = await fetch(url, {
+      const { res: pageRes, text: html } = await safeFetch(url.trim(), {
         headers: { "User-Agent": "Mozilla/5.0 (compatible; Patronage/1.0; +https://patronage.nz)" },
         signal: AbortSignal.timeout(12000),
       });
       if (!pageRes.ok) throw new Error(`HTTP ${pageRes.status}`);
-      const html = await pageRes.text();
       pageHtml = html;
       const text = stripHtml(html);
       content = [{ type: "text", text: `URL: ${url}\n\n${text}` }];
     } catch (err) {
-      const msg = err instanceof Error ? err.message : "Unknown error";
-      return NextResponse.json({ error: `Could not fetch URL: ${msg}` }, { status: 422 });
+      const msg = err instanceof UnsafeUrlError ? err.message : "the page could not be reached";
+      return NextResponse.json({ error: `Could not read that page: ${msg}` }, { status: 422 });
     }
   } else if (type === "text") {
-    const text = formData.get("text") as string;
+    const text = String(formData.get("text") ?? "").slice(0, 60000);
     if (!text?.trim()) return NextResponse.json({ error: "Text required" }, { status: 400 });
     // Pasted page text usually still carries the canonical URL or share links.
     sourceKey = sourceKeyForText(text);
@@ -196,7 +197,8 @@ export async function POST(req: NextRequest) {
 
   if (!claudeRes.ok) {
     const body = await claudeRes.text().catch(() => "");
-    return NextResponse.json({ error: `Claude API error ${claudeRes.status}: ${body.slice(0, 200)}` }, { status: 502 });
+    console.error("[parse-opportunity] Claude", claudeRes.status, body.slice(0, 200));
+    return NextResponse.json({ error: "Couldn't read that listing. Try again." }, { status: 502 });
   }
 
   const claudeData = await claudeRes.json();

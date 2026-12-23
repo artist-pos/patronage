@@ -126,9 +126,12 @@ export function SupportTiersManager({ initialTiers }: Props) {
   async function handleImageUpload(tierId: string, file: File) {
     setImageUploading(true);
     try {
+      // Uploads land in the owner's own folder (the upload route checks it).
+      const ownerId = tiers.find((t) => t.id === tierId)?.profile_id;
+      if (!ownerId) throw new Error("Unknown tier");
       const result = await uploadImage(file, {
         bucket: "portfolio",
-        path: `tier-images/${tierId}.webp`,
+        path: `${ownerId}/tier-images/${tierId}-${Date.now()}.webp`,
         maxWidth: 800,
         quality: 85,
         upsert: true,

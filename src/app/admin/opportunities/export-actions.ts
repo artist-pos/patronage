@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/admin";
 import { revalidatePath } from "next/cache";
 import { buildClaimUrl } from "./claim-templates";
@@ -62,7 +63,9 @@ export async function prepareClaimExport(
   if (!(await isAdmin())) return { error: "Not authorised." };
   if (ids.length === 0) return { rows: [] };
 
-  const supabase = await createClient();
+  // Claim bookkeeping columns are service-role only (migration 244); the
+  // admin check above runs first.
+  const supabase = createAdminClient();
 
   const { data: opps, error } = await supabase
     .from("opportunities")

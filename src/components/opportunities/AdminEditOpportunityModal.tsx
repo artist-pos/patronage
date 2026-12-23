@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useState } from "react";
 import { X } from "lucide-react";
@@ -32,7 +33,7 @@ export function AdminEditOpportunityModal({ opp, forceOpen, onForceClose }: Prop
   }
 
   async function handleImgUpload(file: File): Promise<string | null> {
-    const path = `${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: false });

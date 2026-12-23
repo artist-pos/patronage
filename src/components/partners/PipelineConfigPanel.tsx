@@ -1,4 +1,5 @@
 "use client";
+import { ownedUploadPath } from "@/lib/storage-path";
 
 import { useRef, useState } from "react";
 import { Plus, GripVertical, X } from "lucide-react";
@@ -73,7 +74,7 @@ export function PipelineConfigPanel({ config, onChange }: Props) {
 
   async function handleTermsFile(file: File) {
     setTermsUploading(true);
-    const path = `terms/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`;
+    const path = await ownedUploadPath(`terms/${Date.now()}-${file.name.replace(/[^a-z0-9.]/gi, "_")}`);
     const { error } = await supabase.storage
       .from("opportunity-images")
       .upload(path, file, { contentType: file.type, upsert: false });

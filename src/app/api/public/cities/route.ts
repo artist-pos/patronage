@@ -10,6 +10,7 @@ const CACHE = "public, s-maxage=86400, stale-while-revalidate=604800";
  * load it (the opportunities grid). Fetched when the location field appears,
  * so the page itself never carries it. Only the fields the town search reads.
  */
+// public: public directory API, public fields only
 export async function GET() {
   const cities = await getCitiesWithRegions();
   const body: JoinCity[] = cities.map((c) => ({

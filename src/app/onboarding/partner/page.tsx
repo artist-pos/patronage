@@ -1,3 +1,4 @@
+import { isSafePath } from "@/lib/safe-path";
 import { redirect } from "next/navigation";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { getProfileById } from "@/lib/profiles";
@@ -15,7 +16,7 @@ interface Props {
 export default async function OnboardingPartnerPage({ searchParams }: Props) {
   const { next } = await searchParams;
   const resume =
-    next && next.startsWith("/") && !next.startsWith("//") && !next.startsWith("/onboarding")
+    isSafePath(next) && !next.startsWith("/onboarding")
       ? next
       : null;
 

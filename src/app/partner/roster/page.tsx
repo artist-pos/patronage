@@ -38,7 +38,9 @@ export const metadata: Metadata = {
 export default async function PartnerRosterPage() {
   const { supabase, user, orgId } = await getActingOrg();
   if (!user || !orgId) redirect("/auth/login?next=/partner/roster");
-  const { data: profileRow } = await supabase
+  // Membership was checked by getActingOrg(); the invitation settings are
+  // private columns, so they are read with the service role.
+  const { data: profileRow } = await createAdminClient()
     .from("profiles")
     .select(`id, role, org_category, full_name, username, region_id, regions(name),
             org_invite_subject, org_invite_headline, org_invite_subhead,

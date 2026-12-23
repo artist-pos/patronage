@@ -7,6 +7,7 @@ const MAX_LIMIT = 100;
 
 const CACHE = "public, s-maxage=3600, stale-while-revalidate=86400";
 
+// public: public directory API, public fields only
 export async function GET(req: NextRequest) {
   const { searchParams } = req.nextUrl;
 

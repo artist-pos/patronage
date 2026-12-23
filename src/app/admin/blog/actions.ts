@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath } from "next/cache";
 import { sendTagNotificationDM } from "@/lib/autoDM";
+import { isAdmin } from "@/lib/admin";
 
 function generateSlug(title: string): string {
   return title
@@ -24,18 +25,20 @@ function nzLocalToUtc(localStr: string): string {
 }
 
 export async function searchArtistProfiles(query: string) {
+  if (!(await isAdmin())) return [];
   if (!query.trim()) return [];
   const admin = createAdminClient();
   const { data } = await admin
     .from("profiles")
     .select("id, username, full_name, avatar_url")
     .in("role", ["artist", "owner"])
-    .or(`username.ilike.%${query}%,full_name.ilike.%${query}%`)
+    .or(`username.ilike.%${query.replace(/[,()%*]/g, "")}%,full_name.ilike.%${query.replace(/[,()%*]/g, "")}%`)
     .limit(8);
   return data ?? [];
 }
 
 export async function getArtistProjects(profileId: string) {
+  if (!(await isAdmin())) return [];
   if (!profileId) return [];
   const admin = createAdminClient();
   const { data } = await admin
@@ -87,6 +90,7 @@ export async function upsertPost(data: {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "not_authenticated" };
+  if (!(await isAdmin())) return { error: "Not authorised." };
 
   const now = new Date().toISOString();
   const admin = createAdminClient();
@@ -227,6 +231,7 @@ export async function upsertPost(data: {
 }
 
 export async function deletePost(id: string): Promise<{ error?: string }> {
+  if (!(await isAdmin())) return { error: "Not authorised." };
   const supabase = await createClient();
   const { error } = await supabase.from("blog_posts").delete().eq("id", id);
   if (error) return { error: error.message };

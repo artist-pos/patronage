@@ -1,3 +1,4 @@
+import { readOwnProfile } from "@/lib/supabase/own-profile";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { getMissingFields, isProfileComplete } from "@/lib/profile-completion";
 import { fetchCompletionProfile } from "@/lib/profile-completion.server";
@@ -7,11 +8,10 @@ import type { WorkItem } from "@/components/dashboard/WorksTable";
 /** Everything the Studio Portfolio and For sale pages show: one set of work records. */
 export async function loadStudioWorks(supabase: SupabaseClient, user: { id: string }) {
   const [{ data: profileRow }, completionProfile] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("stripe_connect_status, stripe_account_id")
-      .eq("id", user.id)
-      .single(),
+    readOwnProfile<{ stripe_connect_status: string | null; stripe_account_id: string | null }>(
+      user.id,
+      "stripe_connect_status, stripe_account_id"
+    ).then((data) => ({ data })),
     fetchCompletionProfile(user.id),
   ]);
 

@@ -1,0 +1,43 @@
+name: Security checks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    # Mondays 18:00 UTC (Tuesday morning NZ): catches new advisories in deps that haven't changed.
+    - cron: "0 18 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    name: Types, guards, exposure, advisories
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Install
+        run: npm ci --ignore-scripts
+
+      - name: Every server action and route checks its caller
+        run: npm run check:guards
+
+      - name: Public columns agree with the database grants
+        run: npm run check:exposure
+
+      - name: Type-check
+        run: |
+          npx next typegen
+          npx tsc --noEmit -p tsconfig.json
+
+      - name: No high or critical advisories in production dependencies
+        run: npm audit --omit=dev --audit-level=high

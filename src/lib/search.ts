@@ -5,7 +5,7 @@ export const OPP_SEARCH_SELECT =
 
 /** Characters that would change the meaning of a PostgREST `.or()` filter string. */
 export function cleanSearchTerm(raw: string): string {
-  return raw.replace(/^@/, "").replace(/[%_,()*\\]/g, " ").replace(/\s+/g, " ").trim();
+  return raw.replace(/^@/, "").replace(/[%_,()*\\"'`:]/g, " ").replace(/\s+/g, " ").trim();
 }
 
 /**

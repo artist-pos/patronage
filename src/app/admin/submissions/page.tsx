@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 export const dynamic = "force-dynamic";
 import { createClient } from "@/lib/supabase/server";
 import { isAdmin } from "@/lib/admin";
@@ -14,7 +15,7 @@ export default async function AdminSubmissionsPage() {
   const supabase = await createClient();
   const { data } = await supabase
     .from("opportunities")
-    .select("*")
+    .select(PUBLIC_OPPORTUNITY_COLUMNS)
     .in("status", ["pending", "rejected"])
     // Scraped listings are reviewed in the Scraper Queue, not here.
     .neq("origin", "scraper")

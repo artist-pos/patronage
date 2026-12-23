@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/admin";
 import { revalidatePath } from "next/cache";
 import { toSlug } from "@/lib/opportunity-slug";
@@ -98,7 +99,9 @@ export async function deleteOpportunity(id: string): Promise<{ error?: string }>
 
 export async function createDraftUnclaimedListing(): Promise<Opportunity> {
   await guard();
-  const supabase = await createClient();
+  // Claim bookkeeping columns are service-role only (migration 244); the
+  // admin check above runs first.
+  const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("opportunities")
     .insert({
@@ -133,7 +136,9 @@ export interface ClaimOwnerInfo {
 export async function getClaimOwners(ids: string[]): Promise<ClaimOwnerInfo[]> {
   await guard();
   if (ids.length === 0) return [];
-  const supabase = await createClient();
+  // Claim bookkeeping columns are service-role only (migration 244); the
+  // admin check above runs first.
+  const supabase = createAdminClient();
 
   const { data } = await supabase
     .from("opportunities")

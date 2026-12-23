@@ -6,7 +6,105 @@ import { sendCampaignEnquiryNotification } from "@/lib/email";
 import { createCheckoutSession, getStripe } from "@/lib/stripe";
 import { createShadowAccount, ensureLedgerId, createLedgerEntry } from "@/lib/provenance";
 import { sendTransferCertificate } from "@/lib/pdf/transfer-certificate";
+import { checkRateLimit, getClientIp } from "@/lib/rate-limit";
 
+type Pricing = {
+  available?: boolean;
+  price?: number | null;
+  is_poa?: boolean;
+  acquisition_mode?: "buy_now" | "enquire_first";
+  prints_available?: boolean;
+  print_sizes?: Array<{ size: string; price: string }>;
+};
+
+type Offer =
+  | { error: string }
+  | {
+      campaign: { id: string; slug: string; artistId: string; shipping?: { nz_cents?: number; intl_cents?: number; stripe_nz_rate_id?: string; stripe_intl_rate_id?: string } };
+      work: { id: string; title: string; url: string | null; ownerId: string | null; isAvailable: boolean };
+      /** What the work costs here, decided from the campaign's own settings. */
+      priceCents: number;
+      kind: "free" | "buy_now" | "print";
+    };
+
+/**
+ * What a live campaign offers for one work, worked out on the server from the
+ * campaign's stored configuration. The storefront shows prices, but every
+ * price, the free/paid decision, the artist and the shipping all come from
+ * here: these actions are public endpoints, and anything sent from the
+ * browser can be changed.
+ */
+async function resolveCampaignOffer(campaignId: string, workId: string, printSize?: string): Promise<Offer> {
+  const admin = createAdminClient();
+  const { data: campaign } = await admin
+    .from("campaigns")
+    .select("id, slug, status, artist_profile_id, landing_page_config")
+    .eq("id", campaignId)
+    .maybeSingle();
+  if (!campaign || campaign.status !== "live") return { error: "This campaign isn't open." };
+
+  const cfg = (campaign.landing_page_config ?? {}) as {
+    hero_work_id?: string;
+    selected_work_ids?: string[];
+    work_pricing?: Record<string, Pricing>;
+    original_available?: boolean;
+    original_price?: number | null;
+    is_poa?: boolean;
+    prints_available?: boolean;
+    print_sizes?: Array<{ size: string; price: string }>;
+    shipping?: { nz_cents?: number; intl_cents?: number; stripe_nz_rate_id?: string; stripe_intl_rate_id?: string };
+  };
+  const inCampaign = cfg.hero_work_id === workId || (cfg.selected_work_ids ?? []).includes(workId);
+  if (!inCampaign) return { error: "That work isn't part of this campaign." };
+
+  const { data: art } = await admin
+    .from("artworks")
+    .select("id, title, caption, url, current_owner_id, creator_id, is_available")
+    .eq("id", workId)
+    .maybeSingle();
+  if (!art) return { error: "Work not found." };
+  const artistId = campaign.artist_profile_id as string;
+  if (art.creator_id !== artistId) return { error: "That work isn't part of this campaign." };
+
+  const pricing: Pricing = cfg.work_pricing?.[workId] ?? {
+    available: cfg.original_available,
+    price: cfg.original_price,
+    is_poa: cfg.is_poa,
+    prints_available: cfg.prints_available,
+    print_sizes: cfg.print_sizes,
+  };
+  const base = {
+    campaign: { id: campaign.id as string, slug: campaign.slug as string, artistId, shipping: cfg.shipping },
+    work: {
+      id: art.id as string,
+      title: (art.title ?? art.caption ?? "Artwork") as string,
+      url: (art.url ?? null) as string | null,
+      ownerId: (art.current_owner_id ?? null) as string | null,
+      isAvailable: !!art.is_available,
+    },
+  };
+
+  if (printSize) {
+    if (!pricing.prints_available) return { error: "Prints aren't offered for this work." };
+    const row = (pricing.print_sizes ?? []).find((r) => r.size === printSize);
+    const parsed = row?.price ? parseFloat(row.price.replace(/[^0-9.]/g, "")) : NaN;
+    if (!row || !Number.isFinite(parsed) || parsed <= 0) return { error: "That print size isn't available." };
+    if (pricing.acquisition_mode === "enquire_first") return { error: "Enquire about this print instead." };
+    return { ...base, priceCents: Math.round(parsed * 100), kind: "print" };
+  }
+
+  if (pricing.available === false || pricing.is_poa) return { error: "Enquire about this work instead." };
+  const price = pricing.price ?? null;
+  if (price === 0) return { ...base, priceCents: 0, kind: "free" };
+  if (price == null || !(price > 0)) return { error: "Enquire about this work instead." };
+  if ((pricing.acquisition_mode ?? "buy_now") !== "buy_now") return { error: "Enquire about this work instead." };
+  return { ...base, priceCents: Math.round(price * 100), kind: "buy_now" };
+}
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// public: visitors to a live campaign page enquire without an account.
+// Limited per IP; text is length-capped before it reaches anyone's inbox.
 export async function sendCampaignEnquiry(opts: {
   campaignId: string;
   visitorName: string;
@@ -14,15 +112,24 @@ export async function sendCampaignEnquiry(opts: {
   message: string;
   workTitle: string | null;
 }): Promise<{ error?: string }> {
+  const visitorName = String(opts.visitorName ?? "").trim().slice(0, 120);
+  const visitorEmail = String(opts.visitorEmail ?? "").trim().slice(0, 254);
+  const message = String(opts.message ?? "").trim().slice(0, 4000);
+  const workTitle = opts.workTitle ? String(opts.workTitle).slice(0, 200) : null;
+  if (!visitorName || !EMAIL_RE.test(visitorEmail) || !message) return { error: "Add your name, email and a message." };
+  if (!(await checkRateLimit(`campaign-enquiry:${await getClientIp()}`, 6, 3600))) {
+    return { error: "Too many messages. Try again later." };
+  }
+
   const admin = createAdminClient();
 
   const { data: campaign } = await admin
     .from("campaigns")
-    .select("title, artist_profile_id, slug, venue_contact_name, venue_contact_email")
+    .select("title, artist_profile_id, slug, status, venue_contact_name, venue_contact_email")
     .eq("id", opts.campaignId)
     .single();
 
-  if (!campaign) return { error: "Campaign not found" };
+  if (!campaign || campaign.status !== "live") return { error: "Campaign not found" };
 
   const c = campaign as {
     title: string;
@@ -54,10 +161,10 @@ export async function sendCampaignEnquiry(opts: {
     sendCampaignEnquiryNotification({
       artistEmail,
       artistName,
-      workTitle: opts.workTitle ?? "their campaign",
-      visitorName: opts.visitorName,
-      visitorEmail: opts.visitorEmail,
-      message: opts.message,
+      workTitle: workTitle ?? "their campaign",
+      visitorName,
+      visitorEmail,
+      message,
       campaignTitle: c.title,
       venueContactEmail: c.venue_contact_email,
       venueContactName: c.venue_contact_name,
@@ -91,12 +198,35 @@ export async function createCampaignSaleCheckout(opts: {
     stripe_intl_rate_id?: string;
   };
 }): Promise<{ checkoutUrl?: string; error?: string }> {
-  if (!opts.buyerName.trim() || !opts.buyerEmail.trim()) {
+  // public: buyers check out without an account; Stripe takes the payment.
+  if (!opts.buyerName.trim() || !EMAIL_RE.test(opts.buyerEmail.trim())) {
     return { error: "Name and email are required." };
   }
-  if (opts.priceCents <= 0) {
-    return { error: "Use claimCampaignWorkFree for free works." };
+  if (!(await checkRateLimit(`campaign-checkout:${await getClientIp()}`, 20, 3600))) {
+    return { error: "Too many attempts. Try again later." };
   }
+
+  // Everything that decides what is sold, and for how much, is re-read here.
+  const offer = await resolveCampaignOffer(opts.campaignId, opts.workId, opts.printSize || undefined);
+  if ("error" in offer) return { error: offer.error };
+  if (offer.kind === "free") return { error: "This work is free to claim." };
+  if (offer.kind === "buy_now" && (!offer.work.isAvailable || offer.work.ownerId !== offer.campaign.artistId)) {
+    return { error: "This work has already found a home." };
+  }
+  opts = {
+    ...opts,
+    artistId: offer.campaign.artistId,
+    campaignSlug: offer.campaign.slug,
+    buyerName: opts.buyerName.trim().slice(0, 120),
+    priceCents: offer.priceCents,
+    currency: "NZD",
+    workTitle: opts.printSize ? `${offer.work.title} — ${opts.printSize} print` : offer.work.title,
+    workImageUrl: offer.work.url,
+    shippingConfig: offer.campaign.shipping,
+  };
+  const { data: artistRow } = await createAdminClient().from("profiles").select("username").eq("id", offer.campaign.artistId).maybeSingle();
+  if (artistRow?.username) opts.artistUsername = artistRow.username as string;
+
   if (!(await getCommerceEligibility(opts.artistId)).eligible) {
     return { error: SELLER_NOT_ELIGIBLE };
   }
@@ -241,9 +371,23 @@ export async function claimCampaignWorkFree(opts: {
   claimerName: string;
   claimerEmail: string;
 }): Promise<{ error?: string; ledgerId?: string }> {
-  if (!opts.claimerName.trim() || !opts.claimerEmail.trim()) {
+  // public: a free campaign work is claimed with a name and email, no account.
+  // Only a work the campaign itself offers at no cost, still held by the
+  // campaign's artist, can be claimed this way.
+  if (!opts.claimerName.trim() || !EMAIL_RE.test(opts.claimerEmail.trim())) {
     return { error: "Name and email are required." };
   }
+  if (!(await checkRateLimit(`campaign-claim:${await getClientIp()}`, 5, 3600))) {
+    return { error: "Too many attempts. Try again later." };
+  }
+
+  const offer = await resolveCampaignOffer(opts.campaignId, opts.workId);
+  if ("error" in offer) return { error: offer.error };
+  if (offer.kind !== "free") return { error: "This work is paid for at checkout." };
+  if (!offer.work.isAvailable || offer.work.ownerId !== offer.campaign.artistId) {
+    return { error: "This work has already been claimed." };
+  }
+  opts = { ...opts, artistId: offer.campaign.artistId };
 
   const admin = createAdminClient();
 
@@ -261,15 +405,20 @@ export async function claimCampaignWorkFree(opts: {
 
   const { userId: buyerId, isNew } = await createShadowAccount(
     opts.claimerEmail.trim(),
-    opts.claimerName.trim(),
+    opts.claimerName.trim().slice(0, 120),
   );
 
   const ledgerId = await ensureLedgerId(resolvedArtworkId);
 
-  await admin
+  // Conditional on the state just checked, so two claims can't both win.
+  const { data: moved } = await admin
     .from("artworks")
     .update({ current_owner_id: buyerId, is_available: false })
-    .eq("id", resolvedArtworkId);
+    .eq("id", resolvedArtworkId)
+    .eq("current_owner_id", offer.campaign.artistId)
+    .eq("is_available", true)
+    .select("id");
+  if (!moved || moved.length === 0) return { error: "This work has already been claimed." };
 
   const { data: buyerProfile } = await admin
     .from("profiles")

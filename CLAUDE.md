@@ -160,7 +160,7 @@ supabase/migrations/            # 156+ SQL migrations (run manually in Supabase 
 - **Optimistic UI**: `useState` immediately, reconcile on server response
 - **Toast**: Inline state + `setTimeout(3000)` pattern
 - **Email**: Fire-and-forget `.catch(console.error)` — never awaited in user-facing code
-- **Admin client** (bypasses RLS): Only used in `src/lib/email.ts`, `src/lib/commerce/`, and transfer actions — never in client components
+- **Admin client** (bypasses RLS): server-only, never in client components. Since migration 244 it is also the way to read private profile columns, write system/transfer messages, move artwork ownership and insert into tables the public can no longer write — always *after* the code has checked who is calling. See Security below.
 - **Page width**: Outer container of any new page is `max-w-[1600px]`
 
 ---
@@ -185,6 +185,22 @@ All Stripe payments flow through a single webhook at `src/app/api/stripe/webhook
 **Stripe Connect**: Artists connect their bank via Stripe Express (`src/app/studio/connect/`). `profiles.stripe_account_id` + `profiles.stripe_connect_status` (`pending|enabled|restricted|null`) track state.
 
 ---
+
+## Security (migration 244, Dec 2026)
+
+Every server action and route handler is a public endpoint: anyone can call it with any arguments, whatever the UI shows. `npm run check:security` (also in `.github/workflows/security.yml`) fails the build when one of these rules slips.
+
+- **Guards** — `src/lib/auth/guards.ts`: `requireUser()`, `requireAdmin()` (throws), `adminError()` (returns `{ error }`), `isAdminViewer()`, `canActForProfile(userId, profileId)` (self, partner org member, or admin). Every exported action / route handler must reach one of these, a `CRON_SECRET` check, a webhook signature check, a token lookup or `checkRateLimit`. If it is open on purpose, put `// public: <why>` in the line above it. Never trust ids, prices, owners or roles sent from the browser — re-read them on the server (see `resolveCampaignOffer` in `src/app/live/[slug]/[username]/actions.ts`).
+- **Admin MFA** — `/admin` requires a verified TOTP factor (aal2) when `ADMIN_REQUIRE_MFA=true`. Enrol at `/admin/security`.
+- **Column grants** — anon/authenticated can only SELECT the listed columns of `profiles` and `opportunities`. `select("*")` on either fails: use `PUBLIC_PROFILE_COLUMNS` / `PUBLIC_OPPORTUNITY_COLUMNS` from `src/lib/columns.ts`. A **new public column** needs adding to that list *and* a migration that re-issues `grant select (...)`; a new private one goes in `PRIVATE_*_FIELDS`. `npm run check:exposure` checks they agree. Read the caller's own private fields with `readOwnProfile(userId, cols)` (`src/lib/supabase/own-profile.ts`). `.update()` without `.select()` is fine; `.select()` after a write needs grants on those columns.
+- **Triggers** — `protect_profile_columns` blocks users changing their own `role`, verification, Stripe, cohort/org and similar fields; `protect_artwork_columns` blocks `creator_id` changes and direct `current_owner_id` changes; a messages trigger blocks client-written system/transfer messages. The server writes those with the admin client. Changes are logged to `security_audit_log` and emailed by `/api/cron/security-alerts`.
+- **SECURITY DEFINER functions** — EXECUTE is revoked from anon/authenticated by default. A new definer function must `set search_path = public` and the migration must `grant execute` to the roles that need it.
+- **Storage** — the first folder of every browser-uploaded path is the uploader's user id: build paths with `ownedUploadPath(rest)` (`src/lib/storage-path.ts`). Buckets have MIME allowlists (no SVG/HTML). Server image uploads go through `/api/upload/image`, which checks bucket and ownership.
+- **Redirects and links** — validate any `next`/return path with `isSafePath()` (`src/lib/safe-path.ts`); `startsWith("/")` alone lets `//evil.com` through.
+- **Search filters** — anything interpolated into `.or()`/`.ilike()` goes through `pgrstTerm()` (`src/lib/pgrst.ts`).
+- **Fetching user-supplied URLs** — use `safeFetch()` (`src/lib/safe-fetch.ts`): blocks private IPs, limits redirects and size.
+- **Rate limits** — `checkRateLimit(key, limit, windowSeconds)` + `getClientIp()` (`src/lib/rate-limit.ts`) on every public form, sign-in, message send and AI call.
+- **Headers** — `next.config.ts` enforces a minimal CSP and runs the full policy as `Content-Security-Policy-Report-Only`. Fix console CSP reports before moving directives into the enforced list.
 
 ## Migrations
 

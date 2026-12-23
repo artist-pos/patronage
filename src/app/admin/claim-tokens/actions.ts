@@ -5,6 +5,7 @@ import { Resend } from "resend";
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdmin } from "@/lib/admin";
+import { pgrstTerm } from "@/lib/pgrst";
 import { isOrgCategory } from "@/lib/org-categories";
 import { regionFields } from "@/lib/all-nz";
 import { SHADOW_EMAIL_DOMAIN } from "@/lib/shadow";
@@ -34,6 +35,7 @@ export interface EnrichedClaimToken extends ClaimToken {
 // ── Fetch ────────────────────────────────────────────────────────────────────
 
 export async function getClaimTokens(): Promise<EnrichedClaimToken[]> {
+  if (!(await isAdmin())) return [];
   const admin = createAdminClient();
   const { data: tokens } = await admin
     .from("claim_tokens")
@@ -287,7 +289,7 @@ export async function searchProfiles(
     .from("profiles")
     .select("id, full_name, username")
     .eq("role", role)
-    .or(`full_name.ilike.%${query}%,username.ilike.%${query}%`)
+    .or(`full_name.ilike.%${pgrstTerm(query)}%,username.ilike.%${pgrstTerm(query)}%`)
     .limit(10);
   return data ?? [];
 }

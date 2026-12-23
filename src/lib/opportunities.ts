@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { CARD_FIELDS } from "@/lib/opportunity-card-fields";
 import { cache } from "react";
 import { unstable_cache } from "next/cache";
@@ -87,7 +88,7 @@ export async function getClosingSoonOpportunities(
   const today = new Date().toISOString().split("T")[0];
   const { data, error } = await supabase
     .from("opportunities")
-    .select("*")
+    .select(PUBLIC_OPPORTUNITY_COLUMNS)
     .eq("is_active", true)
     .eq("status", "published")
     .or(`deadline.gte.${today},deadline.is.null`)
@@ -116,7 +117,7 @@ export async function getMarketplaceStats(): Promise<{
   const [{ count }, { data: fundingData }, { count: closingCount }, { count: freeCount }] = await Promise.all([
     supabase
       .from("opportunities")
-      .select("*", { count: "exact", head: true })
+      .select(PUBLIC_OPPORTUNITY_COLUMNS, { count: "exact", head: true })
       .eq("is_active", true)
       .eq("status", "published")
       .or(`deadline.gte.${today},deadline.is.null`),
@@ -128,14 +129,14 @@ export async function getMarketplaceStats(): Promise<{
       .or(`deadline.gte.${today},deadline.is.null`),
     supabase
       .from("opportunities")
-      .select("*", { count: "exact", head: true })
+      .select(PUBLIC_OPPORTUNITY_COLUMNS, { count: "exact", head: true })
       .eq("is_active", true)
       .eq("status", "published")
       .gte("deadline", today)
       .lte("deadline", weekFromNow),
     supabase
       .from("opportunities")
-      .select("*", { count: "exact", head: true })
+      .select(PUBLIC_OPPORTUNITY_COLUMNS, { count: "exact", head: true })
       .eq("is_active", true)
       .eq("status", "published")
       .or(`deadline.gte.${today},deadline.is.null`)
@@ -167,7 +168,7 @@ export const getOpportunityById = cache(async function getOpportunityById(idOrSl
 
   const { data } = await supabase
     .from("opportunities")
-    .select("*")
+    .select(PUBLIC_OPPORTUNITY_COLUMNS)
     .eq(isUuid ? "id" : "slug", idOrSlug)
     .eq("status", "published")
     .single();

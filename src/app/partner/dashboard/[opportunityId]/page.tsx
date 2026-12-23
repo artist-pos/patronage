@@ -1,3 +1,4 @@
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import { redirect, notFound } from "next/navigation";
 import { getServerUser } from "@/lib/supabase/get-server-user";
 import { OpportunityShell } from "@/components/partner/OpportunityShell";
@@ -25,7 +26,7 @@ export default async function PartnerOpportunityPage({ params, searchParams }: P
   const [{ data: oppData }, adminUser] = await Promise.all([
     supabase
       .from("opportunities")
-      .select("*")
+      .select(PUBLIC_OPPORTUNITY_COLUMNS)
       .eq("id", opportunityId)
       .single(),
     isAdmin(),

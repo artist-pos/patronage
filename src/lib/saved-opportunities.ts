@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { PUBLIC_OPPORTUNITY_COLUMNS } from "@/lib/columns";
 import type { SavedOpportunity, Opportunity } from "@/types/database";
 
 export type SavedWithOpportunity = SavedOpportunity & { opportunity: Opportunity };
@@ -10,7 +11,7 @@ export async function getSavedOpportunities(): Promise<SavedWithOpportunity[]> {
 
   const { data } = await supabase
     .from("user_saved_opportunities")
-    .select("*, opportunity:opportunities(*)")
+    .select(`*, opportunity:opportunities(${PUBLIC_OPPORTUNITY_COLUMNS})`)
     .eq("user_id", user.id)
     .order("created_at", { ascending: false });
 

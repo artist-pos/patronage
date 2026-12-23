@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { requireUser } from "@/lib/auth/guards";
 import { createNotification } from "@/lib/notifications";
 import { sendThanksEmail } from "@/lib/email";
 import { isThanksKind, type ThanksKind, type ThanksTarget } from "@/lib/thanks";
@@ -209,6 +210,7 @@ export async function acceptThanks(input: { token?: string; id?: string }): Prom
 }
 
 /** "Maybe next time": the thanks stays on the work, unlinked. */
+// public: the emailed token is the capability; the RPC checks it.
 export async function declineThanks(token: string): Promise<{ error?: string }> {
   if (!/^[0-9a-f]{20,64}$/i.test(token)) return { error: "This link isn’t valid." };
   const supabase = await createClient();
@@ -222,6 +224,7 @@ export async function setMyThanks(
   change: { hidden?: boolean; onProfile?: boolean; anonymous?: boolean },
 ): Promise<{ error?: string }> {
   if (!UUID.test(id)) return { error: "Not found." };
+  await requireUser();
   const supabase = await createClient();
   const { error } = await supabase.rpc("set_my_thanks", {
     p_id: id,
@@ -235,6 +238,7 @@ export async function setMyThanks(
 }
 
 /** From the emailed link, with or without an account: the person thanked chooses whether they're named. */
+// public: the emailed token is the capability; the RPC checks it.
 export async function setThanksAnonymousByToken(token: string, anonymous: boolean): Promise<{ error?: string }> {
   if (!/^[0-9a-f]{20,64}$/i.test(token)) return { error: "This link isn’t valid." };
   const supabase = await createClient();
