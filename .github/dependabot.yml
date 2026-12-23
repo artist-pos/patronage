@@ -1,0 +1,30 @@
+version: 2
+updates:
+  # The app. Security fixes open a PR as soon as an advisory lands; routine
+  # minor/patch bumps come once a week as one grouped PR.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    open-pull-requests-limit: 5
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: npm
+    directory: /scraper
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Pacific/Auckland
+    open-pull-requests-limit: 3
+    groups:
+      minor-and-patch:
+        update-types: [minor, patch]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
